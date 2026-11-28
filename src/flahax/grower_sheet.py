@@ -17,6 +17,7 @@ import re
 
 from .requirement_fit import met
 from .result_wording import (
+    matrix_lines,
     ph_goal,
     STATUS_WORDS,
     limit_rows,
@@ -140,7 +141,7 @@ def _tank_card(tank, volumes, blocked):
             f'{litres(volumes["capacity_litres"][name])} L tank{limited_by(volumes)}'
         )
         if volumes and not blocked
-        else ('not to be prepared (do not mix)' if blocked else '')
+        else ('not to be prepared (not usable as planned)' if blocked else '')
     )
     box = '<span class="muted">-</span>' if blocked else '<span class="tick"></span>'
     rows = ''.join(
@@ -305,6 +306,7 @@ def render_mix_sheet(summary, depth=1):
     css = {'ready': 'ok', 'requires_review': 'warn', 'blocked': 'stop'}[s['status']]
     supplied = volumes['irrigation_litres'] if volumes else s['batch_litres']
     notes = ''.join(f'<li>{text(readable(w))}</li>' for w in key_reasons(s))
+    matrix_items = ''.join(f'<li>{text(line)}</li>' for line in matrix_lines(s))
     head = (
         f'<h1>{text(s["title"])}</h1><div class="meta">FlahaX {text(s["flahax_version"])} '
         f'&middot; '
@@ -313,6 +315,7 @@ def render_mix_sheet(summary, depth=1):
         f'{ph_goal(s)} &middot; {text(s["water_label"])}</div>'
         f'<div class="box {css}"><b>{text(STATUS_WORDS[s["status"]].capitalize())}.</b>'
         + (f' {text(review_reason(s))}' if s['status'] == 'requires_review' else '')
+        + (f'<ul class="small">{matrix_items}</ul>' if matrix_items else '')
         + (f'<ul class="small">{notes}</ul>' if notes else '')
         + '</div>'
     )

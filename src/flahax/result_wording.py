@@ -71,14 +71,35 @@ def extra_tank_note(grouping, available):
 
 
 STATUS_WORDS = {
-    'ready': 'calculation complete',
+    'ready': 'calculation complete, not physically validated',
     'requires_review': 'review required',
-    'blocked': 'do not mix',
+    'blocked': 'not usable as planned',
+}
+
+PREPARATION_WORDS = {
+    'fits': 'fits your equipment',
+    'not_verified': 'not verified',
+    'does_not_fit': 'does not fit',
+}
+
+_CELL_WORDS = {'ready': 'ready', 'requires_review': 'review required', 'blocked': 'blocked'}
+_CELL_LABELS = {
+    'target_fit': 'Target fit',
+    'chemical_stability': 'Chemical stability',
+    'model_basis': 'Model basis',
+}
+_TONES = {
+    'ready': 'ok',
+    'fits': 'ok',
+    'requires_review': 'warn',
+    'not_verified': 'warn',
+    'blocked': 'error',
+    'does_not_fit': 'error',
 }
 
 
 STATUS_TEXT = {
-    'ready': ('ok', 'Calculation checks passed; physical validation remains separate.'),
+    'ready': ('ok', 'Calculation checks passed; not physically validated.'),
     'requires_review': ('warn', 'Review required: unresolved qualifications remain.'),
     'blocked': ('stop', 'Not usable as planned: see the blocked stages and warnings.'),
 }
@@ -131,6 +152,33 @@ def missed_rows(summary):
     ]
 
 
+def matrix_rows(summary):
+    """The status matrix as (line, tone) pairs: one per recipe cell that has
+    findings and always the preparation verdict; empty without a matrix.
+    """
+    matrix = summary.get('matrix')
+    if not matrix:
+        return []
+    rows = []
+    for cell, label in _CELL_LABELS.items():
+        entry = matrix['cells'][cell]
+        if entry['findings']:
+            word = _CELL_WORDS[entry['state']]
+            messages = '; '.join(f['message'] for f in entry['findings'])
+            rows.append((f'{label}: {word} - {messages}', _TONES[entry['state']]))
+    prep = matrix['preparation']
+    line = f'Preparation: {PREPARATION_WORDS[prep["state"]]}'
+    if prep['findings']:
+        line += ' - ' + '; '.join(f['message'] for f in prep['findings'])
+    rows.append((line, _TONES[prep['state']]))
+    return rows
+
+
+def matrix_lines(summary):
+    """The lines of ``matrix_rows`` without their tone."""
+    return [line for line, _ in matrix_rows(summary)]
+
+
 def review_reason(summary):
     """Why a batch needs review, quoting the weighed recipe."""
     formulation = summary['formulation']
@@ -169,15 +217,19 @@ def review_reason(summary):
     for limit in summary['limits']:
         if limit['balancingChangesDecision']:
             reasons.append(limit['note'])
-    unchecked = [
-        r.get('product') or 'an unidentified product'
-        for r in summary['solubility']
-        if r['status'] == 'not_checked'
-    ]
-    if unchecked:
-        reasons.append('Stock solubility was not checked for ' + ', '.join(unchecked) + '.')
-    if summary['tanks'].get('mixture_approved') is False:
-        reasons.append('Mixed-stock solubility is unverified.')
+    if summary.get('matrix') is None:  # Saved before the matrix: preparation stays in the reason.
+        unchecked = [
+            r.get('product') or 'an unidentified product'
+            for r in summary['solubility']
+            if r['status'] == 'not_checked'
+        ]
+        if unchecked:
+            reasons.append('Stock solubility was not checked for ' + ', '.join(unchecked) + '.')
+        if summary['tanks'].get('mixture_approved') is False:
+            reasons.append('Mixed-stock solubility is unverified.')
+    else:
+        for item in summary['matrix']['cells']['chemical_stability']['findings']:
+            reasons.append(item['message'][:1].upper() + item['message'][1:] + '.')
     return ' '.join(reasons)
 
 
