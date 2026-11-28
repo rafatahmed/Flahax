@@ -78,6 +78,21 @@ class CanonicalResultTests(unittest.TestCase):
         self.assertEqual(s['statuses']['physical'], 'not_validated')
         self.assertEqual(s['statuses']['overall'], s['status'])
 
+    def test_statuses_carry_the_preparation_state(self):
+        s = self.summary()
+        self.assertEqual(s['statuses']['preparation'], s['matrix']['preparation']['state'])
+
+    def test_overall_status_is_the_recipe_verdict(self):
+        s = self.summary()
+        self.assertEqual(s['statuses']['overall'], s['matrix']['recipe'])
+        self.assertEqual(s['status'], s['matrix']['recipe'])
+
+    def test_a_summary_without_a_matrix_still_verifies_and_reports(self):
+        s = self.summary()
+        legacy = {k: v for k, v in s.items() if k not in ('matrix', 'export_identity')}
+        self.assertEqual(result_statuses(legacy)['preparation'], 'not_reported')
+        verify_summary(seal_summary(legacy))
+
     def test_mutated_exports_fail_all_renderers(self):
         s = self.summary()
         missing = copy.deepcopy(s)

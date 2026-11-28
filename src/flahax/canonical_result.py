@@ -160,8 +160,9 @@ def verify_summary(summary):
 
 
 def result_statuses(summary):
-    """Expose independent computational qualifications without promoting
-    overall readiness.
+    """Expose independent computational qualifications; ``overall`` is the
+    recipe verdict of the status matrix and ``preparation`` its separate
+    equipment verdict.
     """
     stages = summary['stages']
     chemistry = summary.get('chemistry')
@@ -184,6 +185,9 @@ def result_statuses(summary):
         or any(not row['fits'] for row in stocks.get('equipment', {}).get('fit', ()))
         or any(row['status'] == 'exceeds' for row in summary['solubility'])
         else 'requires_review',
+        preparation=((summary.get('matrix') or {}).get('preparation') or {}).get(
+            'state', 'not_reported'
+        ),
         delivery='not_validated',
         physical='not_validated',
         overall=summary['status'],
