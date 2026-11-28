@@ -7,7 +7,11 @@
 import unittest
 import re
 import json
+import tempfile
 from copy import deepcopy
+from pathlib import Path
+
+from flahax import load_library
 
 from flahax.batch_request import BatchOptions, run_batch
 from flahax.batch_cli import render as render_outputs
@@ -20,8 +24,17 @@ from flahax.terminal import glyphs
 class FinalRecipeReportTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        # The recorded numbers below predate Calmag (added 2026-11-28), so it is left out.
+        folder = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(folder.cleanup)
+        products = Path(folder.name) / 'products.json'
+        products.write_text(
+            json.dumps([s for s in load_library()['salts'] if s['name'] != 'Calmag']),
+            encoding='utf-8',
+        )
         cls.summary = run_batch(
             BatchOptions(
+                products=str(products),
                 water='ro',
                 formula='DEFAULT',
                 acid=['HNO3:0.65:1.3'],

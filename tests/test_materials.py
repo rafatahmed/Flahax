@@ -176,7 +176,7 @@ class IdentityTests(unittest.TestCase):
 
     def test_identities_file_is_pinned(self):
         self.assertEqual(
-            IDENTITIES_SHA256, '886ad53887c594e62b3e733f7fa5424f2262778673ef3b809b873fedc6ade5be'
+            IDENTITIES_SHA256, '8d547b14cbf677dac30297b98394db555dca9245b04401e00bffa0724526dd74'
         )
 
 
@@ -722,7 +722,7 @@ class CatalogueMigrationTests(unittest.TestCase):
 
     def test_every_salt_links_to_identity(self):
         salts = self.salts()
-        self.assertEqual(len(salts), 29)
+        self.assertEqual(len(salts), 30)
         for name, salt in salts.items():
             with self.subTest(name=name):
                 self.assertEqual(salt['identityId'], identity_for_product(name)['id'])

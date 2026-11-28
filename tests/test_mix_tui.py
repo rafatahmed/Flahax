@@ -16,6 +16,7 @@ import time
 import unittest
 from unittest import mock
 
+from flahax import load_library
 from flahax.delivery_contracts import DeliveryError
 from flahax.mix_cli import Prompts, interview, main, number_answer
 from flahax.mix_store import Store
@@ -457,6 +458,12 @@ class RunTuiTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
+        # The recorded recipe predates Calmag (added 2026-11-28), so it is left out.
+        library = load_library()
+        library['salts'] = [s for s in library['salts'] if s['name'] != 'Calmag']
+        patch = mock.patch('flahax.batch_request.load_library', lambda: copy.deepcopy(library))
+        patch.start()
+        cls.addClassCleanup(patch.stop)
         cls.tmp = tempfile.TemporaryDirectory()
         cls.root = Path(cls.tmp.name)
         answers = list(ANSWERS)

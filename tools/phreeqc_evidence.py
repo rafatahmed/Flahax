@@ -77,6 +77,7 @@ CASES = {
     'fe_dtpa': {'Iron DTPA': 0.01},
     'fe_eddha': {'Iron EDDHA': 0.01},
     'micro_combi_mix_2': {'Micro Combi Mix 2': 0.01},
+    'calmag': {'Calmag': 0.10},
     'mixed_products': {
         'Calcium Nitrate (ag grade)': 0.15,
         'Magnesium Sulfate (Heptahydrate)': 0.10,

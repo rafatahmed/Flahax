@@ -1,0 +1,158 @@
+   Input file: calmag.pqi
+  Output file: calmag.out
+Database file: C:\Users\rafat\AppData\Local\Temp\flahax-evidence-j3r4p17r\minteq-flahax.dat
+
+------------------
+Reading data base.
+------------------
+
+	SOLUTION_MASTER_SPECIES
+	SOLUTION_SPECIES
+	SOLUTION_SPECIES
+	PHASES
+	PHASES
+	SURFACE_MASTER_SPECIES
+	SURFACE_SPECIES
+	SOLUTION_MASTER_SPECIES
+	SOLUTION_SPECIES
+	PHASES
+	SOLUTION_MASTER_SPECIES
+	SOLUTION_SPECIES
+	END
+------------------------------------
+Reading input data for simulation 1.
+------------------------------------
+
+	TITLE FlahaX calmag
+	 25 C fixed analytical oxidation states
+	SOLUTION 1
+	 temp 25
+	 pH 6
+	 units mol/kgw
+	 water 1
+	 Ca 0.00029780428165078097
+	 Mg 0.00014887060275663446
+	 N(5) 0.00093526669379654032
+	 N(-3) 2.8557761642642453e-05
+	 Na 0.002 charge
+	 Cl 0.002
+	SELECTED_OUTPUT
+	 file calmag.sel
+	 reset false
+	 high_precision true
+	 ph true
+	 ionic_strength true
+	 charge_balance true
+	 percent_error true
+	 water true
+	 totals Ca Mg N(5) N(-3) Na Cl
+	 molalities Ca+2 Cl- H+ Mg+2 NO3- Na+ OH- MgOH+ CaOH+ NH3 CaNH3+2 Ca(NH3)2+2 CaNO3+ NH4+
+	 activities Ca+2 Cl- H+ Mg+2 NO3- Na+ OH- MgOH+ CaOH+ NH3 CaNH3+2 Ca(NH3)2+2 CaNO3+ NH4+
+	 si Halite
+	END
+-----
+TITLE
+-----
+
+ FlahaX calmag
+ 25 C fixed analytical oxidation states
+
+-------------------------------------------
+Beginning of initial solution calculations.
+-------------------------------------------
+
+Initial solution 1.	
+
+-----------------------------Solution composition------------------------------
+
+	Elements           Molality       Moles
+
+	Ca                2.978e-04   2.978e-04
+	Cl                2.000e-03   2.000e-03
+	Mg                1.489e-04   1.489e-04
+	N(-3)             2.856e-05   2.856e-05
+	N(5)              9.353e-04   9.353e-04
+	Na                2.012e-03   2.012e-03  Charge balance
+
+----------------------------Description of solution----------------------------
+
+                                       pH  =   6.000    
+                                       pe  =   4.000    
+                        Activity of water  =   1.000
+                 Ionic strength (mol/kgw)  =   3.381e-03
+                       Mass of water (kg)  =   1.000e+00
+                 Total alkalinity (eq/kg)  =  -1.039e-06
+                         Temperature (°C)  =  25.00
+                  Electrical balance (eq)  =  -6.178e-19
+ Percent error, 100*(Cat-|An|)/(Cat+|An|)  =  -0.00
+                               Iterations  =   9
+                                  Total H  = 1.110138e+02
+                                  Total O  = 5.550964e+01
+
+---------------------------------Redox couples---------------------------------
+
+	Redox couple             pe  Eh (volts)
+
+	N(-3)/N(5)           7.5741      0.4481
+
+----------------------------Distribution of species----------------------------
+
+                                               Log       Log       Log    mole V
+   Species          Molality    Activity  Molality  Activity     Gamma   cm³/mol
+
+   H+              1.065e-06   1.000e-06    -5.972    -6.000    -0.028      0.00
+   OH-             1.073e-08   1.007e-08    -7.969    -7.997    -0.028     (0)  
+   H2O             5.551e+01   9.999e-01     1.744    -0.000     0.000     18.07
+Ca            2.978e-04
+   Ca+2            2.971e-04   2.306e-04    -3.527    -3.637    -0.110     (0)  
+   CaNO3+          6.850e-07   6.398e-07    -6.164    -6.194    -0.030     (0)  
+   CaOH+           4.926e-11   4.633e-11   -10.308   -10.334    -0.027     (0)  
+   CaNH3+2         5.817e-12   4.427e-12   -11.235   -11.354    -0.119     (0)  
+   Ca(NH3)2+2      3.531e-20   2.687e-20   -19.452   -19.571    -0.119     (0)  
+Cl            2.000e-03
+   Cl-             2.000e-03   1.877e-03    -2.699    -2.726    -0.028     (0)  
+H(0)          1.415e-23
+   H2              7.074e-24   7.079e-24   -23.150   -23.150     0.000     (0)  
+Mg            1.489e-04
+   Mg+2            1.489e-04   1.156e-04    -3.827    -3.937    -0.110     (0)  
+   MgOH+           4.922e-10   4.632e-10    -9.308    -9.334    -0.026     (0)  
+N(-3)         2.856e-05
+   NH4+            2.854e-05   2.674e-05    -4.545    -4.573    -0.028     (0)  
+   NH3             1.525e-08   1.525e-08    -7.817    -7.817     0.000     (0)  
+   CaNH3+2         5.817e-12   4.427e-12   -11.235   -11.354    -0.119     (0)  
+   Ca(NH3)2+2      3.531e-20   2.687e-20   -19.452   -19.571    -0.119     (0)  
+N(5)          9.353e-04
+   NO3-            9.346e-04   8.772e-04    -3.029    -3.057    -0.028     (0)  
+   CaNO3+          6.850e-07   6.398e-07    -6.164    -6.194    -0.030     (0)  
+Na            2.012e-03
+   Na+             2.012e-03   1.889e-03    -2.696    -2.724    -0.028     (0)  
+O(0)          0.000e+00
+   O2              0.000e+00   0.000e+00   -45.995   -45.995     0.000     (0)  
+
+------------------------------Saturation indices-------------------------------
+
+  Phase               SI** log IAP   log K(298 K,   1 atm)
+
+  Brucite          -8.78      8.06   16.84  Mg(OH)2
+  Halite           -7.05     -5.45    1.60  NaCl
+  Lime            -24.34      8.36   32.70  CaO
+  Mg(OH)2(active) -10.73      8.06   18.79  Mg(OH)2
+  O2(g)           -43.09     40.00   83.09  O2
+  Periclase       -13.52      8.06   21.58  MgO
+  Portlandite     -14.44      8.36   22.80  Ca(OH)2
+
+**For a gas, SI = log10(fugacity). Fugacity = pressure * phi / 1 atm.
+  For ideal gases, phi = 1.
+
+------------------
+End of simulation.
+------------------
+
+------------------------------------
+Reading input data for simulation 2.
+------------------------------------
+
+-------------------------------
+End of Run after 0.035 Seconds.
+-------------------------------
+

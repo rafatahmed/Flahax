@@ -57,6 +57,7 @@
     "failures/05_actual_products_sodium_balance.pqi": "0cfbe897e68b9e8cb92cf7ceeef6f1e8ac1c97288c08e384ff001f544b944951",
     "failures/05_actual_products_sodium_balance.screen": "110db0aa235f31deb59b4d5f805b9715b3736472b18399a595bbd2922ae17586",
     "failures/05_actual_products_sodium_balance.sel": "701481e882a50a62dc068bc1d3516b581965a4818044e42439b294500f2fff59",
+    "failures/README.md": "501dad550c5a61d1bc4e15356088c07e27e096ffb412e51e206102009399b010",
     "failures/error.inp": "0a006f2737508b975123d93456dda0d927d32136460de54c9dd7e7f2272b22b2",
     "failures/phase_calcium_phosphate_initial_charge/calcium_phosphate.out": "7dfdd558fe07ce72872cbb87658236079b531857a8c1aea5a323a2b282f7fe3e",
     "failures/phase_calcium_phosphate_initial_charge/calcium_phosphate.pqi": "ce28a1a369c3bb3d5654fd2943a030e3d4bb5acdad6d4713932971e25f299412",
@@ -66,7 +67,6 @@
     "failures/phase_mixed_product_phases_initial_charge/mixed_product_phases.pqi": "14e0298dee816cc7f03707f0506dc6039e1d79bd91dc617436992aa1453b2bb1",
     "failures/phase_mixed_product_phases_initial_charge/mixed_product_phases.screen": "f0a32232f11af1437fbf0d311427e49855e53ef2eb5bb60eea5a6c157db29a0c",
     "failures/phase_mixed_product_phases_initial_charge/mixed_product_phases.sel": "9531dbfc6125e0d0634c03e7f383d45a20b64e87982a916e136a30907dcbb2e0",
-    "failures/README.md": "501dad550c5a61d1bc4e15356088c07e27e096ffb412e51e206102009399b010",
     "fe_dtpa.out": "9a0e2c08c0cc81bf9f24b8fdeed661ec71cd77054c3545c5ad400bb2fe53b98b",
     "fe_dtpa.pqi": "19c7759304bde1389fd8af9fba7218cca0fddf8f95f4e1c3ad9840527cb28a18",
     "fe_dtpa.sel": "6ba858409a8e762d0f22a8c60af4a6bf421b2ebc5c6823d6092055cc52194a0c",
@@ -136,6 +136,11 @@
     "phases/zero_stock/zero_stock.screen": "15fa2eb0480a5468a7f428d43ec861baa5265bc803caa6f7ece9de27dae7f7ac",
     "phases/zero_stock/zero_stock.sel": "c61af6e547bae16ee8be7080b645cd019580009de016e6ad6aeeb39e6778eeae",
     "preserved-evidence.json": "a33e489e323ade06c7047e6daddb6d112d5654f8e28da0c9c881cfb20dcdf98a",
+    "products/calmag/calmag.out": "391ff150673c1fd826603735d8f5f732cb7c5ea5b1b47c65ac08e1bcd3e0b843",
+    "products/calmag/calmag.pqi": "4cc653b8510b1afb923d107f7c840308c5664c707f4ec25a66b0565032d2fe2b",
+    "products/calmag/calmag.screen": "14ac54565ab19d309ab8f417a49b9383bcc194df7bc4ffce6d862fbfb79c2b55",
+    "products/calmag/calmag.sel": "1484fe74daa3a7776a4553d839338f9af20c0ccedee514996052cbf92cce9275",
+    "products/calmag/expected.json": "7e1ac23a05dfff016de8b7440110ffd57263c74ebf385f434ef08751167a7c83",
     "products/cu_edta/cu_edta.out": "290c3f983e4995f816196a4f4ccbaf8734c4e2b33b415ce7be85b84ba42431a4",
     "products/cu_edta/cu_edta.pqi": "16b40a1949ada90df43762064eb36ce6ce4cbac2d8a816aa9b43052bff4dc8fd",
     "products/cu_edta/cu_edta.screen": "3abf0c4d73914ded8819987b7d5c7698a2c1d38255057168c67966c593782f8c",
@@ -208,6 +213,7 @@
   "families": {
     "products": {
       "cases": [
+        "calmag",
         "cu_edta",
         "fe_dtpa",
         "fe_eddha",

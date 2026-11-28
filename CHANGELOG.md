@@ -7,7 +7,11 @@ from its predecessor. Detailed notes retain sources, limitations and migration.
 
 ## [Unreleased]
 
-Development checkout: 0.7.2.dev0. No user-facing changes recorded since 0.7.1.
+Development checkout: 0.7.2.dev0. Default recipes can differ from 0.7.1 because the packaged catalogue gains a product: recalculate saved recipes.
+
+### Added
+
+- Calmag, a calcium magnesium nitrate, joins the packaged catalogue (30 products) from the Flaha Agri Tech analysis (CaO 16.7 %, MgO 6.0 %, total N 13.5 %); it does not close the calcium shortfalls of Strawberry Drip Irrigation or Tomato Stage 3, and ADR 0003 records why calcium chloride stays out (#367).
 
 ## [0.7.1] - 2026-11-28
 

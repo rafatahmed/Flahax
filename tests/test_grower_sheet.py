@@ -10,7 +10,9 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest import mock
 
+from flahax import load_library
 from flahax.batch_request import BatchOptions, run_batch
 from flahax.report_format import dose_number, grams
 from flahax.report_html import render_batch_sheet, render_report
@@ -39,6 +41,12 @@ def tomato_ro():
 class SheetTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        # The recorded recipes predate Calmag (added 2026-11-28), so it is left out.
+        library = load_library()
+        library['salts'] = [s for s in library['salts'] if s['name'] != 'Calmag']
+        patch = mock.patch('flahax.batch_request.load_library', lambda: copy.deepcopy(library))
+        patch.start()
+        cls.addClassCleanup(patch.stop)
         cls.ro = tomato_ro()
         cls.tmp = tempfile.TemporaryDirectory()
         well = Path(cls.tmp.name) / 'well.json'

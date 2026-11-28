@@ -74,7 +74,9 @@ class CatalogueIndexTests(unittest.TestCase):
 
 def lettuce_problem():
     library = load_library()
-    pool = nutrient_salts(library['salts'])
+    # The recorded dense gradients below were captured on the 25-product pool; Calmag
+    # (added 2026-11-28) is left out so they stay comparable.
+    pool = nutrient_salts([s for s in library['salts'] if s['name'] != 'Calmag'])
     targets = next(
         f['targets'] for f in library['formulas'] if f['name'] == 'Lettuce 2 (Howard Resh)'
     )
