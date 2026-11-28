@@ -87,7 +87,6 @@ class MatrixTests(unittest.TestCase):
             assemble([{'cell': 'target_fit', 'level': 'banana', 'code': 'x', 'message': 'y'}])
         self.assertEqual(caught.exception.code, 'invalid_finding')
 
-
     def test_extend_adds_findings_and_reassembles(self):
         matrix = assemble([finding('target_fit', 'requires_review', 'target_missed', 'a')])
         extended = extend(
