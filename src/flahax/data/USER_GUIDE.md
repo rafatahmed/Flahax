@@ -375,6 +375,7 @@ Every `DeliveryError` carries one of these codes; its message names the value or
 | Code | Meaning | What to do |
 |---|---|---|
 | `cross_stage_constraint` / `incomplete_plan` / `invalid_plan_transition` | A delivery plan's stages do not belong together, a stage is missing, or a state change is not allowed. | Build every stage from the same recipe and follow the plan states. |
+| `invalid_finding` | A status finding names a cell or level that does not exist (an internal consistency error). | Report it with the input that produced it. |
 | `invalid_ec_profile` / `mismatched_ec_profile` / `outside_ec_calibration` / `ambiguous_ec_input` / `unknown_channel` | A measured EC calibration is malformed, belongs elsewhere, or is asked outside its range; or EC and TDS were both given. | Supply one complete calibration for this recipe, channel and water, and one reading. |
 | `invalid_ph_input` / `invalid_phase_policy` / `incomplete_prediction` / `invalid_audit_inputs` | Calculated-EC options conflict. | Follow the option rules in the message. |
 | `invalid_fixture` | A PHREEQC reference fixture is unreadable or of an unsupported schema (verification tooling). | Recapture the fixture with the pinned PHREEQC. |

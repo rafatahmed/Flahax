@@ -68,6 +68,45 @@ _Avoid_: EC value, mean EC, estimated EC
 A limit reported with the result, such as closed carbon, 25 °C or 1 L of solution taken as 1 kg of water.
 _Avoid_: Declaration, assumption to confirm
 
+**Status**:
+The overall verdict on a recipe: ready, review or blocked. It is the worst of the recipe's findings, and every finding names
+its kind (target fit, preparation or model basis).
+_Avoid_: Verdict, safety rating, approval
+
+**Ready**:
+Every target is met within the numerical tolerance or the declared acceptable deviation range, every declared maximum holds,
+the stock can be prepared with the declared equipment, and the chemistry model covers the recipe. The calculation is complete;
+the mix is not thereby safe or physically validated.
+_Avoid_: Safe to mix, approved, validated
+
+**Review**:
+At least one finding the grower must judge before using the recipe; the recipe stands once judged.
+_Avoid_: Warning, caution, needs checking
+
+**Blocked**:
+A finding that makes the recipe unusable as planned, such as a declared maximum exceeded, stock the declared equipment cannot
+hold or dissolve, or no accepted pH plan.
+_Avoid_: Do not mix, rejected, failed, unsafe
+
+**Target fit**:
+The kind of finding about whether the achieved nutrients meet the formula's targets and the declared maximums. It is agronomic.
+_Avoid_: Agronomic review, nutrient check
+
+**Preparation**:
+The kind of finding about whether the stock can be made with the declared equipment: tank count, tank capacity and
+single-product solubility.
+_Avoid_: Physical review, equipment check
+
+**Model basis**:
+The kind of finding about whether the chemistry model covers the recipe, such as a pH that cannot be planned or an ionic
+strength beyond the activity model's range.
+_Avoid_: Chemical review, model error
+
+**Standing qualification**:
+A limit true of every recipe, such as tank separation without mixture approval, or delivery and physical behaviour not being
+validated. It is reported with the result and is never a reason for review.
+_Avoid_: Unqualified mixture review
+
 **Tank A / Tank B**:
 The usual nutrient stock channels, with calcium and micronutrients in A and sulfates and
 phosphates in B. This is a usual layout, not a limit: the assignment may use more than two tanks (named A, B, C and so on),
