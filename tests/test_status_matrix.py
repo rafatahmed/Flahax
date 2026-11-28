@@ -7,7 +7,7 @@
 import unittest
 
 from flahax.delivery_contracts import DeliveryError
-from flahax.status_matrix import CELLS, assemble, finding, recipe_verdict
+from flahax.status_matrix import CELLS, assemble, extend, finding, recipe_verdict
 
 
 class MatrixTests(unittest.TestCase):
@@ -19,24 +19,24 @@ class MatrixTests(unittest.TestCase):
             self.assertEqual(matrix['cells'][cell], {'state': 'ready', 'findings': []})
 
     def test_review_in_one_cell_makes_recipe_review(self):
-        matrix = assemble([finding('target_fit', 'review', 'target_missed', 'S -41 %')])
-        self.assertEqual(matrix['cells']['target_fit']['state'], 'review')
+        matrix = assemble([finding('target_fit', 'requires_review', 'target_missed', 'S -41 %')])
+        self.assertEqual(matrix['cells']['target_fit']['state'], 'requires_review')
         self.assertEqual(matrix['cells']['chemical_stability']['state'], 'ready')
-        self.assertEqual(matrix['recipe'], 'review')
-        self.assertEqual(recipe_verdict(matrix), 'review')
+        self.assertEqual(matrix['recipe'], 'requires_review')
+        self.assertEqual(recipe_verdict(matrix), 'requires_review')
 
     def test_block_is_never_downgraded_by_review(self):
         matrix = assemble(
             [
-                finding('model_basis', 'review', 'ph_not_planned', 'pH not planned'),
+                finding('model_basis', 'requires_review', 'ph_not_planned', 'pH not planned'),
                 finding('target_fit', 'blocked', 'declared_maximum_exceeded', 'Na over'),
-                finding('target_fit', 'review', 'target_missed', 'K short'),
+                finding('target_fit', 'requires_review', 'target_missed', 'K short'),
             ]
         )
         self.assertEqual(matrix['recipe'], 'blocked')
         self.assertEqual(matrix['cells']['target_fit']['state'], 'blocked')
         self.assertEqual(len(matrix['cells']['target_fit']['findings']), 2)
-        self.assertEqual(matrix['cells']['model_basis']['state'], 'review')
+        self.assertEqual(matrix['cells']['model_basis']['state'], 'requires_review')
 
     def test_preparation_does_not_fit_leaves_recipe_ready(self):
         matrix = assemble(
@@ -61,22 +61,22 @@ class MatrixTests(unittest.TestCase):
     def test_every_kind_is_listed(self):
         matrix = assemble(
             [
-                finding('target_fit', 'review', 'target_missed', 'a'),
-                finding('chemical_stability', 'review', 'precipitation_risk', 'b'),
-                finding('model_basis', 'review', 'ph_not_planned', 'c'),
+                finding('target_fit', 'requires_review', 'target_missed', 'a'),
+                finding('chemical_stability', 'requires_review', 'precipitation_risk', 'b'),
+                finding('model_basis', 'requires_review', 'ph_not_planned', 'c'),
             ]
         )
         for cell in CELLS:
             self.assertEqual(len(matrix['cells'][cell]['findings']), 1, cell)
-        self.assertEqual(matrix['recipe'], 'review')
+        self.assertEqual(matrix['recipe'], 'requires_review')
 
     def test_invalid_level_for_cell_is_refused(self):
         for cell, level in (
             ('preparation', 'blocked'),
-            ('preparation', 'review'),
+            ('preparation', 'requires_review'),
             ('target_fit', 'does_not_fit'),
             ('model_basis', 'not_verified'),
-            ('nowhere', 'review'),
+            ('nowhere', 'requires_review'),
         ):
             with self.subTest(cell=cell, level=level), self.assertRaises(DeliveryError) as caught:
                 finding(cell, level, 'code', 'message')
@@ -86,6 +86,17 @@ class MatrixTests(unittest.TestCase):
         with self.assertRaises(DeliveryError) as caught:
             assemble([{'cell': 'target_fit', 'level': 'banana', 'code': 'x', 'message': 'y'}])
         self.assertEqual(caught.exception.code, 'invalid_finding')
+
+
+    def test_extend_adds_findings_and_reassembles(self):
+        matrix = assemble([finding('target_fit', 'requires_review', 'target_missed', 'a')])
+        extended = extend(
+            matrix, [finding('preparation', 'does_not_fit', 'reagent_preparation_blocked', 'b')]
+        )
+        self.assertEqual(extended['preparation']['state'], 'does_not_fit')
+        self.assertEqual(extended['recipe'], 'requires_review')
+        self.assertEqual(len(extended['cells']['target_fit']['findings']), 1)
+        self.assertEqual(matrix['preparation']['state'], 'fits')  # the input is not changed
 
 
 if __name__ == '__main__':

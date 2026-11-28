@@ -6,7 +6,7 @@
 verdict for preparing it.
 
 Every finding names its cell, a level, a stable code and a message. A
-recipe cell is ready, review or blocked; the recipe verdict is the
+recipe cell is ready, requires_review or blocked; the recipe verdict is the
 worst of the three recipe cells. Preparation (fits, not verified, does
 not fit) is judged against the grower's equipment and never changes the
 recipe verdict.
@@ -18,11 +18,11 @@ from .delivery_contracts import DeliveryError
 
 CELLS = ('target_fit', 'chemical_stability', 'model_basis')
 PREPARATION = 'preparation'
-RECIPE_STATES = ('ready', 'review', 'blocked')
+RECIPE_STATES = ('ready', 'requires_review', 'blocked')
 PREPARATION_STATES = ('fits', 'not_verified', 'does_not_fit')
 
 _LEVELS = {
-    **{cell: ('review', 'blocked') for cell in CELLS},
+    **{cell: ('requires_review', 'blocked') for cell in CELLS},
     PREPARATION: ('not_verified', 'does_not_fit'),
 }
 
@@ -72,3 +72,12 @@ def assemble(findings: Sequence[Mapping]) -> dict:
 def recipe_verdict(matrix: Mapping) -> str:
     """The recipe verdict: the worst state of the three recipe cells."""
     return _state((c['state'] for c in matrix['cells'].values()), RECIPE_STATES, 'ready')
+
+
+def extend(matrix: Mapping, findings: Sequence[Mapping]) -> dict:
+    """The matrix with further findings added (for example the reagent
+    preparation, known only after the volumes); the input is not changed.
+    """
+    existing = [f for c in matrix['cells'].values() for f in c['findings']]
+    existing += matrix['preparation']['findings']
+    return assemble([*existing, *findings])
