@@ -251,7 +251,8 @@ class ReagentQualificationTests(unittest.TestCase):
             ('numerical_candidate', 'stationary_point', 'bounded_best_fit'),
         )
         self.assertAlmostEqual(chosen['joint']['finalPh'], 5.8, places=4)
-        self.assertEqual(summary['status'], 'requires_review')
+        # Every target met and the pH planned: nothing is left to judge (the status matrix).
+        self.assertEqual(summary['status'], 'ready')
 
     def test_dry_reagent_uses_mass_without_a_declared_joint_mass_cap(self):
         from flahax import catalogue_ph_reagents
@@ -473,9 +474,13 @@ class ReportReviewTests(unittest.TestCase):
                     near = status[:650]
                     self.assertIn(lead, near)
                     self.assertIn(detail, near)
-                    self.assertIn('Mixed-stock solubility is unverified', near)
+                    # The mixed-stock caveat is a standing qualification, no longer a reason.
+                    self.assertNotIn('Mixed-stock solubility is unverified', near)
                     if name.startswith('Pepper'):
-                        self.assertIn('Iron EDDHA', near)
+                        # The unchecked stock solubility is now the preparation verdict.
+                        shown = html.split('Full calculation evidence')[0]
+                        self.assertIn('Preparation: not verified', shown)
+                        self.assertIn('Iron EDDHA', shown)
                     if delta:
                         self.assertIn(delta, html.split('Full calculation evidence')[0])
 

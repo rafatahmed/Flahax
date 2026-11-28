@@ -157,7 +157,7 @@ class ResultViewTests(unittest.TestCase):
         self.assertEqual(first_view(self.summary), 0)
         self.assertEqual(first_view(presentation_summary(self.summary)), 0)
         self.assertEqual(first_view(self.blocked), 2)
-        self.assertIn('do not mix', '\n'.join(screen(self.blocked, 0)))
+        self.assertIn('not usable as planned', '\n'.join(screen(self.blocked, 0)))
         notes = screen(self.blocked, 2)
         first = next(i for i, line in enumerate(notes) if 'a phase forms' in line)
         self.assertLess(

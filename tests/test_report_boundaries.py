@@ -57,16 +57,23 @@ class ReportBoundaryTests(unittest.TestCase):
         self.flow.stages['formulation'].message = 'External review concern'
         self.assertEqual(self.summary()['status'], 'requires_review')
 
-    def test_qualified_solubility_failure_blocks_and_ok_does_not_approve_mixture(self):
+    def test_solubility_failure_is_a_preparation_finding_and_ok_does_not_approve_mixture(self):
         self.flow.stages['ph_adjustment'].status = 'calculated'
         row = SolubilityRow('A', self.pool[0]['name'], 100, 50, 'exceeds', 'synthetic')
-        for status, expected in [('exceeds', 'blocked'), ('ok', 'requires_review')]:
+        found = {}
+        for status in ('exceeds', 'ok'):
             from dataclasses import replace
 
             with patch.object(
                 batch_summary, 'check_stock_solubility', return_value=[replace(row, status=status)]
             ):
-                self.assertEqual(self.summary()['status'], expected)
+                found[status] = self.summary()
+        # The recipe verdict is the same either way; only the preparation verdict differs.
+        self.assertNotEqual(found['exceeds']['status'], 'blocked')
+        self.assertEqual(found['exceeds']['status'], found['ok']['status'])
+        self.assertEqual(found['exceeds']['matrix']['preparation']['state'], 'does_not_fit')
+        self.assertNotEqual(found['ok']['matrix']['preparation']['state'], 'does_not_fit')
+        self.assertFalse(found['ok']['tanks']['mixture_approved'])
 
     def test_laboratory_decision_change_is_visible_and_requires_review(self):
         self.flow.stages['ph_adjustment'].status = 'calculated'

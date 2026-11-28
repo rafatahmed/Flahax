@@ -306,7 +306,7 @@ def render_mix_sheet(summary, depth=1):
     css = {'ready': 'ok', 'requires_review': 'warn', 'blocked': 'stop'}[s['status']]
     supplied = volumes['irrigation_litres'] if volumes else s['batch_litres']
     notes = ''.join(f'<li>{text(readable(w))}</li>' for w in key_reasons(s))
-    matrix_items = ''.join(f'<li>{text(line)}</li>' for line in matrix_lines(s))
+    matrix_items = ''.join(f'<li>{text(readable(line))}</li>' for line in matrix_lines(s))
     head = (
         f'<h1>{text(s["title"])}</h1><div class="meta">FlahaX {text(s["flahax_version"])} '
         f'&middot; '

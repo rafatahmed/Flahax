@@ -364,7 +364,9 @@ class BatchCommandTests(unittest.TestCase):
             summary = json.loads((out / 'summary.json').read_text(encoding='utf-8'))
             self.assertEqual(summary['status'], 'blocked')
             self.assertEqual(summary['limits'][0]['analyticalPpm'], 1280.4)
-            self.assertIn('Do not mix.', (out / 'batch-sheet.html').read_text(encoding='utf-8'))
+            self.assertIn(
+                'Not usable as planned.', (out / 'batch-sheet.html').read_text(encoding='utf-8')
+            )
             report = (out / 'report.html').read_text(encoding='utf-8')
             self.assertIn('Laboratory mg/L', report)
             self.assertIn('exceeds', report)
@@ -432,7 +434,10 @@ class BatchCommandTests(unittest.TestCase):
                 )
                 runs[share] = code, json.loads((out / 'summary.json').read_text(encoding='utf-8'))
             code, eight = runs['8']
-            self.assertEqual((code, eight['status']), (0, 'requires_review'))
+            # Every target met, every incidental nutrient given a maximum, pH planned: nothing is
+            # left for the grower to judge, so the recipe is ready (the status matrix).
+            self.assertEqual((code, eight['status']), (0, 'ready'))
+            self.assertEqual(eight['matrix']['recipe'], 'ready')
             self.assertEqual(eight['stages']['ph_adjustment']['status'], 'calculated')
             self.assertAlmostEqual(
                 eight['water']['analysis_mg_per_litre']['Cl'], 1280.4 * 0.08, places=9

@@ -228,7 +228,7 @@ class MixTests(unittest.TestCase):
     # 33c5df2 catalogue: the scripted Tomato (Howard Resh) session mixes
     # at pH 4.89 on the packaged catalogue, so it asks for base instead
     # of the nitric acid it scripts.
-    def test_do_not_mix_always_says_why(self):
+    def test_a_recipe_that_cannot_be_planned_or_is_blocked_always_says_why(self):
         self.enterContext(historical_catalogue())
         # Field test 2026-10-23: blocked sheets listed sodium notes
         # while the blocking reason was empty.
@@ -237,8 +237,9 @@ class MixTests(unittest.TestCase):
             '--output',
             str(Path(self.tmp.name) / 'no-acid'),
         )
-        self.assertEqual(code, 3)
-        self.assertTrue(any('do not mix' in line for line in lines))
+        # No acid offered: the pH plan cannot be made, a model-basis review (the recipe stands).
+        self.assertEqual(code, 0)
+        self.assertTrue(any('review required' in line for line in lines))
         reason = next(line for line in lines if line.startswith('  ! pH adjustment:'))
         self.assertIn('needs an acid', reason)
         self.assertIn('none was offered', reason)
@@ -446,7 +447,7 @@ class MixTests(unittest.TestCase):
             )
         self.assertIn(code, (0, 3), out.getvalue())
 
-    def test_blocked_result_says_do_not_mix_with_the_reason(self):
+    def test_blocked_result_says_not_usable_as_planned_with_the_reason(self):
         # Source-water Na cannot be removed by selecting sodium-free
         # products.
         code, lines, _ = self.full(
@@ -460,7 +461,7 @@ class MixTests(unittest.TestCase):
         head = next(
             i for i, line in enumerate(lines) if line.startswith('FlahaX') and ' - ' in line
         )
-        self.assertTrue(lines[head].endswith('do not mix'), lines[head])
+        self.assertTrue(lines[head].endswith('not usable as planned'), lines[head])
         self.assertIn('exceeds', '\n'.join(lines[head + 1 : head + 5]))
         self.assertFalse(any('[ ]' in line for line in lines), lines)
         self.assertFalse(

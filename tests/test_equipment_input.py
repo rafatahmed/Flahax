@@ -130,8 +130,14 @@ class EquipmentFlagTests(unittest.TestCase):
                     str(out),
                 ]
             )
-            self.assertEqual(code, 3)  # blocked: the 5 L tank cannot hold the stock
+            # The 5 L tank cannot hold the stock: a preparation finding, the recipe is not blocked.
+            self.assertEqual(code, 0)
             summary = json.loads((out / 'summary.json').read_text())
+        self.assertEqual(summary['matrix']['preparation']['state'], 'does_not_fit')
+        self.assertIn(
+            'stock_over_capacity',
+            [f['code'] for f in summary['matrix']['preparation']['findings']],
+        )
         self.assertEqual(summary['tanks']['available_tanks'], 2)
         self.assertEqual(
             [row['fits'] for row in summary['tanks']['equipment']['fit']], [False, True]

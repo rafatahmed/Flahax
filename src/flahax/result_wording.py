@@ -174,6 +174,21 @@ def matrix_rows(summary):
     return rows
 
 
+def matrix_summary(summary):
+    """One line with the state of every cell and the preparation verdict;
+    empty without a matrix.
+    """
+    matrix = summary.get('matrix')
+    if not matrix:
+        return ''
+    parts = [
+        f'{label} {_CELL_WORDS[matrix["cells"][cell]["state"]]}'
+        for cell, label in _CELL_LABELS.items()
+    ]
+    parts.append(f'Preparation {PREPARATION_WORDS[matrix["preparation"]["state"]]}')
+    return ' | '.join(parts)
+
+
 def matrix_lines(summary):
     """The lines of ``matrix_rows`` without their tone."""
     return [line for line, _ in matrix_rows(summary)]

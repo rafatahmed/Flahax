@@ -878,7 +878,7 @@ def summarize(summary, say):
     if summary['status'] == 'requires_review' and 'formulation' in summary:
         say(review_reason(summary))
     for line in matrix_lines(summary):
-        say(f'  {line}')
+        say(f'  {readable(line)}')
     for reason in map(readable, key_reasons(summary)):
         if len(reason) > 160:
             reason = reason[:150].rstrip() + ' ... (full text on the batch sheet)'
