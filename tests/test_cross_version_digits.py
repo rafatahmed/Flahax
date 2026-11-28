@@ -36,7 +36,8 @@ TOTALS = {
 
 
 def current():
-    salts = load_library()['salts']
+    # The recorded digits predate Calmag (added 2026-11-28), so it is left out.
+    salts = [s for s in load_library()['salts'] if s['name'] != 'Calmag']
     plain = recommend(salts, {**BASE, 'N': 150.0}, WATER)['grams']
     forms = recommend(salts, {**BASE, 'N_NO3': 130.0, 'N_NH4': 15.0}, WATER)['grams']
     capped = recommend(salts, {**BASE, 'N': 150.0}, WATER, max_ammonium_fraction=0.1)['grams']

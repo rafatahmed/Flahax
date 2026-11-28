@@ -310,7 +310,7 @@ class PackagedCatalogueTests(unittest.TestCase):
 
     def test_counts_and_ph_products(self):
         salts = self.library['salts']
-        self.assertEqual(len(salts), 29)
+        self.assertEqual(len(salts), 30)
         reagents = [s['name'] for s in salts if s.get('role') == 'ph_reagent']
         self.assertEqual(len(reagents), 5)
         self.assertEqual(sorted(reagents), sorted(PH_PRODUCTS))

@@ -166,7 +166,9 @@ def tank_table(salts, products):
 
 def run():
     library = load_library()
-    salts = library['salts']
+    # This walkthrough shows the acid step, so it keeps the single calcium source it was
+    # written for; with Calmag (added 2026-11-28) the recipe's pH no longer needs acid.
+    salts = [s for s in library['salts'] if s['name'] != 'Calmag']
     goal = targets()
 
     # 1. The laboratory analysis is 3.5% out of charge balance; anchor

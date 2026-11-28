@@ -33,7 +33,8 @@ from tests.test_joint_workflow import configuration
 from tests.test_ph_adjustment import ACIDS, RO
 
 LIBRARY = load_library()  # the packaged catalogue (Flaha Agri Tech Analysis Ver 0.0)
-SALTS = LIBRARY['salts']
+# The recorded Lettuce 2 numbers predate Calmag (added 2026-11-28), so it is left out.
+SALTS = [s for s in LIBRARY['salts'] if s['name'] != 'Calmag']
 FORMULAS = {f['name']: f['targets'] for f in LIBRARY['formulas']}
 CALCIUM_NITRATE = 'Calcium Nitrate (ag grade)'
 BASIS = 'Dutch soilless practice (De Kreij, Voogt et al.)'

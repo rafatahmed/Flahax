@@ -1,0 +1,89 @@
+{
+  "schema": 1,
+  "case": "calmag",
+  "reference": {
+    "software": "PHREEQC 3.8.6-17100",
+    "base_sha256": "ab0a8f7c7375e1bd997990f4bc3a9af497516f10e57f4aaa3cefb55dccac5ae7",
+    "executable_sha256": "d1cc2ad3ae66af8a95c3fbb605affc4d22149c8d5aab4239919792c524635006",
+    "merged_sha256": "cbd2685777a10e31a21f7ea48ab934a49e1b45804cccc7b59f40c1c5162a70cd",
+    "extensions": {
+      "flahax-chelates-25c.dat": "bc63ebe54ef47bb38a3d3e7a00bb5231850f2de48a0cc661d0a65d1aa787cc0b",
+      "flahax-phases-25c.dat": "0dcec007c1e7c3f475a0e67290876a23d6aaf678d95c9771821deed3c8101a5e"
+    }
+  },
+  "product_doses_g_per_kgw": {
+    "Calmag": 0.1
+  },
+  "initial_ph": 6.0,
+  "runtime_totals": {
+    "Ca+2": 0.00029780428165078097,
+    "Mg+2": 0.00014887060275663446,
+    "NO3-": 0.0009352666937965403,
+    "NH4+": 2.8557761642642453e-05,
+    "Na+": 0.002012320304211,
+    "Cl-": 0.002
+  },
+  "selected_rows": [
+    {
+      "pH": 6.0,
+      "mu": 0.003380581852695,
+      "mass_H2O": 1.0,
+      "charge": -6.178344344057e-19,
+      "pct_err": -1.052675015352e-14,
+      "Ca": 0.0002978042816508,
+      "Mg": 0.0001488706027566,
+      "N(5)": 0.0009352666937965,
+      "N(-3)": 2.855776164264e-05,
+      "Na": 0.002012320304211,
+      "Cl": 0.002,
+      "m_Ca+2": 0.0002971192676046,
+      "m_Cl-": 0.002,
+      "m_H+": 1.06538740965e-06,
+      "m_Mg+2": 0.000148870110585,
+      "m_NO3-": 0.0009345817348243,
+      "m_Na+": 0.002012320304211,
+      "m_OH-": 1.073386437608e-08,
+      "m_MgOH+": 4.921716520083e-10,
+      "m_CaOH+": 4.925676829947e-11,
+      "m_NH3": 1.52471720779e-08,
+      "m_CaNH3+2": 5.817104902844e-12,
+      "m_Ca(NH3)2+2": 3.530987640852e-20,
+      "m_CaNO3+": 6.849589722596e-07,
+      "m_NH4+": 2.854250865346e-05,
+      "la_Ca+2": -3.63709942473,
+      "la_Cl-": -2.726477564485,
+      "la_H+": -6.0,
+      "la_Mg+2": -3.937222729621,
+      "la_NO3-": -3.056890271095,
+      "la_Na+": -2.723810450922,
+      "la_OH-": -7.997040041445,
+      "la_MgOH+": -9.334262771066,
+      "la_CaOH+": -10.33413946617,
+      "la_NH3": -7.816810698275,
+      "la_CaNH3+2": -11.353910123,
+      "la_Ca(NH3)2+2": -19.57072082128,
+      "la_CaNO3+": -6.193989695825,
+      "la_NH4+": -4.572810698275,
+      "si_Halite": -7.052788015407
+    }
+  ],
+  "nitric_acid_molal": null,
+  "fix_h_nitric_acid_molal": null,
+  "tolerances": {
+    "replay_relative": 1e-08,
+    "replay_absolute": 1e-12,
+    "charge_error_percent": 0.1,
+    "runtime_log_activity_absolute": 0.12,
+    "runtime_molality_relative": 0.15,
+    "runtime_molality_absolute": 1e-10,
+    "runtime_si_absolute": 0.25,
+    "acid_relative": 0.03,
+    "acid_absolute": 2e-06
+  },
+  "hashes": {
+    "calmag.out": "391ff150673c1fd826603735d8f5f732cb7c5ea5b1b47c65ac08e1bcd3e0b843",
+    "calmag.pqi": "4cc653b8510b1afb923d107f7c840308c5664c707f4ec25a66b0565032d2fe2b",
+    "calmag.screen": "14ac54565ab19d309ab8f417a49b9383bcc194df7bc4ffce6d862fbfb79c2b55",
+    "calmag.sel": "1484fe74daa3a7776a4553d839338f9af20c0ccedee514996052cbf92cce9275"
+  }
+}

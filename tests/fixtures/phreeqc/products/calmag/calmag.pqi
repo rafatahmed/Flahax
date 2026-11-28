@@ -1,0 +1,26 @@
+TITLE FlahaX calmag; 25 C fixed analytical oxidation states
+SOLUTION 1
+ temp 25
+ pH 6
+ units mol/kgw
+ -water 1
+ Ca 0.00029780428165078097
+ Mg 0.00014887060275663446
+ N(5) 0.00093526669379654032
+ N(-3) 2.8557761642642453e-05
+ Na 0.002 charge
+ Cl 0.002
+SELECTED_OUTPUT
+ -file calmag.sel
+ -reset false
+ -high_precision true
+ -pH true
+ -ionic_strength true
+ -charge_balance true
+ -percent_error true
+ -water true
+ -totals Ca Mg N(5) N(-3) Na Cl
+ -molalities Ca+2 Cl- H+ Mg+2 NO3- Na+ OH- MgOH+ CaOH+ NH3 CaNH3+2 Ca(NH3)2+2 CaNO3+ NH4+
+ -activities Ca+2 Cl- H+ Mg+2 NO3- Na+ OH- MgOH+ CaOH+ NH3 CaNH3+2 Ca(NH3)2+2 CaNO3+ NH4+
+ -si Halite
+END

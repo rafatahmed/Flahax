@@ -37,7 +37,7 @@ def cases():
 
 class ProductGoldenTests(unittest.TestCase):
     def test_all_product_captures_and_hashes_are_present(self):
-        self.assertEqual(len(cases()), 9)
+        self.assertEqual(len(cases()), 10)
         for path in cases():
             data = json.loads(path.read_text())
             suffix = '_target' if data['nitric_acid_molal'] is not None else ''
