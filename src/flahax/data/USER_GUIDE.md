@@ -122,8 +122,9 @@ For `recommend`, exit 0 means a recommendation was calculated, including an
 infeasible one: always inspect `feasible`, `limitViolations` and `unmetTargets`.
 Planning JSON commands (`workflow`, `ec`, `size`) also use exit 0 for a returned
 qualified result; inspect stage statuses and missing-input/model qualifications.
-For `batch` and `mix`, exit 3 means a blocked result was written, exit 0 means the
-result was written (possibly requiring review), and exit 1 means invalid input or
+For `batch` and `mix`, exit 3 means a blocked recipe was written, exit 0 means the
+result was written (ready or requiring review; a preparation that does not fit your equipment
+is reported in the `Preparation:` line and `summary['matrix']`, not in the exit code), and exit 1 means invalid input or
 an operation failure. Invalid command-line syntax uses exit 2. An interrupted top-level
 command uses exit 130; the mix interview catches interruption and returns 1.
 No successful exit certifies chemistry, field readiness or physical validation.

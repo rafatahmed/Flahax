@@ -50,8 +50,9 @@ report prints them, and `summary.json` records them in `formulation.match_criter
 The packaged pH products (potassium hydroxide 45 %, potassium bicarbonate and
 potassium carbonate to raise the pH; phosphoric acid 75 % and nitric acid 65 % to
 lower it) are always evaluated, so a feed that mixes off the target pH gets a
-reagent in the needed direction. The exit code is 0 for a ready or review plan, 3 for a blocked plan and 1
-for an input error.
+reagent in the needed direction. The exit code is 0 for a ready or review recipe, 3 for a blocked recipe and 1
+for an input error. A preparation that does not fit your equipment does not change it: read
+the `Preparation:` line.
 
 ### Water analysis file
 
@@ -82,13 +83,18 @@ and chemistry evidence (see
 
 ## What the files say
 
-The plan status is one of:
+The recipe status is one of the three below. It is the worst of three cells of the status
+matrix (`summary['matrix']`): **target fit**, **chemical stability** and **model basis**. Each
+finding names its cell, a stable `code` and a message. **Preparation** (fits, not verified,
+does not fit your equipment) is a separate verdict and never changes the recipe status:
+a recipe that needs three nutrient tanks when you declared two is still `ready`, and the
+sheet says "Preparation: does not fit - needs 3 nutrient tanks, 2 declared".
 
 | Status | Meaning |
 |---|---|
-| `ready` | Calculation checks passed; physical validation remains separate. |
-| `requires_review` | Review required: a target is missed with its reason, or a readily forming phase (brushite, gypsum, calcite) is above saturation, which labels the recipe "precipitation risk" (see [saturation indices](../developer/water-to-delivery.md#saturation-indices-and-acceptance)). |
-| `blocked` | Not usable as planned: a declared maximum is exceeded on the laboratory analysis, no reagent reaches the pH, or the chemistry could not be calculated. The reason is given. A review never downgrades a block. |
+| `ready` | Calculation complete, not physically validated: every target is met within tolerance, every declared maximum holds, no incidental nutrient lacks a declared maximum, there is no precipitation risk and the model covers the recipe. |
+| `requires_review` | Review required: a target is missed with its reason, an incidental nutrient has no declared maximum, the pH could not be planned, or a readily forming phase (brushite, gypsum, calcite) is above saturation, which labels the recipe "precipitation risk" (see [saturation indices](../developer/water-to-delivery.md#saturation-indices-and-acceptance)). |
+| `blocked` | Not usable as planned: a declared maximum is exceeded on the laboratory analysis. The reason is given. A review never downgrades a block. A pH plan that cannot be made, or chemistry that cannot be calculated, is a model-basis review, not a block. |
 
 When a pH reagent is selected, the recipe to weigh is the refitted one that
 counts the reagent's nutrients. The batch sheet lists what to weigh per tank,
@@ -120,8 +126,9 @@ are retained as historical evidence; they are not current preparation instructio
 
 The tank table states compatibility, not dissolution approval. The single-product
 check in `summary['solubility']` compares each stock with that product's own
-solubility value and states its basis and both temperatures. Above the value the batch
-is blocked; a product without data is not checked and keeps the batch under review. No
+solubility value and states its basis and both temperatures. Above the value the preparation
+"does not fit" (the recipe is not blocked); a product without data is not checked and the preparation
+reads "not verified". No
 comparison approves a mixed stock.
 
 The catalogue's own solubility values come first, then the historical table of 20

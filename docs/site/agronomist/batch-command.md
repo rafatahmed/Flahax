@@ -300,8 +300,8 @@ FlahaX writes three files into the new folder:
 - `report.html`: the full report with charts;
 - `summary.json`: the same numbers, for your records or other software.
 
-The command's exit code is 0 for a ready plan or one that needs review, and 3
-for a blocked plan. A run whose formulation cannot meet a target, with no other
+The command's exit code is 0 for a ready recipe or one that needs review, and 3
+for a blocked recipe. A preparation that does not fit your equipment does not change it. A run whose formulation cannot meet a target, with no other
 stage blocking it, ends **Requires review** (exit 0) and reports each shortfall.
 
 ## Step 4. Read the batch sheet
@@ -312,9 +312,13 @@ Read it from top to bottom before you weigh anything.
 
    | Status | Meaning |
    |---|---|
-   | **Calculation complete** | Calculation checks passed; physical validation remains separate. |
+   | **Calculation complete, not physically validated** | Every target is met, every declared maximum holds and the model covers the recipe; physical validation remains separate. |
    | **Requires review** | Review the stated evidence and conditions; this status alone does not approve mixing. |
-   | **Blocked** | Do not mix. The sheet says why: usually a limit your water already breaks, a mineral that would precipitate, or no acid or base that reaches the pH. |
+   | **Not usable as planned** | The sheet says why: usually a limit your water already breaks. A mineral that would precipitate, or no acid or base that reaches the pH, is a review reason, not a block. |
+
+   Below the box, the status matrix lists a line per cell with findings (target fit, chemical
+   stability, model basis) and always a **Preparation** line: fits your equipment, not verified, or
+   does not fit, with what is needed.
 
 2. **Quantities and assignments.** Product mass follows final batch volume. A blocked
    sheet labels these as diagnostic and offers no preparation boxes. Assignments respect

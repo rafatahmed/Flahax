@@ -35,7 +35,7 @@ flowchart LR
 - **Calculation complete.** The calculation checks passed. This does not establish physical
   validation, supplier compatibility or measured performance.
 - **Review required.** Unresolved qualifications remain; read the notes with your agronomist.
-- **Do not mix.** The plan is blocked. Quantities are diagnostic only: the sheet suppresses
+- **Not usable as planned.** The recipe is blocked. Quantities are diagnostic only: the sheet suppresses
   preparation instructions, reagent preparation and completion boxes. Resolve the recorded
   reason and calculate a new result.
 

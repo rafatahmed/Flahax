@@ -69,8 +69,8 @@ A limit reported with the result, such as closed carbon, 25 °C or 1 L of soluti
 _Avoid_: Declaration, assumption to confirm
 
 **Status**:
-The overall verdict on a recipe: ready, review or blocked. It is the worst of the recipe's findings, and every finding names
-its kind (target fit, preparation or model basis).
+The overall verdict on a recipe: ready, review or blocked. It is the worst of the recipe's three cells (target fit, chemical
+stability, model basis), and every finding names its cell. Preparation is a separate verdict.
 _Avoid_: Verdict, safety rating, approval
 
 **Ready**:
@@ -84,17 +84,29 @@ At least one finding the grower must judge before using the recipe; the recipe s
 _Avoid_: Warning, caution, needs checking
 
 **Blocked**:
-A finding that makes the recipe unusable as planned, such as a declared maximum exceeded, stock the declared equipment cannot
-hold or dissolve, or no accepted pH plan.
+A finding that makes the recipe unusable as planned, such as a declared maximum exceeded. Equipment never blocks a recipe,
+and a pH plan that cannot be made is a model-basis review.
 _Avoid_: Do not mix, rejected, failed, unsafe
 
 **Target fit**:
 The kind of finding about whether the achieved nutrients meet the formula's targets and the declared maximums. It is agronomic.
 _Avoid_: Agronomic review, nutrient check
 
+**Chemical stability**:
+The kind of finding about whether the final solution stays dissolved in the model: a readily forming phase above saturation is a
+precipitation risk and makes it review. It never blocks, and a supersaturated phase that is not a precipitation risk is phase
+information only.
+_Avoid_: Precipitation gate, solubility check
+
+**Status matrix**:
+The per-cell result of a recipe (target fit, chemical stability, model basis, each ready, review or blocked) with its findings,
+beside the separate preparation verdict.
+_Avoid_: Status table, scorecard
+
 **Preparation**:
-The kind of finding about whether the stock can be made with the declared equipment: tank count, tank capacity and
-single-product solubility.
+A separate verdict, beside the recipe status, on whether the stock can be made with the declared equipment (tank count,
+tank capacity, single-product solubility, reagent volume): fits, not verified or does not fit, naming the need. It never changes
+the recipe status.
 _Avoid_: Physical review, equipment check
 
 **Model basis**:

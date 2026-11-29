@@ -196,7 +196,7 @@ Those frames were rasterized with a monospace font; they are not native desktop
 window screenshots. Numbered headings, gold outlines and captions are annotations;
 the displayed calculation values were not edited.
 
-The run exited 0, retained `requires_review`, and passed all 13 declared nutrient
+The run exited 0, ended `ready` with a preparation verdict of `not_verified` (the screenshots above predate the status matrix and show "review required"), and passed all 13 declared nutrient
 bounds, sampled pH and reserved sodium ceiling. The published profile SHA-256 (UTF-8 with LF line endings) is
 `f39aa909ca2671cbbbad5c8dcdc769b5312ff42050be88185254f3010892a983`.
 The [capture record](../_static/sonneveld/capture-provenance.json) contains the

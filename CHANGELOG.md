@@ -7,11 +7,17 @@ from its predecessor. Detailed notes retain sources, limitations and migration.
 
 ## [Unreleased]
 
-Development checkout: 0.7.2.dev0. Default recipes can differ from 0.7.1 because the packaged catalogue gains a product: recalculate saved recipes.
+Development checkout: 0.7.2.dev0. Default recipes and statuses can differ from 0.7.1 (a new catalogue product, and a status matrix that no longer blocks a recipe on equipment): recalculate saved recipes.
 
 ### Added
 
 - Calmag, a calcium magnesium nitrate, joins the packaged catalogue (30 products) from the Flaha Agri Tech analysis (CaO 16.7 %, MgO 6.0 %, total N 13.5 %); it does not close the calcium shortfalls of Strawberry Drip Irrigation or Tomato Stage 3, and ADR 0003 records why calcium chloride stays out (#367).
+- `summary['matrix']` reports a verdict per cell (target fit, chemical stability, model basis) with findings that name their code, and a separate preparation verdict (fits, not verified, does not fit); `summary['status']` is now the worst of the three cells and can be `ready` (#369).
+
+### Changed
+
+- A tank count, tank capacity, stock solubility or reagent volume that does not fit no longer blocks the recipe or makes `flahax batch` and `flahax mix` exit 3: the `Preparation:` line and `matrix.preparation` report it. Recalculate saved recipes and read the matrix (#369).
+- A pH plan that cannot be made is a model-basis review, and a precipitation risk makes chemical stability review; `blocked` now reads "not usable as planned" and `ready` "calculation complete, not physically validated" (#369).
 
 ## [0.7.1] - 2026-11-28
 
