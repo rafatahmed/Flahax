@@ -13,7 +13,13 @@ from unittest import mock
 from flahax.batch_request import BatchOptions, run_batch
 from types import SimpleNamespace
 
-from flahax.batch_summary import _ph_findings, assumed_note
+from flahax.batch_summary import (
+    _ph_findings,
+    _stage_review_findings,
+    _volumetric_findings,
+    assumed_note,
+)
+from flahax.result_wording import matrix_summary, review_reason
 from flahax.delivery_contracts import DeliveryError
 
 ACID = ['HNO3:0.65:1.3']
@@ -185,6 +191,95 @@ class MixedRejectionTests(unittest.TestCase):
         self.assertEqual(
             [(f['cell'], f['code']) for f in found], [('model_basis', 'ph_plan_unverified')]
         )
+
+
+class StageFindingTests(unittest.TestCase):
+    def test_a_stage_that_broke_a_nutrient_maximum_blocks_target_fit(self):
+        stage = SimpleNamespace(
+            status='blocked', error_code='nutrient_limit_exceeded', message='over the maximum'
+        )
+        [found] = _ph_findings(stage, None)
+        self.assertEqual((found['cell'], found['level']), ('target_fit', 'blocked'))
+        self.assertEqual(found['code'], 'nutrient_limit_exceeded')
+
+    def test_every_candidate_rejected_for_its_dose_is_a_preparation_finding_only(self):
+        stage = SimpleNamespace(
+            status='blocked', error_code='no_acceptable_reagent', message='none accepted'
+        )
+        plan = SimpleNamespace(
+            candidates=[SimpleNamespace(status='rejected', error_code='dose_limit_exceeded')]
+        )
+        self.assertEqual(
+            [(f['cell'], f['level']) for f in _ph_findings(stage, plan)],
+            [('preparation', 'does_not_fit')],
+        )
+
+    def test_every_candidate_rejected_for_a_nutrient_maximum_blocks_target_fit(self):
+        stage = SimpleNamespace(
+            status='blocked', error_code='no_acceptable_reagent', message='none accepted'
+        )
+        plan = SimpleNamespace(
+            candidates=[SimpleNamespace(status='rejected', error_code='nutrient_limit_exceeded')]
+        )
+        self.assertEqual(
+            [(f['cell'], f['level']) for f in _ph_findings(stage, plan)],
+            [('target_fit', 'blocked')],
+        )
+
+    def volumetric(self, **value):
+        return SimpleNamespace(status='blocked', error_code=None, message='misses', value=value)
+
+    def test_a_reagent_over_its_limit_in_the_rounded_delivery_is_a_preparation_finding(self):
+        [found] = _volumetric_findings(self.volumetric(reagent_limit_exceeded=True))
+        self.assertEqual(
+            (found['cell'], found['code']), ('preparation', 'reagent_dose_over_limit')
+        )
+
+    def test_a_broken_maximum_in_the_rounded_delivery_blocks_target_fit(self):
+        [found] = _volumetric_findings(self.volumetric(limit_violations=[{'symbol': 'Na'}]))
+        self.assertEqual((found['level'], found['code']), ('blocked', 'declared_maximum_exceeded'))
+
+    def test_missed_targets_or_a_pH_out_of_tolerance_hold_the_recipe(self):
+        for value in ({'missed_targets': ['Cu']}, {'ph_within_tolerance': False}):
+            with self.subTest(value=value):
+                [found] = _volumetric_findings(self.volumetric(**value))
+                self.assertEqual(found['code'], 'rounded_delivery_requirements_missed')
+                self.assertEqual(found['level'], 'blocked')
+
+    def test_an_unexplained_rounded_delivery_failure_is_a_model_basis_review(self):
+        [found] = _volumetric_findings(self.volumetric())
+        self.assertEqual((found['cell'], found['code']), ('model_basis', 'ph_plan_unverified'))
+
+    def test_stages_that_need_review_become_target_fit_findings(self):
+        stages = {
+            'nitric': SimpleNamespace(status='requires_review', message=None),
+            'chemistry': SimpleNamespace(status='requires_review', message='lab basis differs'),
+            'titration': SimpleNamespace(status='calculated', message=None),
+        }
+        found = _stage_review_findings(SimpleNamespace(stages=stages))
+        self.assertEqual(
+            [(f['code'], f['message']) for f in found],
+            [
+                ('incidental_no_maximum', 'nitric: incidental nutrients need review'),
+                ('water_basis_finding', 'lab basis differs'),
+            ],
+        )
+
+
+class WordingWithoutAMatrixTests(unittest.TestCase):
+    def test_no_matrix_gives_no_summary_line(self):
+        self.assertEqual(matrix_summary({}), '')
+
+    def test_a_saved_summary_names_the_products_whose_solubility_was_not_checked(self):
+        summary = dict(
+            formulation=dict(rows=[dict(symbol='K', target=100, final=100)]),
+            limits=[],
+            ph={'unadjusted_ph': 5.8},
+            stages={},
+            solubility=[dict(status='not_checked', product='Iron EDDHA')],
+            tanks={'mixture_approved': True},
+        )
+        self.assertIn('Stock solubility was not checked for Iron EDDHA.', review_reason(summary))
 
 
 class AssumedTankNoteTests(unittest.TestCase):
