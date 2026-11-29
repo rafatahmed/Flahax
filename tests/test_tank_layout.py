@@ -115,7 +115,8 @@ class ThirdTankTests(unittest.TestCase):
             available_tanks=1,
         )
         self.assertEqual(summary['tanks']['required_tanks'], 2)
-        self.assertEqual(summary['status'], 'requires_review')  # equipment is a preparation finding
+        # equipment is a preparation finding
+        self.assertEqual(summary['status'], 'requires_review')
         self.assertEqual(summary['matrix']['preparation']['state'], 'does_not_fit')
         [note] = [w for w in summary['warnings'] if w.startswith('Stock assignment needs')]
         self.assertRegex(note, r'needs a second tank: .+ cannot share with .+ \(.+\)')
@@ -142,7 +143,8 @@ class ThirdTankTests(unittest.TestCase):
             flow, PACKAGED_PRODUCTS, title='Tomato', water_label='RO', rules=[rule]
         )
         self.assertEqual(summary['tanks']['required_tanks'], 3)
-        self.assertEqual(summary['status'], 'requires_review')  # equipment is a preparation finding
+        # equipment is a preparation finding
+        self.assertEqual(summary['status'], 'requires_review')
         self.assertEqual(summary['matrix']['preparation']['state'], 'does_not_fit')
         self.assertIn(
             'too_many_tanks',

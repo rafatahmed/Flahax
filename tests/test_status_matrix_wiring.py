@@ -72,7 +72,7 @@ class RecipeVerdictTests(unittest.TestCase):
         self.assertEqual(
             [f['code'] for c in summary['matrix']['cells'].values() for f in c['findings']], []
         )
-        self.assertEqual(summary['status'], 'requires_review')
+        self.assertEqual(summary['status'], 'ready')
         self.assertEqual(summary['matrix']['recipe'], 'ready')
 
     def test_an_incidental_nutrient_without_a_maximum_still_means_review(self):

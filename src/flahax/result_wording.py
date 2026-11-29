@@ -38,8 +38,7 @@ def nitrogen_notes(summary):
     if total and total['target'] is not None:
         status = 'a declared target' if total.get('fitted') else 'reported, not a target'
         notes.append(
-            f'Total N: {number(total["final"], 2)} mg/L '
-            f'(sum of NO3-N, NH4-N and urea-N; {status})'
+            f'Total N: {number(total["final"], 2)} mg/L (sum of NO3-N, NH4-N and urea-N; {status})'
         )
     return notes
 

@@ -213,7 +213,7 @@ class ResultViewTests(unittest.TestCase):
             summary['matrix'] = assemble(findings)
             summary['status'] = summary['matrix']['recipe']
             lines = results_lines(summary, 0, 120, 40, 0, UTF8, 'out')
-            return next(l for l in lines if 'Target fit' in l and 'Preparation' in l)
+            return next(row for row in lines if 'Target fit' in row and 'Preparation' in row)
 
         self.assertNotIn('[9', matrix_line([]))
         review = matrix_line([finding('model_basis', 'requires_review', 'ph_not_planned', 'x')])

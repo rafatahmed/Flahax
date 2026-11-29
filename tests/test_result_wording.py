@@ -153,13 +153,21 @@ class MatrixLinesTests(unittest.TestCase):
     def test_a_message_repeated_in_a_cell_is_shown_once(self):
         matrix = assemble(
             [
-                finding('target_fit', 'requires_review', 'target_missed', 'S is 41 % below target'),
-                finding('target_fit', 'requires_review', 'target_missed', 'S is 41 % below target'),
+                finding(
+                    'target_fit', 'requires_review', 'target_missed', 'S is 41 % below target'
+                ),
+                finding(
+                    'target_fit', 'requires_review', 'target_missed', 'S is 41 % below target'
+                ),
                 finding('target_fit', 'requires_review', 'range_unmet', 'Ca range unmet'),
             ]
         )
-        line = next(l for l in matrix_lines({'matrix': matrix}) if l.startswith('Target fit'))
-        self.assertEqual(line, 'Target fit: review required - S is 41 % below target; Ca range unmet')
+        line = next(
+            row for row in matrix_lines({'matrix': matrix}) if row.startswith('Target fit')
+        )
+        self.assertEqual(
+            line, 'Target fit: review required - S is 41 % below target; Ca range unmet'
+        )
 
 
 class MatrixToneTests(unittest.TestCase):
@@ -182,14 +190,25 @@ class ReviewReasonTests(unittest.TestCase):
         base = potassium_nitrate_summary()
         summary = with_matrix(
             base,
-            [finding('model_basis', 'requires_review', 'ionic_strength', 'ionic strength 0.2 mol/kg is beyond the activity model')],
+            [
+                finding(
+                    'model_basis',
+                    'requires_review',
+                    'ionic_strength',
+                    'ionic strength 0.2 mol/kg is beyond the activity model',
+                )
+            ],
         )
-        self.assertIn('Ionic strength 0.2 mol/kg is beyond the activity model.', review_reason(summary))
+        self.assertIn(
+            'Ionic strength 0.2 mol/kg is beyond the activity model.', review_reason(summary)
+        )
 
     def test_a_model_basis_message_already_in_the_reason_is_not_repeated(self):
         base = potassium_nitrate_summary()
         message = 'pH adjustment could not be verified'
-        summary = with_matrix(base, [finding('model_basis', 'requires_review', 'ph_plan_unverified', message)])
+        summary = with_matrix(
+            base, [finding('model_basis', 'requires_review', 'ph_plan_unverified', message)]
+        )
         summary = dict(summary, ph=dict(summary.get('ph') or {}, unadjusted_ph=None))
         self.assertEqual(review_reason(summary).count(message), 1)
 

@@ -57,7 +57,7 @@ def readable(warning):
     if stage:
         name = stage.group(1).replace('_', ' ')
         name = 'pH' + name[2:] if name.startswith('ph ') else name.capitalize()
-        warning = f'{name}: {warning[stage.end():]}'
+        warning = f'{name}: {warning[stage.end() :]}'
     for code, words in REASON_WORDS.items():
         warning = warning.replace(code, words)
     return re.sub(r'\bN_(NO3|NH4|UREA)\b', lambda m: LABEL[m.group(0)], warning)
@@ -82,10 +82,12 @@ def key_reasons(summary, n=3):
     )
     return sorted(
         summary['warnings'],
-        key=lambda w: not (
-            w.startswith(stopped)
-            or 'exceeds the declared' in w
-            or ' does not dissolve in tank ' in w
+        key=lambda w: (
+            not (
+                w.startswith(stopped)
+                or 'exceeds the declared' in w
+                or ' does not dissolve in tank ' in w
+            )
         ),
     )[:n]
 
@@ -168,13 +170,10 @@ def _reagent_card(summary, volumes):
     chosen = ph and ph['selected']
     if not chosen or ph.get('direction') == 'none':
         return (
-            f'<div class="card warn"><h2>pH '
-            f'reagent</h2><p>{text(reagent_line(summary))}</p></div>'
+            f'<div class="card warn"><h2>pH reagent</h2><p>{text(reagent_line(summary))}</p></div>'
         )
     if chosen['volume_ml_per_batch'] is None:
-        return (
-            f'<div class="card"><h2>pH reagent</h2>' f'<p>{text(reagent_line(summary))}</p></div>'
-        )
+        return f'<div class="card"><h2>pH reagent</h2><p>{text(reagent_line(summary))}</p></div>'
     preparation = reagent_preparation(summary)
     if preparation and preparation['status'] == 'blocked':
         return (
