@@ -1,4 +1,4 @@
-  F L A H A X   /   MIX                                                                  0.6.1.dev0
+  F L A H A X   /   MIX                                                                  0.7.2.dev0
   ───────────────────────────────────────────────────────────────────────────────────────────────
   Your batch                     │ Ca: finished target 2.8359375 mmol/L
   ▸ Spec                         │ Mg: finished target 1.03125 mmol/L

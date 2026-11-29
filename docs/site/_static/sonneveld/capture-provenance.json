@@ -1,58 +1,59 @@
 {
-  "source_revision": "0f44ff5481665a0cf4211ae78c713066b6d5746e",
+  "source_revision": "69b9a84b0c5b83e28cbb1b293af476e13cf0883d",
   "profile_sha256": "f39aa909ca2671cbbbad5c8dcdc769b5312ff42050be88185254f3010892a983",
   "terminal_columns": 100,
   "terminal_rows": 36,
   "exit_code": 0,
-  "result_id": "ccd7bcccf5ed12caf9594ccc9fff44e8859da1533a4e714939db391e8398babb",
+  "result_id": "e297b7640bae7930ebceef3be18afb324bb93017dbf22a48dfd2f8a7bceb7a08",
   "capture_method": "Unmocked run_tui with scripted key/draw terminal adapter; real ANSI application frames, not a native desktop window screenshot.",
-  "summary_status": "requires_review",
+  "summary_status": "ready",
   "screens": [
     {
       "name": "sample-review",
       "frame_index": 0,
-      "image_sha256": "4acb61aa5ee33d86935b81453ceea74f6b9b1bdbeb71a9b22d74230ec8121cb0",
-      "frame_sha256": "fdf9a11a848b67056997116f0919a3df9259647c53ad6252578dfefe7e2cab40",
+      "image_sha256": "d678d5d264c31b1c4d51dd6f233c4e8547debd8c63a589a48ac0ab634738ddcf",
+      "frame_sha256": "84c2b6175d280a41235ba5c239cc9d72d879ed813c4c76e7b7af3b8bf89386ce",
       "annotation": "Compare the observations and guides; feed corrections are explicit decisions."
     },
     {
       "name": "target-review",
       "frame_index": 1,
-      "image_sha256": "eb7a5201973d741303c668bc9221c83f7a114cb696b9a0f487b5354894b6db5e",
-      "frame_sha256": "f74a54dc21ec6c03cc4866a200fb01a7fd6b28c465408b97d0f9d408645c7270",
+      "image_sha256": "7762b6ce6903b9275f657bde177db12d917efad3066d5b11b684d6a206e9954e",
+      "frame_sha256": "881064c4a79d68691c423234ddaf74ad965d97fb4828dc25b0a8ddc9cd1d65ed",
       "annotation": "All profile concentrations here are mmol/L; continue through the remaining targets."
     },
     {
       "name": "alternative-selection",
-      "frame_index": 1435,
-      "image_sha256": "3c57999febe8d9ad801187acf322d5e063b0f35e05d2e96f0ee74dc6e0c351ae",
-      "frame_sha256": "f94fc91e61849f579c3f949ed9c3462d37f7acbf196f6fa6536da6f80720c02e",
+      "frame_index": 154,
+      "image_sha256": "37f03ecad23dd85b0bc84b78b94859966d3e97c44db053d5c63a365813107c88",
+      "frame_sha256": "d103fee6d5459c5ded0bd0a22447f6b33724f7b8cbbb083bfd408de51291b53d",
       "annotation": "This choice follows the preview approval and calculation; Stop keeps no new session."
     },
     {
       "name": "rounded-doses",
-      "frame_index": 1436,
-      "image_sha256": "1505398a0f9ec24a2e18c99f97ff480db750373473db997fd4795b4318bec537",
-      "frame_sha256": "ac6ff898fe2e31eac1ae49e867ecfc4ddf751236a6bad436fe95884747a18389",
+      "frame_index": 155,
+      "image_sha256": "4dccc1a07e5e5b9c2933c56bf5230afb96ea564934327447964a11552f785ebf",
+      "frame_sha256": "c641888348e8e95b9c6818e6dad087460807d27a3cbba344c68333795bce93d0",
       "annotation": "Stocks are separate product solutions; include every addition in the final 1,000 L."
     },
     {
       "name": "nutrient-bounds",
-      "frame_index": 1437,
-      "image_sha256": "e4dd6c9f73a1c6694bf82186e9e0045037104c5404047da131f37aeedc3250d2",
-      "frame_sha256": "978d172d4e8b2a7b2ade683fe6c2cc1f93a9653a1dbcc8feac9b5cf47403b64a",
+      "frame_index": 156,
+      "image_sha256": "504716f20d702ad5ba3ea175e9920993379cceeed12781f93e7fee461485d24e",
+      "frame_sha256": "871ca6a9e7c15baa13ecf9b60a0830da846b8b7706a889254d0b1ed0df0b64cd",
       "annotation": "Target, nominal, low and high are elemental mg/L; nitrogen is reported as N."
     },
     {
       "name": "uncertainty-notes",
-      "frame_index": 1438,
-      "image_sha256": "38bbff3686a06ad1a2b86f1c6fe0b011b3354c567d54d1edf8b9b3b888282be0",
-      "frame_sha256": "e0ee2eee3b1b56aa0a9e99363f4a630ae68aece80ddb70d476b7ddd919aa71ff",
-      "annotation": "Sampled pH and the reserved sodium ceiling pass; the overall status still needs review."
+      "frame_index": 157,
+      "image_sha256": "b75b6f77a30b939161d0f83d7675dfef58363053e39fe014fb43f915453bc943",
+      "frame_sha256": "abb9617e2d20deba16a3cf62719df1da8644220ae172be5f471062243234b661",
+      "annotation": "Sampled pH and the reserved sodium ceiling pass; the recipe is ready and its preparation is not verified."
     }
   ],
   "rendering": "Actual ANSI frames rasterized with Cascadia Mono, 20 px; original visible text, ANSI colors and inverse selection retained. Numbered heading, gold outline and caption added outside/around the relevant rows. No calculation values edited.",
   "capture_profile_sha256": "4622ee2a7b8d0ac3f1e9e33e997cb55be12184fac7fbc87dc65f88ff69fd8e61",
   "profile_hash_basis": "SHA-256 of UTF-8 LF bytes in the published example. Captured input used CRLF; its raw hash is capture_profile_sha256. Normalizing only CRLF to LF reproduces the published example byte-for-byte.",
-  "frame_hash_basis": "SHA-256 of exact visible text joined with LF and one final LF; portable across repository checkouts."
+  "frame_hash_basis": "SHA-256 of exact visible text joined with LF and one final LF; portable across repository checkouts.",
+  "preparation_verdict": "not_verified"
 }

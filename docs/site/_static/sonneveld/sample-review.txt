@@ -1,4 +1,4 @@
-  F L A H A X   /   MIX                                                                  0.6.1.dev0
+  F L A H A X   /   MIX                                                                  0.7.2.dev0
   ───────────────────────────────────────────────────────────────────────────────────────────────
   Your batch                     │ K: measured 6.5, guide 8 mmol/L
   ▸ Spec                         │ Ca: measured 10, guide 10 mmol/L
