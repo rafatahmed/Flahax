@@ -250,9 +250,14 @@ class MixTests(unittest.TestCase):
             str(Path(self.tmp.name) / 'salty'),
         )
         self.assertEqual(code, 3)
-        self.assertTrue(
-            any('above the declared maximum 69 mg/L' in line for line in lines[-25:]), lines[-25:]
+        # The reason comes with the status, before the nutrient table and the tanks.
+        reason = next(
+            (i for i, line in enumerate(lines) if 'above the declared maximum 69 mg/L' in line),
+            None,
         )
+        table = next(i for i, line in enumerate(lines) if line.startswith('Nutrients, mg/L'))
+        self.assertIsNotNone(reason, lines)
+        self.assertLess(reason, table)
         self.assertFalse(any('report.html' in line for line in lines))  # depth 1 writes no report
 
     def test_small_batches_show_their_volume(self):

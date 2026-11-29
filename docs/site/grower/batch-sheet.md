@@ -16,6 +16,12 @@ flowchart LR
 
 ## What each card tells you
 
+- **What the solution will contain.** Each nutrient with a target: the target, what the recipe
+  achieves in mg/L and the difference in percent. A difference outside your acceptable range is
+  marked in red. Below the cards, one line counts the chemistry notes kept for your agronomist
+  (ion balance, assay differences, saturation, model limits); they are in the agronomist report,
+  output 2 of `flahax mix`. Only what changes what you do stays on the page: the reason a recipe
+  needs review, a limit that is exceeded and a stock that does not dissolve.
 - **Tank A and tank B.** How many litres to prepare in your tank, then each product with the grams
   to weigh and a box to tick. In fill mode the smaller nutrient tank sets the batch; a larger
   nutrient tank is partly filled. The separate reagent container does not limit A or B.

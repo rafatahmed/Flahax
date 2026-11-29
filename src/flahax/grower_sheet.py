@@ -2,15 +2,17 @@
 # SPDX-License-Identifier: Apache-2.0
 # Disclaimer: planning software provided without warranty (Apache-2.0, section 7);
 # its results are calculations, not dosing instructions.
-"""The ``flahax mix`` batch sheet: tank cards for the grower, the
-nutrient table for the agronomist.
+"""The ``flahax mix`` batch sheet: one clean page for the grower, the
+nutrient table and every note for the agronomist.
 
-Depth 1 (grower) is the tank cards, the acid container, the checks and
-at most three notes. Depth 2 (agronomist) adds the nutrient table
-(target, water, required, achieved, final, diff), the limits and the pH
-path. Depth 3 (developer, manager) writes the full report beside it.
-Every number comes from ``summarize_batch``, i.e. from the recipe that
-is weighed.
+Depth 1 (grower) is the status and its reasons, what the solution will
+contain (target against achieved), the tank cards, the acid container
+and the checks; chemistry notes are only counted in one line. Depth 2
+(agronomist) replaces the short table with the nutrient table (target,
+water, required, achieved, final, diff) and adds the limits, the pH path
+and every note. Depth 3 (developer, manager) writes the full report
+beside it. Every number comes from ``summarize_batch``, i.e. from the
+recipe that is weighed.
 """
 
 import re
@@ -68,28 +70,80 @@ CARD_STYLE = (
     + """
 .cards{display:grid;grid-template-columns:1fr 1fr;gap:8px}.card{border:1.5px solid #103f49;border-radius:6px;padding:7px 10px}
 .card h2{margin:0 0 4px}.ok{border-color:#116c73;background:#eef7f7}.hi{color:#b3261e;font-weight:600}
-.muted{color:#6b7f88}@media(max-width:640px){main{padding:12px}.cards{grid-template-columns:1fr}}
+.muted{color:#6b7f88}.wide{grid-column:1/-1}
+@media(max-width:640px){main{padding:12px}.cards{grid-template-columns:1fr}}
 """  # noqa: E501
 )
 
 
-def key_reasons(summary, n=3):
-    """The warnings a grower must read, blocking ones first (a blocked
-    stage, a hard limit, a stock that won't dissolve).
+def key_reasons(summary):
+    """The warnings that change what the grower does: a blocked stage, a
+    hard limit, a stock that won't dissolve. Every other note (ion
+    balance, assay differences, saturation, model limits) is for the
+    agronomist depth.
     """
     stopped = tuple(
         f'{name}:' for name, s in summary['stages'].items() if s['status'] == 'blocked'
     )
-    return sorted(
-        summary['warnings'],
-        key=lambda w: (
-            not (
-                w.startswith(stopped)
-                or 'exceeds the declared' in w
-                or ' does not dissolve in tank ' in w
+    return [
+        w
+        for w in summary['warnings']
+        if w.startswith(stopped)
+        or 'exceeds the declared' in w
+        or ' does not dissolve in tank ' in w
+    ]
+
+
+def notes_phrase(summary):
+    """The one line that counts the notes left for the agronomist depth, or
+    an empty string when there are none.
+    """
+    n = len(summary['warnings']) - len(key_reasons(summary))
+    return f'{n} note{"s" if n != 1 else ""} for your agronomist' if n > 0 else ''
+
+
+NUTRIENT_NAMES = {
+    'N_NO3': 'Nitrate (NO3-N)',
+    'N_NH4': 'Ammonium (NH4-N)',
+    'N_UREA': 'Urea (urea-N)',
+    'P': 'Phosphorus (P)',
+    'K': 'Potassium (K)',
+    'Ca': 'Calcium (Ca)',
+    'Mg': 'Magnesium (Mg)',
+    'S': 'Sulfur (S)',
+    'Si': 'Silicon (Si)',
+    'Fe': 'Iron (Fe)',
+    'Mn': 'Manganese (Mn)',
+    'Zn': 'Zinc (Zn)',
+    'B': 'Boron (B)',
+    'Cu': 'Copper (Cu)',
+    'Mo': 'Molybdenum (Mo)',
+}
+
+
+def target_rows(summary):
+    """Per nutrient with a target: name, target, achieved (the final
+    concentration) and difference in percent; ``outside`` marks a miss
+    outside the declared range, or any miss when no range is declared.
+    """
+    ranges = summary.get('deviation_ranges')
+    outside = {
+        r['symbol'] for r in (ranges or {}).get('assessment', []) if r['position'] != 'inside'
+    }
+    rows = []
+    for r in agronomist_rows(summary):
+        if not r['target']:
+            continue
+        rows.append(
+            dict(
+                name=NUTRIENT_NAMES.get(r['nutrient'], r['nutrient']),
+                target=r['target'],
+                achieved=r['final'],
+                diff_pct=0.0 if abs(r['diff_pct']) < 0.05 else r['diff_pct'],  # no "-0.0 %"
+                outside=r['nutrient'] in outside or (ranges is None and missed_target(r)),
             )
-        ),
-    )[:n]
+        )
+    return rows
 
 
 def agronomist_rows(summary):
@@ -194,6 +248,22 @@ def _reagent_card(summary, volumes):
             else ''
         )
         + '</div>'
+    )
+
+
+def _contents_card(summary):
+    """What the solution will contain: target against achieved, mg/L."""
+    body = ''.join(
+        f'<tr><td>{text(r["name"])}</td><td class="num">{number(r["target"], 2)}</td>'
+        f'<td class="num">{number(r["achieved"], 2)}</td>'
+        f'<td class="num{" hi" if r["outside"] else ""}">'
+        f'{percentage(r["diff_pct"], 1, " %")}</td></tr>'
+        for r in target_rows(summary)
+    )
+    return (
+        '<div class="card wide"><h2>What the solution will contain, mg/L</h2><table><thead><tr>'
+        '<th>Nutrient</th><th class="num">Target</th><th class="num">Achieved</th>'
+        f'<th class="num">Difference</th></tr></thead><tbody>{body}</tbody></table></div>'
     )
 
 
@@ -324,9 +394,16 @@ def render_mix_sheet(summary, depth=1):
     cards = ''.join(_tank_card(t, volumes, reason) for t in s['tanks']['tanks'])
     if not blocked:
         cards += _reagent_card(s, volumes) + _check_card(s)
+    if depth < 2:
+        cards = _contents_card(s) + cards
     body = (
         head + f'<div class="cards">{cards}</div>' + (_agronomist_section(s) if depth >= 2 else '')
     )
+    if depth < 2 and notes_phrase(s):
+        body += (
+            f'<p class="small">{notes_phrase(s)}: chemistry notes and model limits are in the '
+            f'agronomist report (<code>flahax mix</code>, output 2).</p>'
+        )
     body += (
         '<p class="small">Planning calculation from FlahaX; not a dosing instruction. Confirm '
         'products and '
