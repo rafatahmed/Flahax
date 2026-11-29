@@ -792,8 +792,7 @@ def summarize_batch(
     ph_review = stages.get('ph_adjustment')
     if ph_review is not None and ph_review['status'] == 'requires_review':
         ph_review['status'], ph_review['message'] = review
-        if ph is not None:
-            ph['status'], ph['message'] = review
+        ph['status'], ph['message'] = review  # a review status means a plan, so ph exists
 
     state, chemistry, ec = _chemistry_and_ec(workflow, plan, chosen, rejected)
 
@@ -834,22 +833,10 @@ def summarize_batch(
     if chemistry_stage is not None and isinstance(chemistry_stage.value, dict):
         warnings.extend(chemistry_stage.value.get('water_input_notes', []))
     for name, stage in stages.items():
-        message = stage['message']
-        if (
-            name == 'ph_adjustment'
-            and chemistry
-            and chosen is not None
-            and chosen.message
-            and message
-            and message.startswith(chosen.message)
-        ):
-            message = message[len(chosen.message) :].lstrip(
-                '; '
-            )  # listed below as review rows and advisories
         if name in TARGET_FIT_STAGES and stage['status'] == 'requires_review':
             continue  # the matrix lists the reason once
-        if stage['status'] in ('blocked', 'requires_review') and message:
-            warnings.append(f'{name}: {message}')
+        if stage['status'] in ('blocked', 'requires_review') and stage['message']:
+            warnings.append(f'{name}: {stage["message"]}')
     if chemistry:
 
         def said(text):
