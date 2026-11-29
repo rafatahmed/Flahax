@@ -322,8 +322,7 @@ def _chemistry_and_ec(workflow, plan, chosen, rejected):
             ec25_ms_cm=None,
             reason='weighed_recipe_state_unavailable',
             qualifier=(
-                'Weighed recipe chemistry is unavailable; '
-                'rejected candidates are not substitutes.'
+                'Weighed recipe chemistry is unavailable; rejected candidates are not substitutes.'
             ),
         )
     if chem is not None and chem.status in ('calculated', 'requires_review') and state_available:
@@ -408,9 +407,12 @@ def assumed_note(message, declared):
     return message + ' Two tanks were assumed; none declared.'
 
 
-def _ph_findings(ph_stage, plan):
+def _ph_findings(ph_stage, plan, target_fit_reported=False):
     """The findings of the pH stage: what the model cannot plan, what the
     plan misses, or what the equipment and declared maxima forbid.
+
+    The stage's review message restates the formulation's misses; when
+    target fit already reports them (target_fit_reported) it is not added.
     """
     if ph_stage is None:
         return [
@@ -434,6 +436,8 @@ def _ph_findings(ph_stage, plan):
     if ph_stage.status == 'calculated':
         return []
     if ph_stage.status == 'requires_review':
+        if target_fit_reported:
+            return []
         found = 'incidental_no_maximum' if 'incidental' in message else 'target_missed'
         return [finding('target_fit', 'requires_review', found, message)]
     if code == 'nutrient_limit_exceeded':
@@ -865,7 +869,7 @@ def summarize_batch(
                 stages['chemistry']['message'] or 'the chemistry could not be calculated',
             )
         )
-    findings += _ph_findings(ph_stage, plan)
+    findings += _ph_findings(ph_stage, plan, any(f['cell'] == 'target_fit' for f in findings))
     findings += _stage_review_findings(workflow)
     if chemistry and chemistry['phase_assessment']['risk']:
         phases = ', '.join(item[0] for item in chemistry['phase_assessment']['risk'])
