@@ -72,7 +72,7 @@ class RecipeVerdictTests(unittest.TestCase):
         self.assertEqual(
             [f['code'] for c in summary['matrix']['cells'].values() for f in c['findings']], []
         )
-        self.assertEqual(summary['status'], 'ready')
+        self.assertEqual(summary['status'], 'requires_review')
         self.assertEqual(summary['matrix']['recipe'], 'ready')
 
     def test_an_incidental_nutrient_without_a_maximum_still_means_review(self):
@@ -83,13 +83,13 @@ class RecipeVerdictTests(unittest.TestCase):
     def test_more_tanks_needed_than_declared_keeps_the_recipe_unblocked(self):
         summary = batch(available_tanks=1)
         self.assertEqual(summary['tanks']['required_tanks'], 2)
-        self.assertNotEqual(summary['status'], 'blocked')
+        self.assertEqual(summary['status'], 'requires_review')
         self.assertEqual(summary['matrix']['preparation']['state'], 'does_not_fit')
         self.assertIn('too_many_tanks', codes(summary, 'preparation'))
 
     def test_stock_over_capacity_is_a_preparation_finding_only(self):
         summary = batch(available_tanks=2, tank_capacities=[0.5, 0.5])
-        self.assertNotEqual(summary['status'], 'blocked')
+        self.assertEqual(summary['status'], 'requires_review')
         self.assertIn('stock_over_capacity', codes(summary, 'preparation'))
         self.assertEqual(summary['matrix']['preparation']['state'], 'does_not_fit')
 
@@ -128,7 +128,7 @@ class RecipeVerdictTests(unittest.TestCase):
         failure = DeliveryError('joint_search_incomplete', 'the search did not finish')
         with mock.patch('flahax.fertilizer_workflow.plan_coupled_ph', side_effect=failure):
             summary = batch()
-        self.assertNotEqual(summary['status'], 'blocked')
+        self.assertEqual(summary['status'], 'requires_review')
         self.assertIn('ph_plan_unverified', codes(summary, 'model_basis'))
         self.assertEqual(summary['matrix']['cells']['model_basis']['state'], 'requires_review')
 
@@ -142,7 +142,7 @@ class RecipeVerdictTests(unittest.TestCase):
         summary = batch(acid=[], reagents=str(reagents), volumetric_stocks=str(stocks))
         self.assertEqual(summary['status'], summary['matrix']['recipe'])
         self.assertEqual(summary['statuses']['overall'], summary['matrix']['recipe'])
-        self.assertNotEqual(summary['status'], 'blocked')
+        self.assertEqual(summary['status'], 'requires_review')
         self.assertIn('ph_recipe_required', codes(summary, 'model_basis'))
 
     def test_a_miss_inside_a_declared_range_is_not_a_target_miss(self):

@@ -180,7 +180,7 @@ def result_statuses(summary):
         else 'not_assessed',
         ph=(summary.get('ph') or {}).get('status', 'needs_input'),
         ec=(summary.get('ec') or {}).get('status', 'not_assessed'),
-        stock='blocked'
+        stock='does_not_fit'
         if stocks['required_tanks'] > stocks['available_tanks']
         or any(not row['fits'] for row in stocks.get('equipment', {}).get('fit', ()))
         or any(row['status'] == 'exceeds' for row in summary['solubility'])

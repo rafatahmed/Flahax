@@ -17,6 +17,8 @@ from flahax.result_wording import (
     diagnostic_reason,
     matrix_lines,
     matrix_rows,
+    matrix_tone,
+    review_reason,
 )
 from flahax.status_matrix import assemble, finding
 
@@ -147,6 +149,49 @@ class MatrixLinesTests(unittest.TestCase):
         tones = dict(matrix_rows({'matrix': matrix}))
         self.assertEqual(tones['Target fit: blocked - Na over'], 'error')
         self.assertEqual(tones['Preparation: not verified - x'], 'warn')
+
+    def test_a_message_repeated_in_a_cell_is_shown_once(self):
+        matrix = assemble(
+            [
+                finding('target_fit', 'requires_review', 'target_missed', 'S is 41 % below target'),
+                finding('target_fit', 'requires_review', 'target_missed', 'S is 41 % below target'),
+                finding('target_fit', 'requires_review', 'range_unmet', 'Ca range unmet'),
+            ]
+        )
+        line = next(l for l in matrix_lines({'matrix': matrix}) if l.startswith('Target fit'))
+        self.assertEqual(line, 'Target fit: review required - S is 41 % below target; Ca range unmet')
+
+
+class MatrixToneTests(unittest.TestCase):
+    def test_the_tone_follows_the_worst_state_that_asks_for_attention(self):
+        cases = (
+            ([], None),
+            ([finding('preparation', 'not_verified', 'solubility_not_checked', 'x')], None),
+            ([finding('model_basis', 'requires_review', 'ph_not_planned', 'x')], 'warn'),
+            ([finding('target_fit', 'blocked', 'declared_maximum_exceeded', 'x')], 'error'),
+            ([finding('preparation', 'does_not_fit', 'too_many_tanks', 'x')], 'error'),
+        )
+        for findings, tone in cases:
+            with self.subTest(tone=tone, findings=len(findings)):
+                self.assertEqual(matrix_tone({'matrix': assemble(findings)}), tone)
+        self.assertIsNone(matrix_tone({}))
+
+
+class ReviewReasonTests(unittest.TestCase):
+    def test_a_model_basis_finding_is_part_of_the_reason(self):
+        base = potassium_nitrate_summary()
+        summary = with_matrix(
+            base,
+            [finding('model_basis', 'requires_review', 'ionic_strength', 'ionic strength 0.2 mol/kg is beyond the activity model')],
+        )
+        self.assertIn('Ionic strength 0.2 mol/kg is beyond the activity model.', review_reason(summary))
+
+    def test_a_model_basis_message_already_in_the_reason_is_not_repeated(self):
+        base = potassium_nitrate_summary()
+        message = 'pH adjustment could not be verified'
+        summary = with_matrix(base, [finding('model_basis', 'requires_review', 'ph_plan_unverified', message)])
+        summary = dict(summary, ph=dict(summary.get('ph') or {}, unadjusted_ph=None))
+        self.assertEqual(review_reason(summary).count(message), 1)
 
 
 class RenderedMatrixTests(unittest.TestCase):

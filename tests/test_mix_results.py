@@ -20,6 +20,7 @@ from flahax.report_format import checklist_grams, grams, millilitres, number
 from flahax.grower_sheet import agronomist_rows, readable, render_mix_sheet
 from flahax.mix_cli import main
 from flahax.mix_results import first_view, handle_results, results_lines
+from flahax.status_matrix import assemble, finding
 from flahax.terminal import glyphs
 from tests.test_output_consistency import ANSWERS
 
@@ -205,6 +206,20 @@ class ResultViewTests(unittest.TestCase):
         self.assertIn('\x1b[92m', status_line(ready))
         self.assertIn('\x1b[91m', status_line(self.blocked))
         self.assertIn('\x1b[93m', status_line(presentation_summary(self.summary)))
+
+    def test_matrix_line_colour_follows_the_matrix_tone(self):
+        def matrix_line(findings):
+            summary = presentation_summary(self.summary)
+            summary['matrix'] = assemble(findings)
+            summary['status'] = summary['matrix']['recipe']
+            lines = results_lines(summary, 0, 120, 40, 0, UTF8, 'out')
+            return next(l for l in lines if 'Target fit' in l and 'Preparation' in l)
+
+        self.assertNotIn('[9', matrix_line([]))
+        review = matrix_line([finding('model_basis', 'requires_review', 'ph_not_planned', 'x')])
+        self.assertIn('[93m', review)
+        misfit = matrix_line([finding('preparation', 'does_not_fit', 'too_many_tanks', 'x')])
+        self.assertIn('[91m', misfit)
 
     def test_no_faint_text(self):
         # The key help ("Q Quit") and the inactive tab names must stay

@@ -164,12 +164,12 @@ def matrix_rows(summary):
         entry = matrix['cells'][cell]
         if entry['findings']:
             word = _CELL_WORDS[entry['state']]
-            messages = '; '.join(f['message'] for f in entry['findings'])
+            messages = '; '.join(dict.fromkeys(f['message'] for f in entry['findings']))
             rows.append((f'{label}: {word} - {messages}', _TONES[entry['state']]))
     prep = matrix['preparation']
     line = f'Preparation: {PREPARATION_WORDS[prep["state"]]}'
     if prep['findings']:
-        line += ' - ' + '; '.join(f['message'] for f in prep['findings'])
+        line += ' - ' + '; '.join(dict.fromkeys(f['message'] for f in prep['findings']))
     if (summary.get('tanks') or {}).get('available_tanks_declared') is False and (
         'assumed' not in line
     ):
@@ -204,6 +204,20 @@ def matrix_summary(summary):
     ]
     parts.append(f'Preparation {PREPARATION_WORDS[matrix["preparation"]["state"]]}')
     return ' | '.join(parts)
+
+
+def matrix_tone(summary):
+    """The tone for the one-line matrix summary: error when the recipe is blocked
+    or the preparation does not fit, warn when a cell needs review, else None
+    (a preparation that is only not verified is the usual case and stays plain).
+    """
+    matrix = summary.get('matrix')
+    if not matrix:
+        return None
+    tones = [_TONES[matrix['recipe']], _TONES[matrix['preparation']['state']]]
+    if 'error' in tones:
+        return 'error'
+    return 'warn' if _TONES[matrix['recipe']] == 'warn' else None
 
 
 def matrix_lines(summary):
@@ -260,8 +274,11 @@ def review_reason(summary):
         if summary['tanks'].get('mixture_approved') is False:
             reasons.append('Mixed-stock solubility is unverified.')
     else:
-        for item in summary['matrix']['cells']['chemical_stability']['findings']:
-            reasons.append(item['message'][:1].upper() + item['message'][1:] + '.')
+        cells = summary['matrix']['cells']
+        for item in cells['chemical_stability']['findings'] + cells['model_basis']['findings']:
+            sentence = item['message'][:1].upper() + item['message'][1:] + '.'
+            if sentence not in reasons and item['message'] not in ' '.join(reasons):
+                reasons.append(sentence)
     return ' '.join(reasons)
 
 

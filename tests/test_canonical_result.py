@@ -115,7 +115,7 @@ class CanonicalResultTests(unittest.TestCase):
         statuses = result_statuses(s)
         self.assertEqual(statuses['formulation'], 'infeasible')
         self.assertEqual(statuses['overall'], 'blocked')
-        self.assertEqual(statuses['stock'], 'blocked')
+        self.assertEqual(statuses['stock'], 'does_not_fit')
         verify_summary(seal_summary(s))
         verify_summary({})
 
@@ -128,7 +128,7 @@ class CanonicalResultTests(unittest.TestCase):
             s['chemistry'] = {'phase_assessment': {'risk': risk}}
             self.assertEqual(result_statuses(s)['phase'], expected)
         s['solubility'] = [{'status': 'exceeds'}]
-        self.assertEqual(result_statuses(s)['stock'], 'blocked')
+        self.assertEqual(result_statuses(s)['stock'], 'does_not_fit')
         from flahax.report_html import result_reference
 
         self.assertIn('legacy unverified', result_reference({}))

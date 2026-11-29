@@ -14,6 +14,7 @@ from .float_sum import float_sum
 from .result_wording import (
     diagnostic_reason,
     matrix_summary,
+    matrix_tone,
     miss_difference,
     review_reason,
     qualification_lines,
@@ -288,7 +289,8 @@ def results_lines(summary, view, width, height, scroll, g, output, message=None)
         ] + body
     if view == 0 and matrix_summary(summary):
         body = [
-            [(part, None)] for part in wrap(matrix_summary(summary), usable - 2, lines=2)
+            [(part, matrix_tone(summary))]
+            for part in wrap(matrix_summary(summary), usable - 2, lines=2)
         ] + body
     room = height - 1 - len(lines) - 2
     scroll = max(0, min(scroll, len(body) - room))
