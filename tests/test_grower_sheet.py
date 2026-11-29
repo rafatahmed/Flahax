@@ -79,7 +79,7 @@ class SheetTests(unittest.TestCase):
     def tearDownClass(cls):
         cls.tmp.cleanup()
 
-    def test_sheet_weighs_for_prepared_volume(self):
+    def test_sheet_lists_diagnostic_quantities_when_the_preparation_does_not_fit(self):
         a = next(t for t in self.ro['tanks']['tanks'] if t['name'] == 'A')
         calcium = next(p for p in a['products'] if p['name'] == 'Calcium Nitrate (ag grade)')
         recipe = next(p for p in self.ro['formulation']['salts'] if p['name'] == calcium['name'])
@@ -89,12 +89,13 @@ class SheetTests(unittest.TestCase):
             places=10,
         )
         sheet = render_mix_sheet(self.ro, 1)
-        # Ratio 500 puts potassium sulfate above its solubility: a preparation finding, so the
-        # recipe is not blocked and the sheet still weighs it.
+        # Ratio 500 puts potassium sulfate above its solubility: the recipe is not blocked, but
+        # the stock cannot be made, so the quantities are diagnostic and carry no tick boxes.
         self.assertNotEqual(self.ro['status'], 'blocked')
         self.assertEqual(self.ro['matrix']['preparation']['state'], 'does_not_fit')
         self.assertIn('Preparation: does not fit', sheet)
-        self.assertNotIn('not to be prepared', sheet)
+        self.assertIn('not to be prepared (preparation does not fit your equipment)', sheet)
+        self.assertNotIn('class="tick"', sheet)
         self.assertIn(grams(calcium['gramsPerBatch']), sheet)
         self.assertIn('Never add acid to tank A.', sheet)
 

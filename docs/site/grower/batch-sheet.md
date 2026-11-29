@@ -38,6 +38,10 @@ flowchart LR
 - **Not usable as planned.** The recipe is blocked. Quantities are diagnostic only: the sheet suppresses
   preparation instructions, reagent preparation and completion boxes. Resolve the recorded
   reason and calculate a new result.
+- **Preparation: does not fit.** The recipe keeps its status, but the stock cannot be made with your declared
+  equipment (tank count, capacity, solubility or reagent volume). Quantities are diagnostic only, exactly as for a
+  blocked recipe: no tick boxes and no preparation instructions. Change the injection ratio or the equipment and
+  calculate again.
 
 Every depth retains **Scientific qualifications**: separate result statuses, EC applicability,
 uncovered species, uncertainty status and model/source identifiers. When some species have no

@@ -32,6 +32,7 @@ from .composition import target_ion_balance
 from .delivery_contracts import DeliveryError
 from .engine import load_library
 from .result_wording import (
+    diagnostic_reason,
     matrix_lines,
     reagent_line,
     review_reason,
@@ -873,7 +874,8 @@ def summarize(summary, say):
     identity = summary.get('calculation_identity') or {}
     if identity.get('result_id'):
         say('Calculation reference: ' + identity['result_id'])
-    blocked = summary['status'] == 'blocked'
+    reason = diagnostic_reason(summary)
+    blocked = reason is not None
     say(f'FlahaX {__version__}: {summary["title"]} - {STATUS_WORDS[summary["status"]]}')
     if summary['status'] == 'requires_review' and 'formulation' in summary:
         say(review_reason(summary))
@@ -903,7 +905,7 @@ def summarize(summary, say):
         say(
             f'Tank {name}: '
             + (
-                'not to be prepared (not usable as planned)'
+                f'not to be prepared ({reason})'
                 if blocked
                 else f'prepare {litres(volumes["prepared_litres"][name])} L in your '
                 f'{litres(volumes["capacity_litres"][name])} L tank{limited_by(volumes)}'

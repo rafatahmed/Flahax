@@ -178,6 +178,19 @@ def matrix_rows(summary):
     return rows
 
 
+def diagnostic_reason(summary):
+    """Why the quantities are diagnostic only, or None: a blocked recipe, or a
+    preparation that does not fit the declared equipment (the recipe status
+    itself is unchanged by it).
+    """
+    if summary.get('status') == 'blocked':
+        return 'not usable as planned'
+    preparation = (summary.get('matrix') or {}).get('preparation') or {}
+    if preparation.get('state') == 'does_not_fit':
+        return 'preparation does not fit your equipment'
+    return None
+
+
 def matrix_summary(summary):
     """One line with the state of every cell and the preparation verdict;
     empty without a matrix.

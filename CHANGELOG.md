@@ -17,6 +17,7 @@ Development checkout: 0.7.2.dev0. Default recipes and statuses can differ from 0
 ### Changed
 
 - A tank count, tank capacity, stock solubility or reagent volume that does not fit no longer blocks the recipe or makes `flahax batch` and `flahax mix` exit 3: the `Preparation:` line and `matrix.preparation` report it. Recalculate saved recipes and read the matrix (#369).
+- When the preparation does not fit, the grower sheet, batch sheet, report and command line list the quantities as diagnostic only, with no tick boxes; the recipe status and exit code are unchanged (#371).
 - A pH plan that cannot be made is a model-basis review, and a precipitation risk makes chemical stability review; `blocked` now reads "not usable as planned" and `ready` "calculation complete, not physically validated" (#369).
 
 ## [0.7.1] - 2026-11-28
