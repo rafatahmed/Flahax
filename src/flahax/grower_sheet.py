@@ -17,6 +17,7 @@ import re
 
 from .requirement_fit import met
 from .result_wording import (
+    diagnostic_reason,
     matrix_lines,
     ph_goal,
     STATUS_WORDS,
@@ -133,15 +134,16 @@ def _grams(product):
     return checklist_grams(product['gramsPerBatch'])
 
 
-def _tank_card(tank, volumes, blocked):
+def _tank_card(tank, volumes, reason):
     name = tank['name']
+    blocked = reason is not None
     head = (
         (
             f'prepare <b>{litres(volumes["prepared_litres"][name])} L</b> in your '
             f'{litres(volumes["capacity_litres"][name])} L tank{limited_by(volumes)}'
         )
         if volumes and not blocked
-        else ('not to be prepared (not usable as planned)' if blocked else '')
+        else (f'not to be prepared ({reason})' if blocked else '')
     )
     box = '<span class="muted">-</span>' if blocked else '<span class="tick"></span>'
     rows = ''.join(
@@ -302,7 +304,8 @@ def render_mix_sheet(summary, depth=1):
 
     verify_summary(summary)
     s, volumes = summary, summary.get('volumes')
-    blocked = s['status'] == 'blocked'
+    reason = diagnostic_reason(s)
+    blocked = reason is not None
     css = {'ready': 'ok', 'requires_review': 'warn', 'blocked': 'stop'}[s['status']]
     supplied = volumes['irrigation_litres'] if volumes else s['batch_litres']
     notes = ''.join(f'<li>{text(readable(w))}</li>' for w in key_reasons(s))
@@ -319,7 +322,7 @@ def render_mix_sheet(summary, depth=1):
         + (f'<ul class="small">{notes}</ul>' if notes else '')
         + '</div>'
     )
-    cards = ''.join(_tank_card(t, volumes, blocked) for t in s['tanks']['tanks'])
+    cards = ''.join(_tank_card(t, volumes, reason) for t in s['tanks']['tanks'])
     if not blocked:
         cards += _reagent_card(s, volumes) + _check_card(s)
     body = (

@@ -18,6 +18,7 @@ from .report_format import (
 )
 from .requirement_fit import met
 from .result_wording import (
+    diagnostic_reason,
     matrix_lines,
     STATUS_TEXT,
     STATUS_WORDS,
@@ -249,7 +250,9 @@ def render_report(summary):
                 (x['name'], dose_number(x['gramsPerLitre'], 4), grams(x['gramsPerBatch']))
                 for x in f['salts']
             ],
-            'Diagnostic recipe quantities' if s['status'] == 'blocked' else 'Products to weigh',
+            'Diagnostic recipe quantities'
+            if diagnostic_reason(s) is not None
+            else 'Products to weigh',
         )
         + ''.join(
             bars(
@@ -565,8 +568,8 @@ def volumetric_stock_section(summary):
     notice = (
         'Review before mixing. Make up to the stated final volume including stock doses, '
         'then measure pH and EC.'
-        if summary['status'] != 'blocked'
-        else 'Diagnostic quantities only. This batch is blocked.'
+        if diagnostic_reason(summary) is None
+        else f'Diagnostic quantities only: {diagnostic_reason(summary)}.'
     )
     return (
         heading
@@ -590,7 +593,8 @@ def render_batch_sheet(summary):
         )
         return page(title, heading + volumetric_stock_section(summary), STYLE)
     s, tanks = summary, summary['tanks']
-    blocked = s['status'] == 'blocked'
+    reason = diagnostic_reason(s)
+    blocked = reason is not None
     css, line = STATUS_TEXT[s['status']]
     if s['status'] == 'requires_review':
         line = review_reason(s)
@@ -639,7 +643,7 @@ def render_batch_sheet(summary):
         f'at 1:{ratio}</th>'
         f'<th>Done</th></tr></thead><tbody>{rows}</tbody></table>'
         + (
-            '<p class="small">Blocked calculation: quantities are diagnostic only; '
+            f'<p class="small">Quantities are diagnostic only ({text(reason)}); '
             'do not prepare this batch.</p>'
             if blocked
             else f'<p class="small">Direct batch: dissolve everything in {number(litres, 0)} L. '

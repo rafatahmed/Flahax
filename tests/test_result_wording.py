@@ -14,6 +14,7 @@ from flahax.result_wording import (
     PREPARATION_WORDS,
     STATUS_TEXT,
     STATUS_WORDS,
+    diagnostic_reason,
     matrix_lines,
     matrix_rows,
 )
@@ -34,6 +35,31 @@ def with_matrix(summary, findings):
     changed['matrix'] = assemble(findings)
     changed['status'] = changed['matrix']['recipe']
     return seal_summary(changed)
+
+
+class DiagnosticReasonTests(unittest.TestCase):
+    def test_a_blocked_recipe_is_not_usable_as_planned(self):
+        self.assertEqual(diagnostic_reason({'status': 'blocked'}), 'not usable as planned')
+
+    def test_a_preparation_that_does_not_fit_is_named(self):
+        matrix = assemble([finding('preparation', 'does_not_fit', 'too_many_tanks', 'x')])
+        self.assertEqual(
+            diagnostic_reason({'status': 'ready', 'matrix': matrix}),
+            'preparation does not fit your equipment',
+        )
+
+    def test_a_blocked_recipe_wins_over_a_preparation_that_does_not_fit(self):
+        matrix = assemble([finding('preparation', 'does_not_fit', 'too_many_tanks', 'x')])
+        self.assertEqual(
+            diagnostic_reason({'status': 'blocked', 'matrix': matrix}), 'not usable as planned'
+        )
+
+    def test_a_ready_recipe_that_fits_or_is_not_verified_is_not_diagnostic(self):
+        unchecked = finding('preparation', 'not_verified', 'solubility_not_checked', 'x')
+        for findings in ([], [unchecked]):
+            matrix = assemble(findings)
+            self.assertIsNone(diagnostic_reason({'status': 'ready', 'matrix': matrix}))
+        self.assertIsNone(diagnostic_reason({'status': 'requires_review'}))
 
 
 class WordingTests(unittest.TestCase):
@@ -143,6 +169,25 @@ class RenderedMatrixTests(unittest.TestCase):
                 html = render(self.needs_tanks)
                 self.assertIn('Preparation: does not fit - needs 3 tanks', html)
                 self.assertNotIn('do not mix', html.lower())
+
+    def test_quantities_are_diagnostic_when_the_preparation_does_not_fit(self):
+        sheet = render_mix_sheet(self.needs_tanks)
+        self.assertIn('not to be prepared (preparation does not fit your equipment)', sheet)
+        self.assertNotIn('class="tick"', sheet)
+        self.assertIn('Preparation: does not fit - needs 3 tanks', sheet)
+        batch = render_batch_sheet(self.needs_tanks)
+        self.assertNotIn('Weigh and dissolve', batch)
+        self.assertIn('Diagnostic quantities', batch)
+        self.assertIn('preparation does not fit your equipment', batch)
+        report = render_report(self.needs_tanks)
+        self.assertIn('Diagnostic recipe quantities', report)
+        self.assertNotIn('Products to weigh', report)
+
+    def test_the_recipe_stays_ready_and_a_fitting_preparation_still_weighs(self):
+        self.assertEqual(self.needs_tanks['status'], 'ready')
+        self.assertIn('Weigh and dissolve', render_batch_sheet(self.ready))
+        self.assertIn('Products to weigh', render_report(self.ready))
+        self.assertIn('class="tick"', render_mix_sheet(self.ready))
 
     def test_a_summary_without_a_matrix_renders_without_matrix_lines(self):
         legacy = {k: v for k, v in self.ready.items() if k not in ('matrix', 'export_identity')}

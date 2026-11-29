@@ -11,7 +11,13 @@ always agree.
 """
 
 from .float_sum import float_sum
-from .result_wording import matrix_summary, miss_difference, review_reason, qualification_lines
+from .result_wording import (
+    diagnostic_reason,
+    matrix_summary,
+    miss_difference,
+    review_reason,
+    qualification_lines,
+)
 from .report_format import percentage
 from . import __version__
 from .result_wording import reagent_line, reagent_preparation_lines, rounded_dose_rows
@@ -70,19 +76,20 @@ def _card(title, rows, width, g):
 
 def _tank_rows(summary, width, g):
     if 'volumetric_stocks' in summary:
-        blocked = summary['status'] == 'blocked'
+        blocked = diagnostic_reason(summary) is not None
         rows = [[('Diagnostic quantities only', 'error')]] if blocked else []
         delivered = summary['volumetric_stocks']
         if delivered is not None:
             for name, dose, units in rounded_dose_rows(delivered):
                 rows += [[(line, None)] for line in wrap(f'{name}: {dose} {units}', width - 4)]
         return _card('Rounded batch doses', rows, width, g)
-    volumes, blocked = summary['volumes'], summary['status'] == 'blocked'
+    volumes, reason = summary['volumes'], diagnostic_reason(summary)
+    blocked = reason is not None
     inner, rows = width - 4, []
     for tank in summary['tanks']['tanks']:
         name = tank['name']
         head = (
-            'not to be prepared (not usable as planned)'
+            f'not to be prepared ({reason})'
             if blocked
             else f'prepare {litres(volumes["prepared_litres"][name])} L in your '
             f'{litres(volumes["capacity_litres"][name])} L tank{limited_by(volumes)}'
