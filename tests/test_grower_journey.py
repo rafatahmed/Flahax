@@ -588,8 +588,12 @@ class RemedyTests(unittest.TestCase):
             )
             summary = json.loads((out / 'summary.json').read_text(encoding='utf-8'))
             sheet = (out / 'batch-sheet.html').read_text(encoding='utf-8')
-        self.assertEqual(summary['status'], 'blocked')
+        # No pH recipe can be selected, so rounded stock verification cannot run: a model-basis
+        # review (the recipe stands), and the status says what the matrix says.
+        self.assertEqual(summary['status'], 'requires_review')
+        self.assertEqual(summary['status'], summary['matrix']['recipe'])
         stage = summary['stages']['volumetric_stocks']
+        self.assertEqual(stage['status'], 'blocked')
         self.assertEqual(stage['error_code'], 'ph_recipe_required')
         self.assertIsNone(summary['volumetric_stocks'])
         self.assertNotIn('Weigh and dissolve', sheet)

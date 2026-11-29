@@ -53,11 +53,13 @@ def assemble(findings: Sequence[Mapping]) -> dict:
     cells = {}
     for cell in CELLS:
         own = [f for f in checked if f['cell'] == cell]
+        own.sort(key=lambda f: -RECIPE_STATES.index(f['level']))
         cells[cell] = {
             'state': _state((f['level'] for f in own), RECIPE_STATES, 'ready'),
             'findings': own,
         }
     prep = [f for f in checked if f['cell'] == PREPARATION]
+    prep.sort(key=lambda f: -PREPARATION_STATES.index(f['level']))
     matrix = {
         'cells': cells,
         'preparation': {

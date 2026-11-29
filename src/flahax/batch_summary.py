@@ -23,7 +23,7 @@ from .irrigation_ec import QUALIFIER, calculate_ec_from_totals
 from .requirement_fit import RELATIVE_TOLERANCE, ZERO_TARGET_TOLERANCE_MG_PER_L, met
 from .result_wording import extra_tank_note, requested_ec_note, status_explanations
 from .saturation_policy import assess_saturation, risk_warnings
-from .status_matrix import assemble, finding
+from .status_matrix import assemble, extend, finding
 from .stock_solubility import (
     SINGLE_SALT,
     check_stock_solubility,
@@ -439,17 +439,41 @@ def _ph_findings(ph_stage, plan):
     if code == 'nutrient_limit_exceeded':
         return [finding('target_fit', 'blocked', 'nutrient_limit_exceeded', message)]
     if code == 'no_acceptable_reagent' and plan is not None:
-        reasons = [c.error_code for c in plan.candidates if c.status == 'rejected']
-        if reasons and all(r == 'dose_limit_exceeded' for r in reasons):
-            return [finding('preparation', 'does_not_fit', 'reagent_dose_over_limit', message)]
-        if reasons and all(r == 'nutrient_limit_exceeded' for r in reasons):
-            return [finding('target_fit', 'blocked', 'nutrient_limit_exceeded', message)]
+        reasons = {c.error_code for c in plan.candidates if c.status == 'rejected'}
+        if reasons and reasons <= {'dose_limit_exceeded', 'nutrient_limit_exceeded'}:
+            found = []
+            if 'dose_limit_exceeded' in reasons:
+                found.append(
+                    finding('preparation', 'does_not_fit', 'reagent_dose_over_limit', message)
+                )
+            if 'nutrient_limit_exceeded' in reasons:
+                found.append(finding('target_fit', 'blocked', 'nutrient_limit_exceeded', message))
+            return found
     detail = f'{message} ({code})' if code else message
     return [
         finding(
             'model_basis', 'requires_review', 'ph_plan_unverified', detail or 'no pH plan verified'
         )
     ]
+
+
+def _volumetric_findings(stage):
+    """The findings of a blocked rounded-stock verification: no pH recipe is a
+    model-basis review, a reagent over its limit is preparation, a broken
+    maximum blocks, and a missed target or pH is a target-fit review.
+    """
+    message = stage.message or 'rounded stock verification failed'
+    if stage.error_code == 'ph_recipe_required':
+        return [finding('model_basis', 'requires_review', 'ph_recipe_required', message)]
+    value = stage.value or {}
+    found = []
+    if value.get('reagent_limit_exceeded'):
+        found.append(finding('preparation', 'does_not_fit', 'reagent_dose_over_limit', message))
+    if value.get('limit_violations'):
+        found.append(finding('target_fit', 'blocked', 'declared_maximum_exceeded', message))
+    if value.get('missed_targets') or value.get('ph_within_tolerance') is False:
+        found.append(finding('target_fit', 'requires_review', 'target_missed', message))
+    return found or [finding('model_basis', 'requires_review', 'ph_plan_unverified', message)]
 
 
 def _stage_review_findings(workflow):
@@ -616,7 +640,8 @@ def _apply_stage_evidence(summary, workflow, stages):
     if volumetric is not None:
         summary['volumetric_stocks'] = deepcopy(volumetric.value)
         if volumetric.status == 'blocked':
-            summary['status'] = 'blocked'
+            summary['matrix'] = extend(summary['matrix'], _volumetric_findings(volumetric))
+            summary['status'] = summary['matrix']['recipe']
     for requirement in summary['remedies'].get('requirements', []):
         kind, _, name = requirement['id'].partition(':')
         if kind == 'stage' and name in stages:
@@ -680,8 +705,9 @@ def summarize_batch(
     equipment (D3). Undeclared, two tanks are assumed and the summary
     says so (``available_tanks_declared`` false). Capacities are listed
     in tank order, one per available tank; a tank that cannot hold its
-    stock volume is reported and blocks, and the recipe and equipment
-    are never changed to make it fit.
+    stock volume is reported as a preparation that does not fit (the recipe
+    is not blocked), and the recipe and equipment are never changed to
+    make it fit.
     """
     if requested_ec_ms_cm is not None and (
         isinstance(requested_ec_ms_cm, bool)
@@ -789,6 +815,11 @@ def summarize_batch(
         warnings += risk_warnings(chemistry['phase_assessment'])
         warnings += [a for a in chemistry['advisories'] if not said(a)]
     warnings = list(dict.fromkeys(warnings))
+    deviation = range_assessment(
+        workflow.deviation_ranges,
+        {r['symbol']: r['target'] for r in recipe['rows'] if r['target'] is not None},
+        {r['symbol']: r['final'] for r in recipe['rows']},
+    )
     findings = []
     stage_blocked = any(
         workflow.stages[n].status == 'blocked'
@@ -805,7 +836,14 @@ def summarize_batch(
             )
         )
     else:
-        missed = missed_message(recipe)
+        inside = {
+            r['symbol']
+            for r in (deviation or {}).get('assessment', [])
+            if r['position'] == 'inside'
+        }
+        missed = missed_message(
+            dict(recipe, rows=[r for r in recipe['rows'] if r['symbol'] not in inside])
+        )
         if missed:
             findings.append(finding('target_fit', 'requires_review', 'target_missed', missed))
         unreviewed = unreviewed_reason(recipe)
@@ -909,11 +947,6 @@ def summarize_batch(
             findings.append(
                 finding('preparation', 'not_verified', 'solubility_not_checked', message)
             )
-    deviation = range_assessment(
-        workflow.deviation_ranges,
-        {r['symbol']: r['target'] for r in recipe['rows'] if r['target'] is not None},
-        {r['symbol']: r['final'] for r in recipe['rows']},
-    )
     requirement = (deviation or {}).get('requirement')
     if requirement and requirement['status'] != 'met':
         # The final recipe, with the reagent, is judged against the required ranges.

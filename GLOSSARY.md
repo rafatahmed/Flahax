@@ -75,7 +75,7 @@ _Avoid_: Verdict, safety rating, approval
 
 **Ready**:
 Every target is met within the numerical tolerance or the declared acceptable deviation range, every declared maximum holds,
-the stock can be prepared with the declared equipment, and the chemistry model covers the recipe. The calculation is complete;
+and the chemistry model covers the recipe. Preparation is reported separately and never changes it. The calculation is complete;
 the mix is not thereby safe or physically validated.
 _Avoid_: Safe to mix, approved, validated
 

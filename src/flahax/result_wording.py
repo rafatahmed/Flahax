@@ -170,6 +170,10 @@ def matrix_rows(summary):
     line = f'Preparation: {PREPARATION_WORDS[prep["state"]]}'
     if prep['findings']:
         line += ' - ' + '; '.join(f['message'] for f in prep['findings'])
+    if (summary.get('tanks') or {}).get('available_tanks_declared') is False and (
+        'assumed' not in line
+    ):
+        line += ' (two tanks assumed; none declared)'
     rows.append((line, _TONES[prep['state']]))
     return rows
 

@@ -21,6 +21,14 @@ downloads describe their own revisions.
 No migration step operates equipment. Mathematical verification and physical validation
 remain separate; field evidence is not invented to complete software work.
 
+## From 0.7.1 to 0.7.2
+
+Development checkout 0.7.2.dev0 (unreleased).
+
+| Area | Migration action | Check |
+|---|---|---|
+| Recipe status and preparation | `summary['status']` can now be `ready`, and `summary['matrix']` lists target fit, chemical stability and model basis with their findings. A tank count, tank capacity, stock solubility or reagent volume that does not fit no longer blocks the recipe, and `flahax batch` and `flahax mix` no longer exit 3 for it: read `summary['matrix']['preparation']` (`fits`, `not_verified`, `does_not_fit`). A pH plan that cannot be made is a model-basis review, not a block. `blocked` reads "not usable as planned". Recalculate saved recipes. | [Batch report](../agronomist/reading-results.md#what-the-files-say); tests.test_status_matrix |
+
 ## From 0.7.0 to 0.7.1
 
 Recalculate every saved recipe: a default recipe can differ. The [0.7.1 release
@@ -38,7 +46,6 @@ notes](https://github.com/rafatahmed/Flahax/blob/main/docs/releases/0.7.1.md) ex
 | Numbers | A numeric string is no longer coerced in delivery contracts; pass numbers. A concentration above 2,000,000 mg/L, or a boolean, is an `InputError`; a maximum is not capped. A water file needs a finite `measured_ph`. | tests.test_edge_case_corpus |
 | Solver errors | Messages gain a bracketed suffix (stage, iterations, residual) and `DeliveryError.details`. `solve` and `nitric_target` raise `DeliveryError`, not `TypeError`, for non-numbers. Match error codes, or the start of a message. | tests.test_convergence_diagnostics |
 | Delivery plans | Composition refuses a pH plan, pump command or stock plan whose fields contradict each other (`cross_stage_constraint`). Plans built by the planners are unaffected. | [Delivery quantities](../developer/delivery-quantities.md); tests.test_composed_plan_rejections |
-| Recipe status and preparation | `summary['status']` can now be `ready`, and `summary['matrix']` lists target fit, chemical stability and model basis with their findings. A tank count, tank capacity or stock solubility that does not fit no longer blocks the recipe or exits 3: read `summary['matrix']['preparation']` (`fits`, `not_verified`, `does_not_fit`). A pH plan that cannot be made is a model-basis review, not a block. `blocked` reads "not usable as planned". Recalculate saved recipes. | [Batch report](../agronomist/reading-results.md#what-the-files-say); tests.test_status_matrix |
 | Stage statuses | A workflow stage has one of five statuses: `calculated`, `requires_review`, `needs_input`, `blocked`, `not_calculated`. A stage made with any other status is refused (`STAGE_STATUSES` in `flahax.fertilizer_workflow`); map your own statuses to these. | [Water to delivery](../developer/water-to-delivery.md); tests.test_status_vocabulary |
 | Numeric review tool | `tools/check_numeric_review.py` prints `fully_classified` and `scientifically_qualified` as separate outcomes and no longer prints one `valid` flag. A script that read `valid` must read both; a complete classification is not scientific qualification. | tests.test_numeric_review |
 | Moved names | Import `run_batch` and `BatchOptions` from `flahax.batch_request`, the water reader from `flahax.water_input`, `read_json` and `number` from `flahax.inputs`, nitrogen rules from `flahax.nitrogen`, report helpers from `batch_summary`, `report_html`, `result_wording`, `report_format`; sixteen former `_helpers` lost their underscore. Names exported from `flahax` and all commands are unchanged. `validate_profile` no longer takes `total_n`; use `validate_targets`. | [Python API](../developer/python-api.md) |

@@ -97,6 +97,20 @@ class MatrixTests(unittest.TestCase):
         self.assertEqual(len(extended['cells']['target_fit']['findings']), 1)
         self.assertEqual(matrix['preparation']['state'], 'fits')  # the input is not changed
 
+    def test_the_worst_finding_comes_first(self):
+        matrix = assemble(
+            [
+                finding('target_fit', 'requires_review', 'target_missed', 'a'),
+                finding('target_fit', 'blocked', 'declared_maximum_exceeded', 'b'),
+                finding('preparation', 'not_verified', 'solubility_not_checked', 'c'),
+                finding('preparation', 'does_not_fit', 'too_many_tanks', 'd'),
+            ]
+        )
+        self.assertEqual(
+            matrix['cells']['target_fit']['findings'][0]['code'], 'declared_maximum_exceeded'
+        )
+        self.assertEqual(matrix['preparation']['findings'][0]['code'], 'too_many_tanks')
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -88,7 +88,7 @@ matrix (`summary['matrix']`): **target fit**, **chemical stability** and **model
 finding names its cell, a stable `code` and a message. **Preparation** (fits, not verified,
 does not fit your equipment) is a separate verdict and never changes the recipe status:
 a recipe that needs three nutrient tanks when you declared two is still `ready`, and the
-sheet says "Preparation: does not fit - needs 3 nutrient tanks, 2 declared".
+sheet says "Preparation: does not fit" and names the need (for example a third tank).
 
 | Status | Meaning |
 |---|---|

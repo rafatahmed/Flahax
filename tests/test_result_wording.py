@@ -102,6 +102,15 @@ class MatrixLinesTests(unittest.TestCase):
             matrix_lines({'matrix': matrix}),
         )
 
+    def test_an_assumed_tank_count_is_named_in_the_preparation_line(self):
+        undeclared = {'matrix': assemble([]), 'tanks': {'available_tanks_declared': False}}
+        self.assertIn(
+            'Preparation: fits your equipment (two tanks assumed; none declared)',
+            matrix_lines(undeclared),
+        )
+        declared = {'matrix': assemble([]), 'tanks': {'available_tanks_declared': True}}
+        self.assertEqual(matrix_lines(declared), ['Preparation: fits your equipment'])
+
     def test_rows_carry_a_tone(self):
         matrix = assemble(
             [

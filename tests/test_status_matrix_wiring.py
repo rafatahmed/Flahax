@@ -11,7 +11,9 @@ import unittest
 from unittest import mock
 
 from flahax.batch_request import BatchOptions, run_batch
-from flahax.batch_summary import assumed_note
+from types import SimpleNamespace
+
+from flahax.batch_summary import _ph_findings, assumed_note
 from flahax.delivery_contracts import DeliveryError
 
 ACID = ['HNO3:0.65:1.3']
@@ -124,10 +126,65 @@ class RecipeVerdictTests(unittest.TestCase):
         self.assertIn('ph_plan_unverified', codes(summary, 'model_basis'))
         self.assertEqual(summary['matrix']['cells']['model_basis']['state'], 'requires_review')
 
+    def test_status_is_the_matrix_verdict_on_the_volumetric_path(self):
+        # No pH recipe can be selected (no reagents offered), so rounded stock verification
+        # cannot run: a model-basis review, and the status must say what the matrix says.
+        reagents = Path(self.folder.name) / 'reagents.json'
+        reagents.write_text('[]', encoding='utf-8')
+        stocks = Path(self.folder.name) / 'volumetric.json'
+        stocks.write_text('{}', encoding='utf-8')
+        summary = batch(acid=[], reagents=str(reagents), volumetric_stocks=str(stocks))
+        self.assertEqual(summary['status'], summary['matrix']['recipe'])
+        self.assertEqual(summary['statuses']['overall'], summary['matrix']['recipe'])
+        self.assertNotEqual(summary['status'], 'blocked')
+        self.assertIn('ph_recipe_required', codes(summary, 'model_basis'))
+
+    def test_a_miss_inside_a_declared_range_is_not_a_target_miss(self):
+        summary = batch(range_percent=5)
+        deviation = summary['deviation_ranges']
+        self.assertTrue(deviation['allInside'])
+        self.assertNotIn('target_missed', codes(summary, 'target_fit'))
+
+    def test_a_miss_outside_a_declared_range_is_still_a_target_miss(self):
+        summary = batch(range_percent=0.0001)
+        self.assertFalse(summary['deviation_ranges']['allInside'])
+        self.assertIn('target_missed', codes(summary, 'target_fit'))
+
     def test_a_summary_without_a_matrix_still_renders_its_status(self):
         legacy = dict(self.base)
         legacy.pop('matrix')
         self.assertEqual(legacy['status'], self.base['status'])
+
+
+class MixedRejectionTests(unittest.TestCase):
+    def stage_and_plan(self, *reasons):
+        stage = SimpleNamespace(
+            status='blocked', error_code='no_acceptable_reagent', message='none accepted'
+        )
+        plan = SimpleNamespace(
+            candidates=[SimpleNamespace(status='rejected', error_code=r) for r in reasons]
+        )
+        return stage, plan
+
+    def test_a_dose_limit_and_a_nutrient_limit_each_get_their_own_finding(self):
+        found = _ph_findings(
+            *self.stage_and_plan('dose_limit_exceeded', 'nutrient_limit_exceeded')
+        )
+        self.assertEqual(
+            {(f['cell'], f['code']) for f in found},
+            {
+                ('preparation', 'reagent_dose_over_limit'),
+                ('target_fit', 'nutrient_limit_exceeded'),
+            },
+        )
+
+    def test_a_solver_reason_among_declared_ones_is_model_basis(self):
+        found = _ph_findings(
+            *self.stage_and_plan('dose_limit_exceeded', 'joint_search_incomplete')
+        )
+        self.assertEqual(
+            [(f['cell'], f['code']) for f in found], [('model_basis', 'ph_plan_unverified')]
+        )
 
 
 class AssumedTankNoteTests(unittest.TestCase):
