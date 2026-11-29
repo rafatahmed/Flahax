@@ -92,8 +92,8 @@ sheet says "Preparation: does not fit" and names the need (for example a third t
 
 | Status | Meaning |
 |---|---|
-| `ready` | Calculation complete, not physically validated: every target is met within tolerance, every declared maximum holds, no incidental nutrient lacks a declared maximum, there is no precipitation risk and the model covers the recipe. |
-| `requires_review` | Review required: a target is missed with its reason, an incidental nutrient has no declared maximum, the pH could not be planned, or a readily forming phase (brushite, gypsum, calcite) is above saturation, which labels the recipe "precipitation risk" (see [saturation indices](../developer/water-to-delivery.md#saturation-indices-and-acceptance)). |
+| `ready` | Calculation complete, not physically validated: every target is met within tolerance or inside its declared range, every declared maximum holds, no incidental nutrient the products add lacks a declared maximum (an ion that comes only from the water needs none), there is no precipitation risk and the model covers the recipe. |
+| `requires_review` | Review required: a target is missed outside its range, with its reason, an incidental nutrient the products add has no declared maximum, the pH could not be planned, or a readily forming phase (brushite, gypsum, calcite) is above saturation, which labels the recipe "precipitation risk" (see [saturation indices](../developer/water-to-delivery.md#saturation-indices-and-acceptance)). |
 | `blocked` | Not usable as planned: a declared maximum is exceeded on the laboratory analysis. The reason is given. A review never downgrades a block. A pH plan that cannot be made, or chemistry that cannot be calculated, is a model-basis review, not a block. |
 
 When a pH reagent is selected, the recipe to weigh is the refitted one that

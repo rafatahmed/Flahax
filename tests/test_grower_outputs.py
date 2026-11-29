@@ -355,7 +355,7 @@ class ReportTests(unittest.TestCase):
         with mock.patch.object(
             batch_summary,
             'unreviewed_reason',
-            side_effect=lambda r: 'x 1 mg/L' if r is first else None,
+            side_effect=lambda r, water=None: 'x 1 mg/L' if r is first else None,
         ):
             wf = copy.copy(base)
             wf.canonical_result = None  # Explicit synthetic stage fixture.
@@ -375,7 +375,7 @@ class ReportTests(unittest.TestCase):
         with mock.patch.object(
             batch_summary,
             'unreviewed_reason',
-            side_effect=lambda r: None if r is first else 'y 2 mg/L',
+            side_effect=lambda r, water=None: None if r is first else 'y 2 mg/L',
         ):
             wf = copy.copy(base)
             wf.canonical_result = None  # Explicit synthetic stage fixture.
@@ -386,7 +386,11 @@ class ReportTests(unittest.TestCase):
             (s['stages']['formulation']['status'], s['stages']['formulation']['message']),
             ('requires_review', 'y 2 mg/L'),
         )
-        self.assertIn('formulation: y 2 mg/L', s['warnings'])
+        # the matrix lists the reason once; the stage does not repeat it as a warning
+        self.assertNotIn('formulation: y 2 mg/L', s['warnings'])
+        self.assertEqual(
+            [f['message'] for f in s['matrix']['cells']['target_fit']['findings']], ['y 2 mg/L']
+        )
         self.assertEqual(s['status'], 'requires_review')  # incidental review keeps it under review
         # a block is never downgraded
         with mock.patch.object(batch_summary, 'unreviewed_reason', return_value='z 3 mg/L'):

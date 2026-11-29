@@ -135,7 +135,7 @@ are published with the same prominence as agreements. The result statement
 ## 10. Approvals and costs
 
 This document is a design. The following each need their own specific, written approval from the
-project owner before they happen; creating or reading this protocol authorizes none of them:
+maintainers (Rafat A. Al Khashan, Flaha Agri Tech) before they happen; creating or reading this protocol authorizes none of them:
 
 - laboratory spending, including the accredited ion analysis in Q-ion;
 - contacting an external reviewer or laboratory;

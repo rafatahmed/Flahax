@@ -35,6 +35,7 @@ from .ph_adjustment import normalize_target_ph, plan_coupled_ph
 from .requirement_fit import PH_TOLERANCE, declared_error_percent, met, reagent_shift_exceeds
 from .nutrient_acceptance import (
     assess_incidental,
+    review_rows,
     assess_water_basis,
     assessed_limits,
     name_sources,
@@ -199,14 +200,14 @@ def _not_planned(stage):
         stage.status = 'needs_input'
 
 
-def unreviewed_reason(recommendation):
+def unreviewed_reason(recommendation, water=None):
     """Why a feasible formulation needs review: incidental nutrients
-    with no declared maximum.
+    with no declared maximum, for the part the products add (``water`` is
+    the analysed water's mg/L at the final volume).
     """
     found = [
         f'{row["symbol"]} {row["ppm"]:.3g} mg/L'
-        for row in recommendation['incidentalContributions']
-        if row['assessment'] == 'requires_review'
+        for row in review_rows(recommendation['incidentalContributions'], water)
     ]
     return (
         (
