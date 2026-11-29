@@ -889,13 +889,14 @@ def summarize(summary, say):
         say(f'  ! {reason}')
     if notes_phrase(summary):
         say(f'  {notes_phrase(summary)}: choose output 2 or 3 to see them')
-    say('Nutrients, mg/L: target / achieved')
-    for row in target_rows(summary):
-        say(
-            f'  {row["name"]}: {number(row["target"], 2)} / {number(row["achieved"], 2)} '
-            f'({percentage(row["diff_pct"], 1, " %")})'
-            + (' outside the range' if row['outside'] else '')
-        )
+    if 'formulation' in summary:  # an unbound legacy fixture has no recipe to show
+        say('Nutrients, mg/L: target / achieved')
+        for row in target_rows(summary):
+            say(
+                f'  {row["name"]}: {number(row["target"], 2)} / {number(row["achieved"], 2)} '
+                f'({percentage(row["diff_pct"], 1, " %")})'
+                + (' outside the range' if row['outside'] else '')
+            )
     if 'volumetric_stocks' in summary:
         say(f'Final batch volume: {number(summary["batch_litres"], 0)} L')
         delivered = summary['volumetric_stocks']
