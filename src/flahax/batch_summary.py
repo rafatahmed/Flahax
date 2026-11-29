@@ -692,7 +692,7 @@ def summarize_batch(
     water_label,
     injection_ratio=100,
     rules=(),
-    temperature_c=25,
+    temperature_c=20,
     available_tanks=None,
     tank_capacities_litres=None,
     requested_ec_ms_cm=None,

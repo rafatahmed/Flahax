@@ -141,7 +141,7 @@ class BatchOptions:
     fit_equipment: bool = False
     mode: str = 'fill'
     irrigation_litres: float | None = None
-    temperature_c: float = 25
+    temperature_c: float = 20
     depth: int = 3
     title: str | None = None
     max_solid_reagent_grams: float | None = None
@@ -318,12 +318,20 @@ def parse_range(text):
     return symbol.strip(), override
 
 
+DEFAULT_RANGE_PERCENT = 10.0
+
+
 def _deviation_ranges(options):
-    """The ``deviation_ranges`` setting the options ask for, or None."""
-    if options.range_percent is None and not options.ranges:
+    """The ``deviation_ranges`` setting the options ask for, or None.
+
+    A range of ``DEFAULT_RANGE_PERCENT`` applies unless the options give
+    another percentage; 0 turns the symmetric range off.
+    """
+    percent = DEFAULT_RANGE_PERCENT if options.range_percent is None else options.range_percent
+    if not percent and not options.ranges:
         return None
     return dict(
-        percent=options.range_percent,
+        percent=percent or None,
         overrides=dict(parse_range(item) for item in options.ranges),
         mode='require' if options.require_ranges else 'assess',
     )

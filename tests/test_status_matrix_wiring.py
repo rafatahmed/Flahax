@@ -205,7 +205,7 @@ class RepeatedFindingTests(unittest.TestCase):
         self.assertEqual(_ph_findings(stage, None), [])
 
     def test_a_mix_that_misses_targets_names_each_miss_once(self):
-        summary = batch()
+        summary = batch(range_percent=0)
         messages = [f['message'] for f in summary['matrix']['cells']['target_fit']['findings']]
         self.assertEqual(sum('targets missed' in m for m in messages), 1, messages)
 

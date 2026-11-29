@@ -229,8 +229,8 @@ def main(argv=None):
     parser.add_argument(
         '--range-percent',
         type=number_in('--range-percent', 0, above=False),
-        help='acceptable deviation, in percent either side of every positive target; no '
-        'default, so no range is used unless you give one',
+        help='acceptable deviation, in percent either side of every positive target '
+        '(default 10; 0 turns the range off)',
     )
     parser.add_argument(
         '--range',

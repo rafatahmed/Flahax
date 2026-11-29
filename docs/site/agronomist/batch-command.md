@@ -161,7 +161,7 @@ flahax batch --formula "Tomato (Howard Resh)" --water well.json --water-share 8 
   Give both or neither, and not together with `--ph`. The interactive `flahax mix` takes one pH.
 - `--range-percent` gives an acceptable deviation in percent either side of every positive target, and
   `--range SYMBOL=SHORTAGE:EXCESS` sets one nutrient's sides, each as `5%` or `3mg` (mg/L), for example
-  `K=2%:5%` or `Ca=:4mg`. There is no default: with neither option no range is used. Without
+  `K=2%:5%` or `Ca=:4mg`. The default is 10 %; `--range-percent 0` turns the symmetric range off. Without
   `--require-ranges` the result is only assessed against the ranges; with it the fit is constrained by
   them (upper bounds as hard maximums, a nutrient below its lower bound weighted up). A zero target and a
   declared maximum are never relaxed, and a range that cannot be met is reported, never widened.

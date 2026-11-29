@@ -154,8 +154,8 @@ options:
                         judged against its bounds, and no midpoint is used
   --ph-max PH_MAX       highest acceptable feed pH (see --ph-min)
   --range-percent RANGE_PERCENT
-                        acceptable deviation, in percent either side of every positive target; no
-                        default, so no range is used unless you give one
+                        acceptable deviation, in percent either side of every positive target
+                        (default 10; 0 turns the range off)
   --range SYMBOL=SHORTAGE:EXCESS
                         a nutrient's own range, each side as 5% or 3mg (mg/L), for example K=2%:5%
                         or Ca=:4mg; an empty side keeps --range-percent
