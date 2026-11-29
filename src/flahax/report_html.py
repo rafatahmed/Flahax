@@ -18,6 +18,7 @@ from .report_format import (
 )
 from .requirement_fit import met
 from .result_wording import (
+    matrix_lines,
     STATUS_TEXT,
     STATUS_WORDS,
     joint_verdict,
@@ -191,6 +192,11 @@ def render_report(summary):
     s, f = summary, summary['formulation']
     css, line = STATUS_TEXT[s['status']]
     plan_note = review_reason(s) if s['status'] == 'requires_review' else STATUS_WORDS[s['status']]
+    matrix_html = (
+        '<ul>' + ''.join(f'<li>{text(m)}</li>' for m in matrix_lines(s)) + '</ul>'
+        if matrix_lines(s)
+        else ''
+    )
     ph, chem, ec, tanks = s['ph'], s['chemistry'], s['ec'], s['tanks']
     targets = [r for r in f['rows'] if r['target'] is not None]
     body = (
@@ -226,6 +232,7 @@ def render_report(summary):
         + '</div></header>'
         '<section><h2>Status</h2>'
         + (f'<p class="{css}">{text(line)}</p>' if s['status'] != 'requires_review' else '')
+        + matrix_html
         + f'<p>{text(reagent_line(s))}</p>'
         + ''.join(f'<p>{text(line)}</p>' for line in reagent_preparation_lines(s))
         + (
@@ -624,7 +631,7 @@ def render_batch_sheet(summary):
         f'{text(s["flahax_version"])} '
         f'&middot; {number(litres, 0)} L final solution</div>'
         f'<div class="box {css}"><b>{text(STATUS_WORDS[s["status"]].capitalize())}.</b> '
-        f'{text(line)}</div>'
+        f'{text(line)}' + ''.join(f'<br>{text(m)}' for m in matrix_lines(s)) + '</div>'
         f'<div class="box"><b>Water:</b> {text(s["water_label"])}</div>'
         f'<h2>{"Diagnostic quantities — do not prepare" if blocked else "Weigh and dissolve"}</h2>'
         '<table><thead><tr><th>Tank</th><th>Product</th>'

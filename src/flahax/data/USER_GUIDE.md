@@ -122,8 +122,9 @@ For `recommend`, exit 0 means a recommendation was calculated, including an
 infeasible one: always inspect `feasible`, `limitViolations` and `unmetTargets`.
 Planning JSON commands (`workflow`, `ec`, `size`) also use exit 0 for a returned
 qualified result; inspect stage statuses and missing-input/model qualifications.
-For `batch` and `mix`, exit 3 means a blocked result was written, exit 0 means the
-result was written (possibly requiring review), and exit 1 means invalid input or
+For `batch` and `mix`, exit 3 means a blocked recipe was written, exit 0 means the
+result was written (ready or requiring review; a preparation that does not fit your equipment
+is reported in the `Preparation:` line and `summary['matrix']`, not in the exit code), and exit 1 means invalid input or
 an operation failure. Invalid command-line syntax uses exit 2. An interrupted top-level
 command uses exit 130; the mix interview catches interruption and returns 1.
 No successful exit certifies chemistry, field readiness or physical validation.
@@ -375,6 +376,7 @@ Every `DeliveryError` carries one of these codes; its message names the value or
 | Code | Meaning | What to do |
 |---|---|---|
 | `cross_stage_constraint` / `incomplete_plan` / `invalid_plan_transition` | A delivery plan's stages do not belong together, a stage is missing, or a state change is not allowed. | Build every stage from the same recipe and follow the plan states. |
+| `invalid_finding` | A status finding names a cell or level that does not exist (an internal consistency error). | Report it with the input that produced it. |
 | `invalid_ec_profile` / `mismatched_ec_profile` / `outside_ec_calibration` / `ambiguous_ec_input` / `unknown_channel` | A measured EC calibration is malformed, belongs elsewhere, or is asked outside its range; or EC and TDS were both given. | Supply one complete calibration for this recipe, channel and water, and one reading. |
 | `invalid_ph_input` / `invalid_phase_policy` / `incomplete_prediction` / `invalid_audit_inputs` | Calculated-EC options conflict. | Follow the option rules in the message. |
 | `invalid_fixture` | A PHREEQC reference fixture is unreadable or of an unsupported schema (verification tooling). | Recapture the fixture with the pinned PHREEQC. |

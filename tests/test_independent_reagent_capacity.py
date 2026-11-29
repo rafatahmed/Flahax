@@ -104,9 +104,12 @@ class IndependentReagentCapacityTests(unittest.TestCase):
                 mode='fill',
             )
         )
-        self.assertEqual(summary['status'], 'blocked')
+        # The stock does not fit the equipment (preparation), the recipe is not blocked, and the
+        # reagent amount is refused as a schedule.
+        self.assertNotEqual(summary['status'], 'blocked')
+        self.assertEqual(summary['matrix']['preparation']['state'], 'does_not_fit')
         self.assertIsNotNone(summary['ph']['selected'])
-        self.assertIsNone(summary['reagent_preparation'])
+        self.assertEqual(summary['reagent_preparation']['status'], 'blocked')
         for render in (render_report, render_batch_sheet, render_mix_sheet):
             self.assertNotIn('Each full fill:', render(summary))
 
@@ -146,7 +149,12 @@ class IndependentReagentCapacityTests(unittest.TestCase):
                     mode='fill',
                 )
             )
-        self.assertEqual(summary['status'], 'blocked')
+        self.assertNotEqual(summary['status'], 'blocked')  # the recipe stands
+        self.assertEqual(summary['statuses']['preparation'], 'does_not_fit')
+        self.assertIn(
+            'reagent_preparation_blocked',
+            [f['code'] for f in summary['matrix']['preparation']['findings']],
+        )
         self.assertEqual(summary['statuses']['delivery'], 'blocked')
         self.assertEqual(summary['reagent_preparation']['status'], 'blocked')
         self.assertEqual(summary['stages']['reagent_preparation']['status'], 'blocked')

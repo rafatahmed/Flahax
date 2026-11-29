@@ -213,8 +213,14 @@ class EntryInputTests(unittest.TestCase):
                         str(output),
                     ],
                 )
-                self.assertEqual(code, 3, text)  # No base was offered; chemistry still reports.
+                # No base was offered: the pH plan cannot be made, which is a model-basis review
+                # (the recipe stands); chemistry still reports.
+                self.assertEqual(code, 0, text)
                 result = json.loads((output / 'summary.json').read_text(encoding='utf-8'))
+                self.assertIn(
+                    'ph_plan_unverified',
+                    [f['code'] for f in result['matrix']['cells']['model_basis']['findings']],
+                )
                 self.assertEqual(result['stages']['chemistry']['status'], 'calculated')
                 self.assertEqual(result['ph']['direction'], 'base')
                 self.assertAlmostEqual(result['ph']['unadjusted_ph'], 5.135056763887405, places=8)

@@ -162,9 +162,15 @@ class BatchSolubilityTests(unittest.TestCase):
             self.assertFalse(row['mixture_approved'])
         self.assertEqual(SINGLE_SALT, 'single-product check; the mixed tank is not assessed')
 
-    def test_a_stock_far_above_a_value_blocks_with_the_exceedance_stated(self):
+    def test_a_stock_far_above_a_value_does_not_fit_with_the_exceedance_stated(self):
         summary = self.summary(ratio=2000)
-        self.assertEqual(summary['status'], 'blocked')
+        # Equipment never blocks the recipe: a preparation finding.
+        self.assertNotEqual(summary['status'], 'blocked')
+        self.assertEqual(summary['matrix']['preparation']['state'], 'does_not_fit')
+        self.assertIn(
+            'stock_exceeds_solubility',
+            [f['code'] for f in summary['matrix']['preparation']['findings']],
+        )
         self.assertTrue(
             any('exceeds the recorded single-product limit' in w for w in summary['warnings'])
         )

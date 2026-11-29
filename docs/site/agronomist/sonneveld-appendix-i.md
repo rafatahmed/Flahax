@@ -237,9 +237,11 @@ All 13 rows pass their full-precision ±0.1% bounds.
 ## Interpret the checks
 
 The documented run finds a verified alternative and the nearest rounded doses
-pass without adjacent-dose refitting. The overall summary remains
-`requires_review`, even though the declared nutrient/preparation checks pass.
-That status retains chemistry and physical-preparation qualifications.
+pass without adjacent-dose refitting. The recipe status is `ready`: target
+fit, chemical stability and model basis (the status matrix) have no findings. The
+preparation verdict is `not_verified`, because no single-product solubility value covers
+the stocks, and delivery and physical behaviour remain `not_validated`. `ready` means
+the calculation is complete, not that the mixture is physically validated.
 
 | Check | Result and meaning |
 |---|---|

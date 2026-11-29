@@ -18,10 +18,12 @@ from unittest import mock
 
 from flahax import load_library
 from flahax.delivery_contracts import DeliveryError
+from flahax.canonical_result import seal_summary
 from flahax.mix_cli import Prompts, interview, main, number_answer
 from flahax.mix_store import Store
 from flahax.mix_tui import Question, TuiPrompts, Wizard, frame, handle, run_tui, visible
 from tests.test_output_consistency import ANSWERS
+from flahax.status_matrix import assemble, finding
 from flahax.terminal import glyphs
 
 UTF8 = glyphs('utf-8')
@@ -440,7 +442,8 @@ class ReagentReviewTuiTests(unittest.TestCase):
                 term_factory=lambda: term,
                 review_availability=True,
             )
-            self.assertEqual(code, 3, lines)
+            # No reagent store: the pH plan cannot be made, a model-basis review; not a block.
+            self.assertEqual(code, 0, lines)
             self.assertTrue(term.exited)
             self.assertEqual(store.path('sessions', 'old').read_bytes(), original)
             self.assertEqual(store.load('sessions', 'reviewed')['reagent_store'], 'none')
@@ -562,8 +565,9 @@ class RunTuiTests(unittest.TestCase):
     def test_run_tui_blocked_exit_code(self):
         from flahax.batch_request import BatchOptions, run_batch
 
-        # A stock above its product's solubility value blocks the batch.
-        blocked = run_batch(
+        # A stock above its product's solubility value no longer blocks the recipe (preparation);
+        # a recipe blocked by a declared maximum does, so seal one that is.
+        stock = run_batch(
             BatchOptions(
                 water='ro',
                 formula='Tomato (Howard Resh)',
@@ -572,11 +576,22 @@ class RunTuiTests(unittest.TestCase):
                 ratio=500,
             )
         )
-        self.assertEqual(blocked['status'], 'blocked')
+        self.assertNotEqual(stock['status'], 'blocked')
+        self.assertEqual(stock['matrix']['preparation']['state'], 'does_not_fit')
+        blocked = {k: v for k, v in stock.items() if k != 'export_identity'}
+        blocked['matrix'] = assemble(
+            [
+                finding(
+                    'target_fit', 'blocked', 'declared_maximum_exceeded', 'Na is over its maximum'
+                )
+            ]
+        )
+        blocked['status'] = 'blocked'
+        blocked = seal_summary(blocked)
         with mock.patch('flahax.mix_tui.run_batch', return_value=blocked):
             term, code, _ = self.run_tui(['q', 'y'], 'plain-home', 'tomato stage 1', 'blocked')
         self.assertEqual(code, 3)
-        self.assertTrue(any('do not mix' in line for line in term.frames[-1]))
+        self.assertTrue(any('not usable as planned' in line for line in term.frames[-1]))
         self.assertTrue(any('Notes' in line for line in term.frames[-1]))
 
     def test_modified_result_is_rejected_and_terminal_restored(self):

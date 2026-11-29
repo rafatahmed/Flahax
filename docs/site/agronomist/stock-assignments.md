@@ -19,7 +19,7 @@ visible. `available_tanks` changes this report equipment count, not chemistry.
 For actual capacities and arbitrary tank IDs, use `plan_stocks` with `StockTank`
 objects, injection ratio, final recipe volume, source limits and rules.
 
-A batch that needs more tanks than are available is blocked and says why, naming the
+A batch that needs more tanks than are available reports a preparation that does not fit (the recipe is not blocked) and says why, naming the
 pair and the rule: "needs a third tank: P cannot share with Q (reason)".
 
 ## Separate a layout from mixture qualification

@@ -32,6 +32,7 @@ from .composition import target_ion_balance
 from .delivery_contracts import DeliveryError
 from .engine import load_library
 from .result_wording import (
+    matrix_lines,
     reagent_line,
     review_reason,
     reagent_preparation_lines,
@@ -876,6 +877,8 @@ def summarize(summary, say):
     say(f'FlahaX {__version__}: {summary["title"]} - {STATUS_WORDS[summary["status"]]}')
     if summary['status'] == 'requires_review' and 'formulation' in summary:
         say(review_reason(summary))
+    for line in matrix_lines(summary):
+        say(f'  {readable(line)}')
     for reason in map(readable, key_reasons(summary)):
         if len(reason) > 160:
             reason = reason[:150].rstrip() + ' ... (full text on the batch sheet)'
@@ -900,7 +903,7 @@ def summarize(summary, say):
         say(
             f'Tank {name}: '
             + (
-                'not to be prepared (do not mix)'
+                'not to be prepared (not usable as planned)'
                 if blocked
                 else f'prepare {litres(volumes["prepared_litres"][name])} L in your '
                 f'{litres(volumes["capacity_litres"][name])} L tank{limited_by(volumes)}'

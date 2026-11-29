@@ -20,7 +20,7 @@ evidence; a single-product comparison cannot approve a tank. Every row says so:
 | Status | Meaning |
 | --- | --- |
 | `ok` | The stock is at or below the value |
-| `exceeds` | The stock is above the value; the batch is blocked |
+| `exceeds` | The stock is above the value; the preparation does not fit (the recipe is not blocked) |
 | `not_checked` | No solubility data ("no solubility data"); the batch stays under review |
 
 Each row carries `limit_g_per_l`, `basis`, `source`, `source_temperature_c` and

@@ -11,7 +11,7 @@ always agree.
 """
 
 from .float_sum import float_sum
-from .result_wording import miss_difference, review_reason, qualification_lines
+from .result_wording import matrix_summary, miss_difference, review_reason, qualification_lines
 from .report_format import percentage
 from . import __version__
 from .result_wording import reagent_line, reagent_preparation_lines, rounded_dose_rows
@@ -82,7 +82,7 @@ def _tank_rows(summary, width, g):
     for tank in summary['tanks']['tanks']:
         name = tank['name']
         head = (
-            'not to be prepared (do not mix)'
+            'not to be prepared (not usable as planned)'
             if blocked
             else f'prepare {litres(volumes["prepared_litres"][name])} L in your '
             f'{litres(volumes["capacity_litres"][name])} L tank{limited_by(volumes)}'
@@ -278,6 +278,10 @@ def results_lines(summary, view, width, height, scroll, g, output, message=None)
     if summary['status'] == 'requires_review':
         body = [
             [(line, 'warn')] for line in wrap(review_reason(summary), usable - 2, lines=20)
+        ] + body
+    if view == 0 and matrix_summary(summary):
+        body = [
+            [(part, None)] for part in wrap(matrix_summary(summary), usable - 2, lines=2)
         ] + body
     room = height - 1 - len(lines) - 2
     scroll = max(0, min(scroll, len(body) - room))

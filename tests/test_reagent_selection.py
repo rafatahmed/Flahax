@@ -38,7 +38,8 @@ class BatchAvailabilityTests(unittest.TestCase):
                         str(root / 'out'),
                     ]
                 )
-            self.assertEqual(code, 3)
+            # No base offered: the pH plan cannot be made, a model-basis review; the recipe stands.
+            self.assertEqual(code, 0)
             result = json.loads((root / 'out' / 'summary.json').read_text())
             self.assertEqual(result['ph']['direction'], 'base')
             self.assertEqual(result['ph']['candidates'], [])

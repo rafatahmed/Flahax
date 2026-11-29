@@ -20,6 +20,7 @@ from .inputs import number, read_json
 from .ph_adjustment import REAGENTS
 from .ph_adjustment import catalogue_ph_reagents, nutrient_salts
 from .result_wording import reagent_preparation
+from .status_matrix import extend, finding
 from .sonneveld import design_targets
 from .stock_volumes import prepare_stocks
 from .water_input import blend, read_water
@@ -502,8 +503,23 @@ def run_batch(options):
         summary['reagent_preparation'] = reagent_preparation(summary)
         preparation = summary['reagent_preparation']
         if preparation and preparation['status'] == 'blocked':
-            summary['status'] = 'blocked'
-            summary['statuses'].update(overall='blocked', delivery='blocked')
+            summary['matrix'] = extend(
+                summary['matrix'],
+                [
+                    finding(
+                        'preparation',
+                        'does_not_fit',
+                        'reagent_preparation_blocked',
+                        preparation['message'],
+                    )
+                ],
+            )
+            summary['status'] = summary['matrix']['recipe']
+            summary['statuses'].update(
+                overall=summary['status'],
+                preparation=summary['matrix']['preparation']['state'],
+                delivery='blocked',
+            )
             summary['stages']['reagent_preparation'] = dict(
                 status='blocked',
                 error_code=None,

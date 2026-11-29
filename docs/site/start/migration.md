@@ -21,6 +21,14 @@ downloads describe their own revisions.
 No migration step operates equipment. Mathematical verification and physical validation
 remain separate; field evidence is not invented to complete software work.
 
+## From 0.7.1 to 0.7.2
+
+Development checkout 0.7.2.dev0 (unreleased).
+
+| Area | Migration action | Check |
+|---|---|---|
+| Recipe status and preparation | `summary['status']` can now be `ready`, and `summary['matrix']` lists target fit, chemical stability and model basis with their findings. A tank count, tank capacity, stock solubility or reagent volume that does not fit no longer blocks the recipe, and `flahax batch` and `flahax mix` no longer exit 3 for it: read `summary['matrix']['preparation']` (`fits`, `not_verified`, `does_not_fit`). A pH plan that cannot be made is a model-basis review, not a block. `blocked` reads "not usable as planned". Recalculate saved recipes. | [Batch report](../agronomist/reading-results.md#what-the-files-say); tests.test_status_matrix |
+
 ## From 0.7.0 to 0.7.1
 
 Recalculate every saved recipe: a default recipe can differ. The [0.7.1 release

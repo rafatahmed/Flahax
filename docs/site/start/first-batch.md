@@ -38,7 +38,7 @@ questions come line by line.
 ## 3. Read the result
 
 FlahaX writes the result files. A blocked calculation opens **Notes** first and says
-**Do not mix**. Quantities remain diagnostic: the sheet suppresses preparation actions.
+**Not usable as planned**. Quantities remain diagnostic: the sheet suppresses preparation actions.
 Other results open **Tanks**; assignments may require additional equipment or review.
 Tab shows **Nutrients** and **Notes**. Read every status and qualification before using
 the result for planning. Press Q and then Y to leave; the output folder is named on the last line.

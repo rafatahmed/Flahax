@@ -69,7 +69,7 @@ class GrowersPageTests(unittest.TestCase):
 
     def test_historical_table_is_not_current_delivery_authorization(self):
         code, summary = self.eight
-        self.assertEqual((code, summary['status']), (0, 'requires_review'))
+        self.assertEqual((code, summary['status']), (0, 'ready'))  # every check passes
         self.assertIn('Historical 0.6.0 figures', self.page)
         self.assertIn('not current mixing instructions', self.page)
         # The A/B layout: magnesium sulfate shares tank B with the
@@ -110,7 +110,8 @@ class GrowersPageTests(unittest.TestCase):
         self.assertIn('115.2 mg/L chloride', self.page)
         for (code, result), expected in (
             (self.ro, (0, 'requires_review')),
-            (self.ro_no_acid, (3, 'blocked')),  # no acid was supplied
+            # No acid was supplied: the pH plan cannot be made, a model-basis review.
+            (self.ro_no_acid, (0, 'requires_review')),
         ):
             self.assertEqual((code, result['status']), expected)
             self.assertGreater(result['ph']['unadjusted_ph'], result['ph']['target_ph'])

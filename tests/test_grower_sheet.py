@@ -18,11 +18,23 @@ from flahax.report_format import dose_number, grams
 from flahax.report_html import render_batch_sheet, render_report
 from flahax.canonical_result import seal_summary
 from flahax.mix_results import _nutrient_rows
+from flahax.status_matrix import assemble, finding
 from flahax.grower_sheet import agronomist_rows, render_mix_sheet
 from tests.test_growers_page import WELL
 
 NITRIC = ['HNO3:0.60:1.37:Nitric acid 60%']
 TANKS = {'A': 20, 'B': 20, 'acid': 20}
+
+
+def blocked_copy(summary):
+    """The summary as a recipe blocked by a declared maximum, sealed again."""
+    changed = copy.deepcopy(summary)
+    changed.pop('export_identity', None)
+    changed['matrix'] = assemble(
+        [finding('target_fit', 'blocked', 'declared_maximum_exceeded', 'Na is over its maximum')]
+    )
+    changed['status'] = 'blocked'
+    return seal_summary(changed)
 
 
 def tomato_ro():
@@ -48,6 +60,7 @@ class SheetTests(unittest.TestCase):
         patch.start()
         cls.addClassCleanup(patch.stop)
         cls.ro = tomato_ro()
+        cls.ro_blocked = blocked_copy(cls.ro)
         cls.tmp = tempfile.TemporaryDirectory()
         well = Path(cls.tmp.name) / 'well.json'
         well.write_text(json.dumps(WELL), encoding='utf-8')
@@ -76,16 +89,20 @@ class SheetTests(unittest.TestCase):
             places=10,
         )
         sheet = render_mix_sheet(self.ro, 1)
-        self.assertEqual(self.ro['status'], 'blocked')
-        self.assertIn('not to be prepared', sheet)
+        # Ratio 500 puts potassium sulfate above its solubility: a preparation finding, so the
+        # recipe is not blocked and the sheet still weighs it.
+        self.assertNotEqual(self.ro['status'], 'blocked')
+        self.assertEqual(self.ro['matrix']['preparation']['state'], 'does_not_fit')
+        self.assertIn('Preparation: does not fit', sheet)
+        self.assertNotIn('not to be prepared', sheet)
         self.assertIn(grams(calcium['gramsPerBatch']), sheet)
         self.assertIn('Never add acid to tank A.', sheet)
 
     def test_blocked_reagent_is_not_a_preparation_instruction(self):
-        sheet = render_mix_sheet(self.ro, 1)
+        sheet = render_mix_sheet(self.ro_blocked, 1)
         self.assertNotIn('Acid container:', sheet)
         self.assertNotIn('on its own injector.</p>', sheet)
-        self.assertIn('Do not mix.', sheet)
+        self.assertIn('Not usable as planned.', sheet)
 
     def test_agronomist_table_station_104(self):
         rows = {r['nutrient']: r for r in agronomist_rows(self.well)}
@@ -120,9 +137,8 @@ class SheetTests(unittest.TestCase):
         self.assertIn('Pairs kept apart', report)
 
     def test_blocked_sheet_offers_nothing_to_weigh(self):
-        blocked = dict(self.ro, status='blocked')
-        sheet = render_mix_sheet(blocked, 1)
-        self.assertIn('Do not mix.', sheet)
+        sheet = render_mix_sheet(self.ro_blocked, 1)
+        self.assertIn('Not usable as planned.', sheet)
         self.assertNotIn('class="tick"', sheet)
         self.assertNotIn('Acid container', sheet)
 
@@ -144,7 +160,7 @@ class SheetTests(unittest.TestCase):
             self.assertIn('undefined (zero target)', str(_nutrient_rows(summary)))
 
     def test_offline_evidence_roundtrips_with_escaped_text_and_range_ec(self):
-        summary = copy.deepcopy(self.ro)
+        summary = copy.deepcopy(self.ro_blocked)
         summary.pop('export_identity', None)
         summary.pop('calculation_identity', None)
         summary['title'] = '</pre><script>alert("x")</script>'
@@ -175,7 +191,7 @@ class SheetTests(unittest.TestCase):
             self.assertNotIn('class="tick"', page)
 
     def test_blocked_selected_reagent_remains_diagnostic(self):
-        summary = copy.deepcopy(self.ro)
+        summary = copy.deepcopy(self.ro_blocked)
         summary.pop('export_identity', None)
         summary.pop('calculation_identity', None)
         summary['ph']['selected'] = dict(

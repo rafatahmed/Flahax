@@ -114,7 +114,12 @@ class TwoTankEquipmentTests(unittest.TestCase):
         analysed = self.run_case(rules=self.three_rules)
         self.assertEqual(analysed['remedies']['mode'], 'analyze_supplied_doses')
         self.assertEqual(analysed['remedies']['evaluations'], 0)
-        self.assertEqual(analysed['status'], 'blocked')
+        # Equipment never blocks the recipe: it is a preparation finding.
+        self.assertNotEqual(analysed['status'], 'blocked')
+        self.assertEqual(analysed['matrix']['preparation']['state'], 'does_not_fit')
+        self.assertIn(
+            'too_many_tanks', [f['code'] for f in analysed['matrix']['preparation']['findings']]
+        )
         self.assertTrue(any('needs a third tank' in w for w in analysed['warnings']))
 
 
