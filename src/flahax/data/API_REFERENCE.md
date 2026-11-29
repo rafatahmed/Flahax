@@ -166,8 +166,9 @@ in the value's basis, and a product without data is not checked.
 equipment (D3). Undeclared, two tanks are assumed and the summary
 says so (``available_tanks_declared`` false). Capacities are listed
 in tank order, one per available tank; a tank that cannot hold its
-stock volume is reported and blocks, and the recipe and equipment
-are never changed to make it fit.
+stock volume is reported as a preparation that does not fit (the recipe
+is not blocked), and the recipe and equipment are never changed to
+make it fit.
 
 Source module: `flahax.batch_summary`. Import with `from flahax import summarize_batch`.
 
