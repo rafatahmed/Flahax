@@ -169,9 +169,19 @@ def result_statuses(summary):
     stocks = summary['tanks']
     selected = (summary.get('ph') or {}).get('selected') or {}
     joint = selected.get('joint') or {}
+    matrix = summary.get('matrix')
+    if matrix is None:
+        feasible = summary['formulation']['feasible']
+    else:
+        # A review for an incidental nutrient alone is not an infeasible fit.
+        findings = matrix['cells']['target_fit']['findings']
+        feasible = summary['status'] != 'blocked' and all(
+            f['code'] == 'incidental_no_maximum' for f in findings
+        )
+    preparation = ((matrix or {}).get('preparation') or {}).get('state', 'not_reported')
     return dict(
         numerical=joint.get('status', 'not_reported'),
-        formulation='feasible' if summary['formulation']['feasible'] else 'infeasible',
+        formulation='feasible' if feasible else 'infeasible',
         chemistry=stages.get('chemistry', {}).get('status', 'needs_input'),
         phase='requires_review'
         if chemistry and chemistry['phase_assessment']['risk']
@@ -184,10 +194,10 @@ def result_statuses(summary):
         if stocks['required_tanks'] > stocks['available_tanks']
         or any(not row['fits'] for row in stocks.get('equipment', {}).get('fit', ()))
         or any(row['status'] == 'exceeds' for row in summary['solubility'])
+        else 'qualified'
+        if preparation == 'fits'
         else 'requires_review',
-        preparation=((summary.get('matrix') or {}).get('preparation') or {}).get(
-            'state', 'not_reported'
-        ),
+        preparation=preparation,
         delivery='not_validated',
         physical='not_validated',
         overall=summary['status'],

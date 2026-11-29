@@ -10,6 +10,33 @@ from .composition import validate_profile
 from .requirement_fit import met
 
 
+# An incidental nutrient the products add less than this fraction of its
+# concentration is the water's, whatever the water analysis says elsewhere.
+NEGLIGIBLE_PRODUCT_SHARE = 0.01
+
+
+def review_rows(rows, water=None):
+    """The incidental rows that still need a declared maximum.
+
+    ``rows`` are ``assess_incidental`` rows and ``water`` the analysed
+    water's mg/L at the final volume. A nutrient needs a maximum only for
+    the part the products add: one that comes from the water alone, or
+    whose product share is negligible (``NEGLIGIBLE_PRODUCT_SHARE``), is
+    not the grower's to limit. A declared maximum is checked against the
+    total either way.
+    """
+    water = water or {}
+    found = []
+    for row in rows:
+        if row['assessment'] != 'requires_review':
+            continue
+        in_water = water.get(row['symbol'], 0.0)
+        if in_water > 0 and row['ppm'] - in_water <= NEGLIGIBLE_PRODUCT_SHARE * row['ppm']:
+            continue
+        found.append(row)
+    return found
+
+
 def assess_incidental(rows, maximum_concentrations=None):
     """Untargeted nutrients present in the solution and the limits
     exceeded; an incidental nutrient without a limit requires review.

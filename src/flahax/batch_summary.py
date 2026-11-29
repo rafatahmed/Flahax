@@ -20,6 +20,7 @@ from .fertilizer_workflow import (
     unreviewed_reason,
 )
 from .irrigation_ec import QUALIFIER, calculate_ec_from_totals
+from .nutrient_acceptance import review_rows
 from .requirement_fit import RELATIVE_TOLERANCE, ZERO_TARGET_TOLERANCE_MG_PER_L, met
 from .result_wording import extra_tank_note, requested_ec_note, status_explanations
 from .saturation_policy import assess_saturation, risk_warnings
@@ -56,6 +57,12 @@ def _stage(stage):
     )
 
 
+def _water_ppm(workflow):
+    """The analysed water's mg/L at the final volume."""
+    basis = getattr(workflow, 'water_basis', None)
+    return dict(basis['analyticalPpm'] if basis else workflow.water)
+
+
 def _water_and_limits(workflow, recipe):
     """Laboratory and modelled water side by side, and every declared
     limit decided on the laboratory basis.
@@ -63,7 +70,7 @@ def _water_and_limits(workflow, recipe):
     basis = getattr(workflow, 'water_basis', None)
     water = dict(
         decision_basis='laboratory analysis',
-        analysis_mg_per_litre=dict(basis['analyticalPpm'] if basis else workflow.water),
+        analysis_mg_per_litre=_water_ppm(workflow),
         modelled_mg_per_litre=dict(basis['modelledPpm']) if basis else None,
         adjustment_mg_per_litre=dict(basis['adjustmentPpm']) if basis else {},
         balance_ion=basis['balanceIon'] if basis else None,
@@ -407,6 +414,24 @@ def assumed_note(message, declared):
     return message + ' Two tanks were assumed; none declared.'
 
 
+# The stages whose review restates the recipe's target fit.
+TARGET_FIT_STAGES = ('formulation', 'ph_adjustment')
+
+
+def _target_reasons(recipe, deviation, water=None):
+    """Why the weighed recipe needs target-fit review: the misses outside the
+    declared ranges, and the incidental nutrients with no declared maximum
+    for the part the products add. Either is None.
+    """
+    inside = {
+        r['symbol'] for r in (deviation or {}).get('assessment', []) if r['position'] == 'inside'
+    }
+    missed = missed_message(
+        dict(recipe, rows=[r for r in recipe['rows'] if r['symbol'] not in inside])
+    )
+    return missed, unreviewed_reason(recipe, water)
+
+
 def _ph_findings(ph_stage, plan):
     """The findings of the pH stage: what the model cannot plan, what the
     plan misses, or what the equipment and declared maxima forbid.
@@ -568,7 +593,7 @@ def _tank_plan(
     return tanks, grouping, solubility, available_tanks, capacities
 
 
-def _formulation_record(recipe, litres):
+def _formulation_record(recipe, litres, water=None):
     """The formulation section: the salts, the target rows and what stayed unmet."""
     sources = {r['symbol']: r.get('source', []) for r in recipe['incidentalContributions']}
     return dict(
@@ -601,9 +626,7 @@ def _formulation_record(recipe, litres):
         ],
         unmet=recipe['unmetTargets'],
         incidental_review=[
-            r['symbol']
-            for r in recipe['incidentalContributions']
-            if r['assessment'] == 'requires_review'
+            r['symbol'] for r in review_rows(recipe['incidentalContributions'], water)
         ],
         ion_balance=recipe['targetIonBalance'],
         # The ammonium allowance (G23), shown with its basis, and
@@ -749,17 +772,27 @@ def summarize_batch(
     else:
         recipe = workflow.recommendation
     # Report target misses and incidental contributions from the weighed
-    # recipe. Preserve blocks.
+    # recipe, once, with the declared ranges: the matrix findings and every
+    # stage text and status below are written from these two reasons.
+    deviation = range_assessment(
+        workflow.deviation_ranges,
+        {r['symbol']: r['target'] for r in recipe['rows'] if r['target'] is not None},
+        {r['symbol']: r['final'] for r in recipe['rows']},
+    )
+    water_ppm = _water_ppm(workflow)
+    missed, unreviewed = _target_reasons(recipe, deviation, water_ppm)
+    reason = '; '.join(filter(None, (missed, unreviewed))) or None
+    review = ('requires_review', reason) if reason else ('calculated', None)
     form = stages['formulation']
-    if form['status'] in ('calculated', 'requires_review'):
-        reason = (
-            '; '.join(filter(None, (missed_message(recipe), unreviewed_reason(recipe)))) or None
-        )
-        form['status'], form['message'] = (
-            ('requires_review', reason) if reason else ('calculated', None)
-        )
+    if form['status'] in ('calculated', 'requires_review'):  # preserve blocks
+        form['status'], form['message'] = review
 
     ph = _ph_record(workflow, ph_stage, plan, chosen)
+    # The pH stage judges targets strictly; its review restates the recipe's.
+    ph_review = stages.get('ph_adjustment')
+    if ph_review is not None and ph_review['status'] == 'requires_review':
+        ph_review['status'], ph_review['message'] = review
+        ph['status'], ph['message'] = review  # a review status means a plan, so ph exists
 
     state, chemistry, ec = _chemistry_and_ec(workflow, plan, chosen, rejected)
 
@@ -800,20 +833,10 @@ def summarize_batch(
     if chemistry_stage is not None and isinstance(chemistry_stage.value, dict):
         warnings.extend(chemistry_stage.value.get('water_input_notes', []))
     for name, stage in stages.items():
-        message = stage['message']
-        if (
-            name == 'ph_adjustment'
-            and chemistry
-            and chosen is not None
-            and chosen.message
-            and message
-            and message.startswith(chosen.message)
-        ):
-            message = message[len(chosen.message) :].lstrip(
-                '; '
-            )  # listed below as review rows and advisories
-        if stage['status'] in ('blocked', 'requires_review') and message:
-            warnings.append(f'{name}: {message}')
+        if name in TARGET_FIT_STAGES and stage['status'] == 'requires_review':
+            continue  # the matrix lists the reason once
+        if stage['status'] in ('blocked', 'requires_review') and stage['message']:
+            warnings.append(f'{name}: {stage["message"]}')
     if chemistry:
 
         def said(text):
@@ -822,11 +845,6 @@ def summarize_batch(
         warnings += risk_warnings(chemistry['phase_assessment'])
         warnings += [a for a in chemistry['advisories'] if not said(a)]
     warnings = list(dict.fromkeys(warnings))
-    deviation = range_assessment(
-        workflow.deviation_ranges,
-        {r['symbol']: r['target'] for r in recipe['rows'] if r['target'] is not None},
-        {r['symbol']: r['final'] for r in recipe['rows']},
-    )
     findings = []
     stage_blocked = any(
         workflow.stages[n].status == 'blocked'
@@ -843,17 +861,8 @@ def summarize_batch(
             )
         )
     else:
-        inside = {
-            r['symbol']
-            for r in (deviation or {}).get('assessment', [])
-            if r['position'] == 'inside'
-        }
-        missed = missed_message(
-            dict(recipe, rows=[r for r in recipe['rows'] if r['symbol'] not in inside])
-        )
         if missed:
             findings.append(finding('target_fit', 'requires_review', 'target_missed', missed))
-        unreviewed = unreviewed_reason(recipe)
         if unreviewed:
             findings.append(
                 finding('target_fit', 'requires_review', 'incidental_no_maximum', unreviewed)
@@ -983,7 +992,7 @@ def summarize_batch(
         matrix=matrix,
         water=water,
         limits=limits,
-        formulation=_formulation_record(recipe, litres),
+        formulation=_formulation_record(recipe, litres, water_ppm),
         ph=ph,
         chemistry=chemistry,
         ec=ec,
