@@ -1,12 +1,7 @@
-  F L A H A X   /   MIX   Appendix I                                                     0.6.1.dev0
+  F L A H A X   /   MIX   Appendix I                                                     0.7.2.dev0
   ───────────────────────────────────────────────────────────────────────────────────────────────
-   Tanks    Nutrients    Notes                                                    review required
+   Tanks    Nutrients    Notes                     calculation complete, not physically validated
 
-  All nutrient targets met. Stock solubility was not checked for calcium nitrate tetrahydrate, iron
-  DTPA, boric acid, manganese sulfate monohydrate, zinc sulfate heptahydrate, copper sulfate
-  pentahydrate, sodium molybdate dihydrate, potassium nitrate, ammonium nitrate, monopotassium
-  phosphate, potassium sulfate, sodium sulfate anhydrous, magnesium sulfate heptahydrate.
-  Mixed-stock solubility is unverified.
   Rounded finished nutrients (elemental mg/L)
   Nutrient     Target       Nominal      Low          High
   Ca           113.659      113.646       113.63      113.663
@@ -22,6 +17,11 @@
   B             0.3243     0.324317     0.324235       0.3244
   Cu         0.0476595    0.0476595    0.0476325    0.0476865
   Mo          0.047975     0.047977    0.0479428    0.0480112
+
+
+
+
+
 
 
 

@@ -111,7 +111,7 @@ being added to an already full 1,000 L tank. Keep the two product stocks
 separate; this example does not qualify a combined micronutrient concentrate.
 
 ```{figure} ../_static/sonneveld/rounded-doses.png
-:alt: Actual TUI rounded doses including 24.039 g sodium sulfate, 187.26 mL copper stock, 120.98 mL molybdate stock and 127.76 mL nitric acid, with review required status.
+:alt: Actual TUI rounded doses including 24.039 g sodium sulfate, 187.26 mL copper stock, 120.98 mL molybdate stock and 127.76 mL nitric acid, with the calculation complete status and the matrix line showing preparation not verified.
 :width: 100%
 
 Screen 4. The Tanks tab shows rounded batch quantities for this profile rather than
@@ -120,7 +120,7 @@ the sheet, not the volume alone.
 ```
 
 ```{figure} ../_static/sonneveld/nutrient-bounds.png
-:alt: TUI Nutrients tab showing all 13 targets, nominal concentrations and low/high bounds in elemental mg/L, with review required still visible.
+:alt: TUI Nutrients tab showing all 13 targets, nominal concentrations and low/high bounds in elemental mg/L, with the calculation complete status still visible.
 :width: 100%
 
 Screen 5. Tab opens Nutrients. Compare the full interval with the target tolerance;
@@ -138,7 +138,7 @@ measurement of the finished batch.
 :width: 100%
 
 Screen 6. Read the notes and scroll for the remaining qualifications. Passing the
-declared preparation checks does not remove the overall review requirement.
+declared preparation checks does not validate the mixture: the status is calculation complete and the preparation is not verified.
 ```
 
 In this capture, the concentration-basis note says **Uncertainty: not supplied**.
@@ -190,13 +190,13 @@ its declared limits; it does not establish a global optimum.
 
 The six images show application frames captured from a complete, unmocked
 `run_tui` calculation using the downloadable Appendix I profile at revision
-`0f44ff5` (0.6.1.dev0). A scripted terminal adapter supplied the review and
+`69b9a84` (0.7.2.dev0). A scripted terminal adapter supplied the review and
 adoption keys at **100 columns × 36 rows** and recorded the real ANSI frames.
 Those frames were rasterized with a monospace font; they are not native desktop
 window screenshots. Numbered headings, gold outlines and captions are annotations;
 the displayed calculation values were not edited.
 
-The run exited 0, ended `ready` with a preparation verdict of `not_verified` (the screenshots above predate the status matrix and show "review required"), and passed all 13 declared nutrient
+The run exited 0, ended `ready` with a preparation verdict of `not_verified` (the status line and matrix row in the screenshots show this), and passed all 13 declared nutrient
 bounds, sampled pH and reserved sodium ceiling. The published profile SHA-256 (UTF-8 with LF line endings) is
 `f39aa909ca2671cbbbad5c8dcdc769b5312ff42050be88185254f3010892a983`.
 The [capture record](../_static/sonneveld/capture-provenance.json) contains the
