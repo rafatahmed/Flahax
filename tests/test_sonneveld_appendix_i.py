@@ -597,7 +597,14 @@ class SonneveldAppendixI(unittest.TestCase):
         self.assertEqual(result.stages['volumetric_stocks'].value['missed_targets'], ['Cu'])
         products = result.canonical_result.to_dict()['inputs']['salts']
         summary = summarize_batch(result, products, title='Appendix I', water_label='Appendix I')
+        # The grower asked for a verified rounded preparation and it misses its declared
+        # targets: the recipe is held and the status says what the matrix says.
         self.assertEqual(summary['status'], 'blocked')
+        self.assertEqual(summary['status'], summary['matrix']['recipe'])
+        self.assertIn(
+            'rounded_delivery_requirements_missed',
+            [f['code'] for f in summary['matrix']['cells']['target_fit']['findings']],
+        )
         sheet = render_batch_sheet(summary)
         self.assertIn('Diagnostic quantities only', sheet)
         self.assertIn('Brushite', sheet)

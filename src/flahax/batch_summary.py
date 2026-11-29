@@ -459,8 +459,9 @@ def _ph_findings(ph_stage, plan):
 
 def _volumetric_findings(stage):
     """The findings of a blocked rounded-stock verification: no pH recipe is a
-    model-basis review, a reagent over its limit is preparation, a broken
-    maximum blocks, and a missed target or pH is a target-fit review.
+    model-basis review, a reagent over its limit is preparation, and a
+    broken maximum or a rounded delivery that misses its declared targets or
+    pH blocks.
     """
     message = stage.message or 'rounded stock verification failed'
     if stage.error_code == 'ph_recipe_required':
@@ -472,7 +473,11 @@ def _volumetric_findings(stage):
     if value.get('limit_violations'):
         found.append(finding('target_fit', 'blocked', 'declared_maximum_exceeded', message))
     if value.get('missed_targets') or value.get('ph_within_tolerance') is False:
-        found.append(finding('target_fit', 'requires_review', 'target_missed', message))
+        # The grower asked for a verified rounded preparation and its declared requirements
+        # are missed: the quantities stay diagnostic, so this holds the recipe.
+        found.append(
+            finding('target_fit', 'blocked', 'rounded_delivery_requirements_missed', message)
+        )
     return found or [finding('model_basis', 'requires_review', 'ph_plan_unverified', message)]
 
 
