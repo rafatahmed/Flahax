@@ -165,7 +165,7 @@ class BatchSolubilityTests(unittest.TestCase):
     def test_a_stock_far_above_a_value_does_not_fit_with_the_exceedance_stated(self):
         summary = self.summary(ratio=2000)
         # Equipment never blocks the recipe: a preparation finding.
-        self.assertNotEqual(summary['status'], 'blocked')
+        self.assertEqual(summary['status'], 'requires_review')
         self.assertEqual(summary['matrix']['preparation']['state'], 'does_not_fit')
         self.assertIn(
             'stock_exceeds_solubility',
