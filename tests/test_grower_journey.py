@@ -519,7 +519,7 @@ class CatalogueFitTests(unittest.TestCase):
             )
         # 10,000 L at 1:100 corresponds to 100 L of each stock tank.
         self.assertEqual(summary['tanks']['injection_ratio'], 100)
-        self.assertEqual(summary['tanks']['temperature_c'], 25)
+        self.assertEqual(summary['tanks']['temperature_c'], 20)
         self.assertEqual(summary['batch_litres'], 10000)
         ph = summary['ph']
         self.assertIsNotNone(ph['selected'], (formula, ph['message']))

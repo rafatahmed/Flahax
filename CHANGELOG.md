@@ -18,6 +18,7 @@ Development checkout: 0.7.2.dev0. Default recipes and statuses can differ from 0
 
 - A tank count, tank capacity, stock solubility or reagent volume that does not fit no longer blocks the recipe or makes `flahax batch` and `flahax mix` exit 3: the `Preparation:` line and `matrix.preparation` report it. Recalculate saved recipes and read the matrix (#369).
 - When the preparation does not fit, the grower sheet, batch sheet, report and command line list the quantities as diagnostic only, with no tick boxes; the recipe status and exit code are unchanged (#371).
+- A 10 % acceptable range applies by default (`--range-percent 0` turns it off) and the stock temperature for the solubility check is 20 °C (was 25 °C), so more mixes are `ready` and catalogue solubility values at 20 °C can be checked; the chemistry stays at 25 °C (#380)
 - `statuses['stock']` reads `does_not_fit` (was `blocked`) when the tanks, capacities or a single-product solubility cannot hold the stock, matching the preparation verdict; a matrix line shows each message once, the review reason includes model-basis messages, and the results screen colours the matrix line (#375).
 - A pH plan that cannot be made is a model-basis review, and a precipitation risk makes chemical stability review; `blocked` now reads "not usable as planned" and `ready` "calculation complete, not physically validated" (#369).
 

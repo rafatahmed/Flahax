@@ -109,7 +109,7 @@ class MixTests(unittest.TestCase):
                 'mode': 'fill',
             },
         )
-        self.assertEqual(summary['tanks']['temperature_c'], 25)
+        self.assertEqual(summary['tanks']['temperature_c'], 20)
         self.assertTrue(any(line.startswith('Tank A') for line in lines), lines)
         head = [line for line in lines if line.startswith('FlahaX') and ' - ' in line][-1]
         self.assertTrue(head.endswith('review required'), head)
@@ -124,7 +124,7 @@ class MixTests(unittest.TestCase):
             {
                 'tank_litres': {'A': 20.0, 'B': 20.0, 'acid': 20.0},
                 'ratio': 100.0,
-                'temperature_c': 25.0,
+                'temperature_c': 20.0,
                 'mode': 'fill',
                 'irrigation_litres': None,
             },

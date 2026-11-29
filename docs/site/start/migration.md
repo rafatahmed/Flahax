@@ -28,6 +28,7 @@ Development checkout 0.7.2.dev0 (unreleased).
 | Area | Migration action | Check |
 |---|---|---|
 | Recipe status and preparation | `summary['status']` can now be `ready`, and `summary['matrix']` lists target fit, chemical stability and model basis with their findings. A tank count, tank capacity, stock solubility or reagent volume that does not fit no longer blocks the recipe, and `flahax batch` and `flahax mix` no longer exit 3 for it: read `summary['matrix']['preparation']` (`fits`, `not_verified`, `does_not_fit`). A pH plan that cannot be made is a model-basis review, not a block. `blocked` reads "not usable as planned". Recalculate saved recipes. | [Batch report](../agronomist/reading-results.md#what-the-files-say); tests.test_status_matrix |
+| Defaults | A 10 % acceptable range applies to every positive target unless you give `--range-percent` (`0` turns it off), so a mix whose misses all sit inside it is no longer a target miss; the stock temperature for the solubility check is 20 °C (was 25 °C), matching the catalogue's 20 °C solubility values. The chemistry stays at 25 °C. Recalculate saved recipes. | Pass `range_percent=0` and `temperature_c=25` to reproduce 0.7.1; tests.test_default_range_and_temperature. |
 | Stock status | `summary['statuses']['stock']` is `does_not_fit` (was `blocked`) when the stock cannot be held or dissolved with the declared equipment. | Read `statuses['stock']` and `matrix.preparation` together; test for `does_not_fit`, not `blocked`. |
 
 ## From 0.7.0 to 0.7.1

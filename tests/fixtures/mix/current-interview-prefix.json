@@ -5,7 +5,7 @@
   "? Tank B capacity, L [1000]: ",
   "? Reagent container capacity, L [100]: ",
   "? Injection ratio, litres of irrigation per litre of stock [100]: ",
-  "? Stock temperature, °C [25]: ",
+  "? Stock temperature, °C [20]: ",
   "How is stock prepared?",
   "  1  Fill the tanks full and run several irrigations from them",
   "  2  Make just enough for one irrigation",

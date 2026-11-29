@@ -261,7 +261,7 @@ def ask_spec(p):
     ratio = p.number(
         'Injection ratio, litres of irrigation per litre of stock', 100, positive=True
     )
-    temperature = p.number('Stock temperature, °C', 25, high=60)
+    temperature = p.number('Stock temperature, °C', 20, high=60)
     once = (
         p.choose(
             'How is stock prepared?',

@@ -148,7 +148,7 @@ Source module: `flahax.aqueous_model`. Import with `from flahax import AqueousRe
 ### `summarize_batch`
 
 ```text
-summarize_batch(workflow, products, *, title, water_label, injection_ratio=100, rules=(), temperature_c=25, available_tanks=None, tank_capacities_litres=None, requested_ec_ms_cm=None)
+summarize_batch(workflow, products, *, title, water_label, injection_ratio=100, rules=(), temperature_c=20, available_tanks=None, tank_capacities_litres=None, requested_ec_ms_cm=None)
 ```
 
 Plain data for a grower report and batch sheet.
