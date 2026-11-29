@@ -194,25 +194,33 @@ class MixedRejectionTests(unittest.TestCase):
 
 
 class RepeatedFindingTests(unittest.TestCase):
-    """The pH stage restates the formulation stage's misses; the matrix keeps them once."""
+    """Target fit is judged on the chosen recipe, with the declared ranges."""
 
-    stage = SimpleNamespace(
-        status='requires_review',
-        error_code=None,
-        message='incidental nutrient contributions need review; targets missed: Ca -7.28 % (x)',
-    )
-
-    def test_a_review_message_is_dropped_when_target_fit_already_holds_findings(self):
-        self.assertEqual(_ph_findings(self.stage, None, target_fit_reported=True), [])
-
-    def test_a_review_message_is_kept_when_formulation_reported_nothing(self):
-        [found] = _ph_findings(self.stage, None, target_fit_reported=False)
-        self.assertEqual((found['cell'], found['level']), ('target_fit', 'requires_review'))
+    def test_a_pH_stage_review_adds_no_finding(self):
+        stage = SimpleNamespace(
+            status='requires_review',
+            error_code=None,
+            message='incidental nutrient contributions need review; targets missed: Ca -7.28 %',
+        )
+        self.assertEqual(_ph_findings(stage, None), [])
 
     def test_a_mix_that_misses_targets_names_each_miss_once(self):
         summary = batch()
         messages = [f['message'] for f in summary['matrix']['cells']['target_fit']['findings']]
         self.assertEqual(sum('targets missed' in m for m in messages), 1, messages)
+
+    def test_misses_inside_a_declared_range_leave_target_fit_ready(self):
+        summary = batch(range_percent=10.0, formula='Cucumber (Howard Resh)', acid=[])
+        self.assertEqual(summary['formulation']['targets_met'], False)
+        self.assertEqual(codes(summary, 'target_fit'), ['incidental_no_maximum'])
+        summary = batch(
+            range_percent=10.0,
+            formula='Cucumber (Howard Resh)',
+            acid=[],
+            limit=[('N_NH4', 15.0), ('Na', 5.0)],
+        )
+        self.assertEqual(codes(summary, 'target_fit'), [])
+        self.assertEqual(summary['matrix']['cells']['target_fit']['state'], 'ready')
 
 
 class StageFindingTests(unittest.TestCase):
