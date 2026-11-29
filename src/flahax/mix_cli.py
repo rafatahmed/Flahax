@@ -39,7 +39,7 @@ from .result_wording import (
     reagent_preparation_lines,
     rounded_dose_rows,
 )
-from .report_format import below_checklist_precision, checklist_grams, number
+from .report_format import below_checklist_precision, checklist_grams, number, percentage
 from .report_html import render_report
 from .grower_sheet import (
     LABEL,
@@ -47,8 +47,10 @@ from .grower_sheet import (
     key_reasons,
     limited_by,
     litres,
+    notes_phrase,
     readable,
     render_mix_sheet,
+    target_rows,
 )  # noqa: F401 (STATUS_WORDS re-exported)
 from .label_reconciliation import label_note
 from .materials import declared_ions_check, load_identities, make_grade, resolve_material
@@ -885,11 +887,16 @@ def summarize(summary, say):
         if len(reason) > 160:
             reason = reason[:150].rstrip() + ' ... (full text on the batch sheet)'
         say(f'  ! {reason}')
-    if len(summary['warnings']) > 3:
-        say(
-            f'  ... {len(summary["warnings"]) - 3} more notes: choose output 2 or 3 to see them '
-            f'all'
-        )
+    if notes_phrase(summary):
+        say(f'  {notes_phrase(summary)}: choose output 2 or 3 to see them')
+    if 'formulation' in summary:  # an unbound legacy fixture has no recipe to show
+        say('Nutrients, mg/L: target / achieved')
+        for row in target_rows(summary):
+            say(
+                f'  {row["name"]}: {number(row["target"], 2)} / {number(row["achieved"], 2)} '
+                f'({percentage(row["diff_pct"], 1, " %")})'
+                + (' outside the range' if row['outside'] else '')
+            )
     if 'volumetric_stocks' in summary:
         say(f'Final batch volume: {number(summary["batch_litres"], 0)} L')
         delivered = summary['volumetric_stocks']
