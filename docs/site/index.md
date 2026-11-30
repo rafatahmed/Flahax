@@ -194,6 +194,7 @@ Competitor comparison <evidence/competitor-comparison>
 Computational assessment <evidence/computational-review>
 Physical validation protocol (draft) <evidence/physical-validation-protocol>
 Planning validation history <evidence/planning-validation-history>
+Acceptance: shared solubility qualification and tank assignment <evidence/acceptance-shared-qualification-and-tank-assignment>
 Fertilizer source review <evidence/source-sheet-review>
 Audits <evidence/audit/README>
 FlahaX vs Horticalc audit <evidence/audit/2026-10-17-flahax-vs-horticalc/report>
