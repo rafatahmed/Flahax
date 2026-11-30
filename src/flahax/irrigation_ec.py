@@ -131,6 +131,12 @@ _REPORTING_TOLERANCE = 1e-12
 # without a coefficient, phosphate beyond its fit domain and charge the
 # recorded ions do not carry.
 LAMBDA_MAX_PER_CHARGE = 80.0
+# Phosphate beyond its fit domain keeps its own, tighter bound: at finite ionic strength an
+# ion conducts no more than at infinite dilution. Limiting conductivity per charge at 25 C,
+# same units: H2PO4- 36 and HPO4-2 114 / 2 = 57 (CRC Handbook of Chemistry and Physics,
+# "Ionic Conductivity and Diffusion at Infinite Dilution"; the same table gives sulfate,
+# 80.0 per charge, which is where LAMBDA_MAX_PER_CHARGE comes from).
+PHOSPHATE_LIMITING_PER_CHARGE = {'H2PO4-': 36.0, 'HPO4-2': 57.0}
 _CORE_AUDIT_KEYS = frozenset(
     (
         'temperature_reference_c',
@@ -416,7 +422,12 @@ def _ec_from_state(
     if ph_mode == 'supplied' and abs(excess) > max(1e-12, 0.001 * equivalents):
         unrecorded = excess
     low = float_sum(contributions.values())
-    bound = float_sum(LAMBDA_MAX_PER_CHARGE * abs(s['charge']) * s['molal'] for s in missing)
+    bound = float_sum(
+        PHOSPHATE_LIMITING_PER_CHARGE.get(s['name'], LAMBDA_MAX_PER_CHARGE)
+        * abs(s['charge'])
+        * s['molal']
+        for s in missing
+    )
     if unrecorded is not None:
         bound += LAMBDA_MAX_PER_CHARGE * abs(unrecorded)
     status, reason = ('range', None) if bound > 0 else ('estimated', None)
@@ -427,7 +438,8 @@ def _ec_from_state(
         )
     if outside_fit:
         warnings += (
-            'Phosphate conductivity is beyond its recorded fit domain; those species are bounded.',
+            'Phosphate conductivity is beyond its recorded fit domain; those species are bounded '
+            'at their limiting conductivity.',
         )
     if unrecorded is not None:
         warnings += ('Charge the recorded ions do not carry is bounded the same way.',)

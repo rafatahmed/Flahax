@@ -173,7 +173,7 @@ class SonneveldAppendixI(unittest.TestCase):
         self.assertLess(max(abs(totals[k] / v - 1) for k, v in COLUMN_D.items()), 0.001)
         self.assertAlmostEqual(chemistry.ph, 4.5097, places=4)
         self.assertAlmostEqual(chemistry.ec25_range_ms_cm[0], 2.0794, places=4)
-        self.assertAlmostEqual(chemistry.ec25_range_ms_cm[1], 2.1874, places=4)
+        self.assertAlmostEqual(chemistry.ec25_range_ms_cm[1], 2.13561, places=4)
 
     def test_ph_target_original_inventory_is_a_near_fit(self):
         # Dose from the retained-carbon pH 5.5 replay with this product
@@ -186,7 +186,7 @@ class SonneveldAppendixI(unittest.TestCase):
         self.assertAlmostEqual(totals['K'], 8.84854, places=4)
         self.assertAlmostEqual(totals['Na'] * ATOMIC_MASS['Na'], 0.71268, places=4)
         self.assertAlmostEqual(chemistry.ec25_range_ms_cm[0], 2.07118, places=4)
-        self.assertAlmostEqual(chemistry.ec25_range_ms_cm[1], 2.18113, places=4)
+        self.assertAlmostEqual(chemistry.ec25_range_ms_cm[1], 2.12984, places=4)
 
     def test_ph_target_with_sodium_nitrate_discloses_sodium(self):
         acid = 1.8317694626
@@ -203,7 +203,7 @@ class SonneveldAppendixI(unittest.TestCase):
         )
         self.assertAlmostEqual(dose, 29.640, places=3)
         self.assertAlmostEqual(chemistry.ec25_range_ms_cm[0], 2.09162, places=4)
-        self.assertAlmostEqual(chemistry.ec25_range_ms_cm[1], 2.20175, places=4)
+        self.assertAlmostEqual(chemistry.ec25_range_ms_cm[1], 2.15036, places=4)
         # Illustrative 1 mg/L sodium ceiling, not a crop recommendation.
         limits = assess_incidental(fit['rows'], {'Na': 1.0})
         self.assertEqual([row['symbol'] for row in limits['limitViolations']], ['Na'])
@@ -311,7 +311,7 @@ class SonneveldAppendixI(unittest.TestCase):
         self.assertEqual(chemistry.status, 'range')
         low, high = chemistry.ec25_range_ms_cm
         self.assertAlmostEqual(low, 2.0916, delta=0.002)
-        self.assertAlmostEqual(high, 2.2017, delta=0.002)
+        self.assertAlmostEqual(high, 2.1504, delta=0.002)
         for key, target in COLUMN_D.items():
             self.assertAlmostEqual(totals[key], target, delta=target * 0.001, msg=key)
 
@@ -434,7 +434,7 @@ class SonneveldAppendixI(unittest.TestCase):
                 self.assertEqual(chemistry.status, 'range')
                 low, high = chemistry.ec25_range_ms_cm
                 self.assertAlmostEqual(low, 2.092, delta=0.002)
-                self.assertAlmostEqual(high, 2.202, delta=0.002)
+                self.assertAlmostEqual(high, 2.1503, delta=0.002)
 
     def test_batch_verifies_rounded_copper_stock_without_sodium_nitrate(self):
         from flahax.report_html import render_batch_sheet, render_report
