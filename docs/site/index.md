@@ -187,6 +187,7 @@ Chelate extension (25 °C) <models/flahax-chelate-thermodynamic-profile>
 :hidden:
 
 Release evidence <evidence/release-evidence>
+History map (revisions before the 2026-11-12 rewrite) <evidence/history-map>
 Benchmark specification and reproduction <evidence/benchmark-v1>
 Benchmark results and downloads <evidence/benchmark-results>
 Competitor comparison <evidence/competitor-comparison>
