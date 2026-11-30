@@ -17,10 +17,12 @@ recipe that is weighed.
 
 import re
 
-from .requirement_fit import met
 from .result_wording import (
     diagnostic_reason,
+    difference_text,
     matrix_lines,
+    missed_rows,
+    missed_target,  # noqa: F401 (re-exported)
     ph_goal,
     STATUS_WORDS,
     limit_rows,
@@ -40,7 +42,6 @@ from .report_format import (
     litres,
     millilitres,
     number,
-    percentage,
     text,
 )
 
@@ -83,7 +84,7 @@ def key_reasons(summary):
     agronomist depth.
     """
     stopped = tuple(
-        f'{name}:' for name, s in summary['stages'].items() if s['status'] == 'blocked'
+        f'{name}:' for name, s in (summary.get('stages') or {}).items() if s['status'] == 'blocked'
     )
     return [
         w
@@ -92,6 +93,12 @@ def key_reasons(summary):
         or 'exceeds the declared' in w
         or ' does not dissolve in tank ' in w
     ]
+
+
+def unlisted_reasons(summary):
+    """The blocking reasons the matrix lines do not already say."""
+    lines = ' '.join(matrix_lines(summary))
+    return [w for w in key_reasons(summary) if w not in lines]
 
 
 def notes_phrase(summary):
@@ -121,26 +128,40 @@ NUTRIENT_NAMES = {
 }
 
 
-def target_rows(summary):
-    """Per nutrient with a target: name, target, achieved (the final
-    concentration) and difference in percent; ``outside`` marks a miss
-    outside the declared range, or any miss when no range is declared.
+def pair_text(target, achieved):
+    """A target and what the recipe achieves, written alike so the column
+    reads evenly: one decimal from 10 mg/L up, two below.
     """
-    ranges = summary.get('deviation_ranges')
-    outside = {
-        r['symbol'] for r in (ranges or {}).get('assessment', []) if r['position'] != 'inside'
-    }
+    decimals = 1 if max(abs(target), abs(achieved)) >= 10 else 2
+    return f'{target:,.{decimals}f}', f'{achieved:,.{decimals}f}'
+
+
+def difference_cell(row):
+    """A nutrient's difference as ``mg/L (percent)``; no sign on a rounded zero."""
+    mg = round(row['diff_mg_l'], 2)
+    amount = '0.00' if mg == 0 else f'{mg:+.2f}'
+    return f'{amount} ({difference_text(row["diff_pct"])})'
+
+
+def target_rows(summary):
+    """Per nutrient with a target: name, target and achieved (the final
+    concentration) written alike, and the difference in percent;
+    ``outside`` marks a miss outside the declared range, or any miss when
+    no range is declared.
+    """
+    missed = {r['symbol'] for r in missed_rows(summary)}
     rows = []
     for r in agronomist_rows(summary):
         if not r['target']:
             continue
+        target, achieved = pair_text(r['target'], r['final'])
         rows.append(
             dict(
                 name=NUTRIENT_NAMES.get(r['nutrient'], r['nutrient']),
-                target=r['target'],
-                achieved=r['final'],
-                diff_pct=0.0 if abs(r['diff_pct']) < 0.05 else r['diff_pct'],  # no "-0.0 %"
-                outside=r['nutrient'] in outside or (ranges is None and missed_target(r)),
+                target=target,
+                achieved=achieved,
+                difference=difference_text(r['diff_pct']),
+                outside=r['nutrient'] in missed,
             )
         )
     return rows
@@ -254,10 +275,9 @@ def _reagent_card(summary, volumes):
 def _contents_card(summary):
     """What the solution will contain: target against achieved, mg/L."""
     body = ''.join(
-        f'<tr><td>{text(r["name"])}</td><td class="num">{number(r["target"], 2)}</td>'
-        f'<td class="num">{number(r["achieved"], 2)}</td>'
-        f'<td class="num{" hi" if r["outside"] else ""}">'
-        f'{percentage(r["diff_pct"], 1, " %")}</td></tr>'
+        f'<tr><td>{text(r["name"])}</td><td class="num">{r["target"]}</td>'
+        f'<td class="num">{r["achieved"]}</td>'
+        f'<td class="num{" hi" if r["outside"] else ""}">{r["difference"]}</td></tr>'
         for r in target_rows(summary)
     )
     return (
@@ -279,15 +299,9 @@ def _check_card(summary):
     )
 
 
-def missed_target(row):
-    """True when a row has a declared target (zero included) that its
-    final value does not meet within the numerical tolerance (G25);
-    such rows are marked on the sheets.
-    """
-    return row['target'] is not None and not met(row['target'], row['final'])
-
-
 def _agronomist_section(summary):
+    missed = {r['symbol'] for r in missed_rows(summary)}
+
     def cell(v, digits=2):
         return '' if v is None else number(v, digits)
 
@@ -304,13 +318,9 @@ def _agronomist_section(summary):
                 f'class="num">{cell(r["final"])}</td><td></td></tr>'
             )
             continue
-        miss = missed_target(r)
+        miss = r['nutrient'] in missed
         hi = ' class="num hi"' if miss else ' class="num"'
-        difference = (
-            miss_difference(r['target'], r['final'])
-            if miss
-            else f'{r["diff_mg_l"]:+.2f} ({percentage(r["diff_pct"], 1, " %")})'
-        )
+        difference = miss_difference(r['target'], r['final']) if miss else difference_cell(r)
         body += (
             f'<tr><td>{text(name)}</td><td class="num">{cell(r["target"])}</td><td '
             f'class="num">{cell(r["water"])}</td>'
@@ -327,7 +337,8 @@ def _agronomist_section(summary):
         f'<tbody>{body}</tbody></table></div><p class="small">Required = target - water; '
         f'achieved = fertilizers '
         '+ pH reagent; final = water + achieved; diff = final - target (in red when the target is '
-        'not met within the numerical tolerance).</p>' + nitrogen_paragraphs(summary)
+        'missed outside the declared range, or not met within the numerical tolerance when no '
+        'range applies).</p>' + nitrogen_paragraphs(summary)
     )
     limits = ''.join(
         f'<li>{text(r[0])}: {r[2]} of {r[1]} mg/L ({text(r[4])})</li>' for r in limit_rows(summary)
@@ -346,7 +357,10 @@ def _agronomist_section(summary):
         )
     else:
         adds = ''
-    reasons = ''.join(f'<li>{text(readable(w))}</li>' for w in summary['warnings'])
+    shown = key_reasons(summary)  # already in the status box
+    reasons = ''.join(
+        f'<li>{text(readable(w))}</li>' for w in summary['warnings'] if w not in shown
+    )
     return (
         table
         + (
@@ -377,7 +391,7 @@ def render_mix_sheet(summary, depth=1):
     blocked = reason is not None
     css = {'ready': 'ok', 'requires_review': 'warn', 'blocked': 'stop'}[s['status']]
     supplied = volumes['irrigation_litres'] if volumes else s['batch_litres']
-    notes = ''.join(f'<li>{text(readable(w))}</li>' for w in key_reasons(s))
+    notes = ''.join(f'<li>{text(readable(w))}</li>' for w in unlisted_reasons(s))
     matrix_items = ''.join(f'<li>{text(readable(line))}</li>' for line in matrix_lines(s))
     head = (
         f'<h1>{text(s["title"])}</h1><div class="meta">FlahaX {text(s["flahax_version"])} '

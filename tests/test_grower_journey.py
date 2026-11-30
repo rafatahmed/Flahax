@@ -74,6 +74,9 @@ def check_grower_outputs(case, summary, report, sheet):
     case.assertIsNotNone(nutrient_table)
     report_rows = {r[0]: r for r in cells(nutrient_table.group(0)) if len(r) == 4}
     sheet_text = unescape(re.sub('<[^>]+>', ' ', sheet))
+    from flahax.result_wording import missed_rows
+
+    outside = {r['symbol'] for r in missed_rows(summary)}  # misses outside the declared range
     misses = []
     for row in summary['formulation']['rows']:
         if row['target'] is None:
@@ -92,13 +95,14 @@ def check_grower_outputs(case, summary, report, sheet):
         case.assertAlmostEqual(float(displayed[2].replace(',', '')), actual, delta=0.00051)
         if abs(delta) > tolerance:
             misses.append(symbol)
+        if symbol in outside:
             difference = re.search(r'([+-][0-9.eE+-]+) mg/L', displayed[3])
             case.assertIsNotNone(difference, (symbol, displayed))
             shown = float(difference.group(1))
             case.assertAlmostEqual(shown, delta, delta=abs(delta) * 0.00051)
             case.assertIn(difference.group(0), sheet_text)
     case.assertEqual(summary['formulation']['targets_met'], not misses)
-    if misses:
+    if outside:
         case.assertEqual(summary['status'], 'requires_review')
         case.assertIn('Review required', sheet)
 
@@ -448,18 +452,20 @@ class ReportReviewTests(unittest.TestCase):
                 'Calcium is 120',
                 'below target',
                 '+0.00003555 mg/L',
+                dict(range_percent=0),  # with no range every miss counts, however small
             ),
             (
                 'Melons (Douglas Peckenpaugh)',
                 'All nutrient targets met.',
                 'Sodium has no declared maximum',
                 None,
+                {},
             ),
-            ('Pepper (Howard Resh)', 'Sulfur is 139.5', 'below target', '-139.5 mg/L'),
+            ('Pepper (Howard Resh)', 'Sulfur is 139.5', 'below target', '-139.5 mg/L', {}),
         ]
-        for name, lead, detail, delta in cases:
+        for name, lead, detail, delta, changes in cases:
             with self.subTest(name=name):
-                summary = tomato(formula=name)
+                summary = tomato(formula=name, **changes)
                 for render in (
                     render_report,
                     render_batch_sheet,
@@ -483,6 +489,12 @@ class ReportReviewTests(unittest.TestCase):
                         self.assertIn('Iron EDDHA', shown)
                     if delta:
                         self.assertIn(delta, html.split('Full calculation evidence')[0])
+        # Inside the default range the same tiny deviation is not a miss: no mg/L figure for it.
+        inside = tomato(formula='Tomato Stage.3 - to plant maturity (Howard Resh)')
+        for render in (render_report, render_batch_sheet, lambda s: render_mix_sheet(s, 2)):
+            self.assertNotIn(
+                '+0.00003555 mg/L', render(inside).split('Full calculation evidence')[0]
+            )
 
 
 class CatalogueFitTests(unittest.TestCase):
