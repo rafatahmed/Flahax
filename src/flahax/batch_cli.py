@@ -34,7 +34,11 @@ limit (#84).
 
 Limits are never assumed: declare each maximum with ``--limit
 Cl=106.35`` (mg/L in the final solution); unspecified limits are not
-checked. The packaged pH products (KOH 45%, KHCO3, K2CO3, H3PO4 75%,
+checked. Two small amounts of nutrients the products add are accepted
+without a maximum, shown on the result as assumptions and never limiting
+the recipe: ammonium up to the Dutch soilless allowance
+(``--ammonium-allowance``) and sodium up to a trace (``--trace-sodium``).
+The packaged pH products (KOH 45%, KHCO3, K2CO3, H3PO4 75%,
 HNO3 65%) are always evaluated; pass your own acid's certificate values
 with ``--acid``.
 """
@@ -147,6 +151,8 @@ def build(args):
             ph_min=args.ph_min,
             ph_max=args.ph_max,
             range_percent=args.range_percent,
+            ammonium_allowance_percent=args.ammonium_allowance,
+            trace_sodium_mg_per_l=args.trace_sodium,
             ranges=args.range,
             require_ranges=args.require_ranges,
             ratio=args.ratio,
@@ -231,6 +237,21 @@ def main(argv=None):
         type=number_in('--range-percent', 0, above=False),
         help='acceptable deviation, in percent either side of every positive target '
         '(default 10; 0 turns the range off)',
+    )
+    parser.add_argument(
+        '--ammonium-allowance',
+        type=number_in('--ammonium-allowance', 0, 100, above=False),
+        help='ammonium the products add needs no declared maximum up to this percent of the '
+        'nitrogen target (at most 1.5 mmol/L), shown on the result as an assumption '
+        '(default 10; 0 declines, then ammonium needs a declared maximum)',
+    )
+    parser.add_argument(
+        '--trace-sodium',
+        type=number_in('--trace-sodium', 0, above=False),
+        metavar='MG_PER_L',
+        help='sodium the products add needs no declared maximum up to this many mg/L, shown '
+        'on the result as an assumption (default 5; 0 declines, then sodium needs a '
+        'declared maximum)',
     )
     parser.add_argument(
         '--range',

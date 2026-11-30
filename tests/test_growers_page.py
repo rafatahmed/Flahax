@@ -109,7 +109,7 @@ class GrowersPageTests(unittest.TestCase):
         )
         self.assertIn('115.2 mg/L chloride', self.page)
         for (code, result), expected in (
-            (self.ro, (0, 'requires_review')),
+            (self.ro, (0, 'ready')),
             # No acid was supplied: the pH plan cannot be made, a model-basis review.
             (self.ro_no_acid, (0, 'requires_review')),
         ):

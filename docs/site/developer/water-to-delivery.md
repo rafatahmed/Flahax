@@ -24,7 +24,9 @@ percentage. An explicit `maximum_concentrations={'N_NH4': 0}` does prohibit
 ammonium. Without a declared maximum, incidental ammonium has no limit and is
 reported for review; the optional allowance that `recommend` reports in `ammoniumLimit`
 when `max_ammonium_fraction` selects it (min(10% of total N, 1.5 mmol/L), Dutch soilless
-practice (De Kreij, Voogt et al.)) is not applied by default.
+practice (De Kreij, Voogt et al.)) is not applied by default. The batch and mix commands use the same
+amount differently: ammonium the products add up to it needs no declared maximum (the batch summary lists it in
+`assumed_limits`), and it never limits the recipe.
 The optimizer's existing objective is unchanged; maxima are post-solve checks,
 not a new constrained optimization algorithm. A rejected recipe is not proof
 that every alternative recipe is infeasible.

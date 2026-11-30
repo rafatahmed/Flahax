@@ -91,7 +91,7 @@ class SheetTests(unittest.TestCase):
         sheet = render_mix_sheet(self.ro, 1)
         # Ratio 500 puts potassium sulfate above its solubility: the recipe is not blocked, but
         # the stock cannot be made, so the quantities are diagnostic and carry no tick boxes.
-        self.assertEqual(self.ro['status'], 'requires_review')
+        self.assertEqual(self.ro['status'], 'ready')
         self.assertEqual(self.ro['matrix']['preparation']['state'], 'does_not_fit')
         self.assertIn('Preparation: does not fit', sheet)
         self.assertIn('not to be prepared (preparation does not fit your equipment)', sheet)

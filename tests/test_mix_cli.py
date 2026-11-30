@@ -96,7 +96,7 @@ class MixTests(unittest.TestCase):
         sheet = (target / 'batch-sheet.html').read_text(encoding='utf-8')
         summary = json.loads((target / 'summary.json').read_text(encoding='utf-8'))
         self.assertEqual([t['name'] for t in summary['tanks']['tanks']], ['A', 'B'])
-        self.assertEqual(summary['status'], 'requires_review')
+        self.assertEqual(summary['status'], 'ready')
         self.assertEqual(summary['ph']['selected']['direction'], 'base')
         self.assertNotIn('do not mix', sheet.lower())
         self.assertIn('2,000 L of irrigation', sheet)
@@ -112,7 +112,7 @@ class MixTests(unittest.TestCase):
         self.assertEqual(summary['tanks']['temperature_c'], 20)
         self.assertTrue(any(line.startswith('Tank A') for line in lines), lines)
         head = [line for line in lines if line.startswith('FlahaX') and ' - ' in line][-1]
-        self.assertTrue(head.endswith('review required'), head)
+        self.assertTrue(head.endswith(' - calculation complete, not physically validated'), head)
         self.assertTrue(any(line.startswith('  [ ] ') for line in lines), lines)
         self.assertFalse(any('precipitation risk' in line for line in lines), lines)
         self.assertFalse(any(line.startswith('Acid container:') for line in lines), lines)
@@ -667,7 +667,7 @@ class LineModeTranscriptTests(unittest.TestCase):
         actual = transcript.splitlines()
         stop = next(i for i, line in enumerate(expected) if line.startswith('Saved the answers'))
         self.assertEqual(actual[: stop + 1], expected[: stop + 1])
-        self.assertEqual(summary['status'], 'requires_review')
+        self.assertEqual(summary['status'], 'ready')
         self.assertEqual(summary['ph']['selected']['direction'], 'base')
         self.assertIn(
             'Calculation reference: ' + summary['calculation_identity']['result_id'], actual

@@ -76,20 +76,26 @@ class RecipeVerdictTests(unittest.TestCase):
         self.assertEqual(summary['matrix']['recipe'], 'ready')
 
     def test_an_incidental_nutrient_without_a_maximum_still_means_review(self):
-        summary = batch(formula=None, targets=self.exact_targets())
+        # the default amounts of ammonium and sodium are off here: this is the no-maximum path
+        summary = batch(
+            formula=None,
+            targets=self.exact_targets(),
+            ammonium_allowance_percent=0,
+            trace_sodium_mg_per_l=0,
+        )
         self.assertIn('incidental_no_maximum', codes(summary, 'target_fit'))
         self.assertEqual(summary['status'], 'requires_review')
 
     def test_more_tanks_needed_than_declared_keeps_the_recipe_unblocked(self):
         summary = batch(available_tanks=1)
         self.assertEqual(summary['tanks']['required_tanks'], 2)
-        self.assertEqual(summary['status'], 'requires_review')
+        self.assertEqual(summary['status'], 'ready')
         self.assertEqual(summary['matrix']['preparation']['state'], 'does_not_fit')
         self.assertIn('too_many_tanks', codes(summary, 'preparation'))
 
     def test_stock_over_capacity_is_a_preparation_finding_only(self):
         summary = batch(available_tanks=2, tank_capacities=[0.5, 0.5])
-        self.assertEqual(summary['status'], 'requires_review')
+        self.assertEqual(summary['status'], 'ready')
         self.assertIn('stock_over_capacity', codes(summary, 'preparation'))
         self.assertEqual(summary['matrix']['preparation']['state'], 'does_not_fit')
 
@@ -210,7 +216,13 @@ class RepeatedFindingTests(unittest.TestCase):
         self.assertEqual(sum('targets missed' in m for m in messages), 1, messages)
 
     def test_misses_inside_a_declared_range_leave_target_fit_ready(self):
-        summary = batch(range_percent=10.0, formula='Cucumber (Howard Resh)', acid=[])
+        summary = batch(
+            range_percent=10.0,
+            formula='Cucumber (Howard Resh)',
+            acid=[],
+            ammonium_allowance_percent=0,
+            trace_sodium_mg_per_l=0,
+        )
         self.assertEqual(summary['formulation']['targets_met'], False)
         self.assertEqual(codes(summary, 'target_fit'), ['incidental_no_maximum'])
         summary = batch(

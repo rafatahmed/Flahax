@@ -20,7 +20,7 @@ from .fertilizer_workflow import (
     unreviewed_reason,
 )
 from .irrigation_ec import QUALIFIER, calculate_ec_from_totals
-from .nutrient_acceptance import review_rows
+from .nutrient_acceptance import excused_rows, review_rows
 from .requirement_fit import RELATIVE_TOLERANCE, ZERO_TARGET_TOLERANCE_MG_PER_L, met
 from .result_wording import extra_tank_note, requested_ec_note, status_explanations
 from .saturation_policy import assess_saturation, risk_warnings
@@ -418,10 +418,10 @@ def assumed_note(message, declared):
 TARGET_FIT_STAGES = ('formulation', 'ph_adjustment')
 
 
-def _target_reasons(recipe, deviation, water=None):
+def _target_reasons(recipe, deviation, water=None, amounts=None):
     """Why the weighed recipe needs target-fit review: the misses outside the
     declared ranges, and the incidental nutrients with no declared maximum
-    for the part the products add. Either is None.
+    for the part the products add beyond the stated amounts. Either is None.
     """
     inside = {
         r['symbol'] for r in (deviation or {}).get('assessment', []) if r['position'] == 'inside'
@@ -429,7 +429,7 @@ def _target_reasons(recipe, deviation, water=None):
     missed = missed_message(
         dict(recipe, rows=[r for r in recipe['rows'] if r['symbol'] not in inside])
     )
-    return missed, unreviewed_reason(recipe, water)
+    return missed, unreviewed_reason(recipe, water, amounts)
 
 
 def _ph_findings(ph_stage, plan):
@@ -593,7 +593,23 @@ def _tank_plan(
     return tanks, grouping, solubility, available_tanks, capacities
 
 
-def _formulation_record(recipe, litres, water=None):
+def _assumed_limits(recipe, water, amounts):
+    """The stated amounts that excused an incidental nutrient from needing a
+    declared maximum, with what the products add and the basis of each.
+    """
+    water = water or {}
+    return [
+        dict(
+            symbol=row['symbol'],
+            product_mg_per_l=row['ppm'] - water.get(row['symbol'], 0.0),
+            amount_mg_per_l=record['mgPerL'],
+            basis=record['basis'],
+        )
+        for row, record in excused_rows(recipe['incidentalContributions'], water, amounts)
+    ]
+
+
+def _formulation_record(recipe, litres, water=None, amounts=None):
     """The formulation section: the salts, the target rows and what stayed unmet."""
     sources = {r['symbol']: r.get('source', []) for r in recipe['incidentalContributions']}
     return dict(
@@ -626,7 +642,7 @@ def _formulation_record(recipe, litres, water=None):
         ],
         unmet=recipe['unmetTargets'],
         incidental_review=[
-            r['symbol'] for r in review_rows(recipe['incidentalContributions'], water)
+            r['symbol'] for r in review_rows(recipe['incidentalContributions'], water, amounts)
         ],
         ion_balance=recipe['targetIonBalance'],
         # The ammonium allowance (G23), shown with its basis, and
@@ -719,6 +735,7 @@ def summarize_batch(
     available_tanks=None,
     tank_capacities_litres=None,
     requested_ec_ms_cm=None,
+    incidental_amounts=None,
 ):
     """Plain data for a grower report and batch sheet.
 
@@ -780,7 +797,7 @@ def summarize_batch(
         {r['symbol']: r['final'] for r in recipe['rows']},
     )
     water_ppm = _water_ppm(workflow)
-    missed, unreviewed = _target_reasons(recipe, deviation, water_ppm)
+    missed, unreviewed = _target_reasons(recipe, deviation, water_ppm, incidental_amounts)
     reason = '; '.join(filter(None, (missed, unreviewed))) or None
     review = ('requires_review', reason) if reason else ('calculated', None)
     form = stages['formulation']
@@ -992,7 +1009,8 @@ def summarize_batch(
         matrix=matrix,
         water=water,
         limits=limits,
-        formulation=_formulation_record(recipe, litres, water_ppm),
+        formulation=_formulation_record(recipe, litres, water_ppm, incidental_amounts),
+        assumed_limits=_assumed_limits(recipe, water_ppm, incidental_amounts),
         ph=ph,
         chemistry=chemistry,
         ec=ec,

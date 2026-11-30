@@ -199,6 +199,15 @@ def matrix_rows(summary):
     ):
         line += ' (two tanks assumed; none declared)'
     rows.append((line, _TONES[prep['state']]))
+    for item in summary.get('assumed_limits') or ():
+        name = _NUTRIENT_NAMES.get(item['symbol'], item['symbol'])
+        rows.append(
+            (
+                f'Assumed: {name} the products add ({item["product_mg_per_l"]:.3g} mg/L) needs '
+                f'no declared maximum up to {item["amount_mg_per_l"]:.3g} mg/L, {item["basis"]}',
+                None,
+            )
+        )
     return rows
 
 
