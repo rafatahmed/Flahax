@@ -11,6 +11,7 @@ from pathlib import Path
 import unittest
 
 from flahax import load_library
+from flahax.product_conversion import MOLAR_MASS
 
 LIBRARY_FILE = Path(__file__).resolve().parents[1] / 'src' / 'flahax' / 'data' / 'library.json'
 TITLE = 'Flaha Agri Tech Analysis Ver 0.0'
@@ -141,9 +142,9 @@ FORMULAS = [
             'K': 340,
             'Ca': 170,
             'Mg': 50,
-            'S': 360,
+            'S': 360 * MOLAR_MASS['S'] / 96.06,
             'Si': 0,
-            'Fe': 5,
+            'Fe': 2.25,
             'B': 0.33,
             'Mn': 0.55,
             'Zn': 0.33,
@@ -253,7 +254,7 @@ FORMULAS = [
             'N_NH4': 0,
             'P': 65,
             'K': 400,
-            'Ca': 400,
+            'Ca': 197,
             'Mg': 45,
             'S': 144,
             'Si': 0,
@@ -357,6 +358,25 @@ class PackagedCatalogueTests(unittest.TestCase):
             with self.subTest(product=salt['name']):
                 self.assertNotIn(salt['formula'].replace('·', '.'), ('CaSO4', 'CaSO4.2H2O'))
                 self.assertNotIn('gypsum', salt['name'].lower())
+
+    def test_the_two_corrected_formulas_are_ion_balanced_like_their_sources(self):
+        # Pepper stored sulfate 360 as sulfur 360 (#403); Tomato Stage.3 stored calcium 400 (#401).
+        # Each source lists an ion-balanced solution; the stored values were 39 % and 29 % off.
+        from flahax.composition import target_ion_balance
+
+        formulas = {f['name']: f for f in load_library()['formulas']}
+        for name in ('Pepper (Howard Resh)', 'Tomato Stage.3 - to plant maturity (Howard Resh)'):
+            with self.subTest(name):
+                balance = target_ion_balance(formulas[name]['targets'])
+                self.assertLess(abs(balance['imbalancePercent']), 2.0)
+
+    def test_pepper_sulfur_is_the_original_sulfate_expressed_as_sulfur(self):
+        # The original table lists sulfate (SO4) 360 mg/L. The codebase converts sulfate to
+        # sulfur with the ion mass 96.06 and its own molar mass of sulfur, as water inputs do.
+        formulas = {f['name']: f for f in load_library()['formulas']}
+        self.assertEqual(
+            formulas['Pepper (Howard Resh)']['targets']['S'], 360 * MOLAR_MASS['S'] / 96.06
+        )
 
     def test_file_is_one_lf_json_line(self):
         raw = LIBRARY_FILE.read_bytes()

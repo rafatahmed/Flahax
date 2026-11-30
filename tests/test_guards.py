@@ -67,12 +67,13 @@ class CompositionGuards(unittest.TestCase):
         self.assertNotIn("Sodium Borate (Decahydrate) (borax)", names)
         self.assertIn("Sodium Molybdate (Dihydrate)", names)
         self.assertFalse(result["feasible"])
-        # Residual magnitude changes with the declared objective;
-        # exclusion policy and the known sulfur deficit are the contract
-        # here.
+        # Residual magnitude changes with the declared objective; the
+        # exclusion policy is the contract here. The sulfur deficit this test used to pin
+        # came from the stored sulfur 360 (sulfate 360 entered as sulfur, #403); with the
+        # original sulfur (120.1) every target is within 2 %.
         self.assertFalse(any("Potassium Chloride" in note for note in result["warnings"]))
         sulfur = next(row for row in result["rows"] if row["symbol"] == "S")
-        self.assertLess(sulfur["deltaPct"], -30)
+        self.assertLess(abs(sulfur["deltaPct"]), 2)
 
     def test_a_restricted_ion_is_admitted_only_as_the_sole_source(self):
         salts = [

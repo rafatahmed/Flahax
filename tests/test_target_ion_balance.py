@@ -10,7 +10,7 @@
 import unittest
 
 from flahax import load_library, recommend
-from flahax.composition import target_ion_balance
+from flahax.composition import ATOMIC, target_ion_balance
 
 LIBRARY = load_library()
 
@@ -35,19 +35,35 @@ class TargetIonBalanceTests(unittest.TestCase):
         )
 
     def test_unbalanced_formulas_are_reported_as_numbers_only(self):
-        pepper = target_ion_balance(formula("Pepper (Howard Resh)"))
-        self.assertLess(pepper["imbalancePercent"], -10)
-        self.assertNotIn("exceedsWarning", pepper)
+        # Pepper (Howard Resh) was the unbalanced example until its sulfur was corrected (#403);
+        # Lettuce General has cations above anions by more than 10 %.
+        lettuce = target_ion_balance(formula("Lettuce General (Howard Resh)"))
+        self.assertGreater(lettuce["imbalancePercent"], 10)
+        self.assertNotIn("exceedsWarning", lettuce)
         synthetic = target_ion_balance({"N_NO3": 60, "Ca": 160})
         self.assertGreater(synthetic["imbalancePercent"], 10)
 
     def test_recommend_states_the_imbalance_without_claiming_infeasibility(self):
-        # Pepper (Howard Resh): cations 22.58, anions 37.31 meq/L, -39.5
-        # % (hand-computed above).
-        result = recommend(LIBRARY["salts"], formula("Pepper (Howard Resh)"), {})
+        # Lettuce General (Howard Resh): cations 19.63, anions 17.45 meq/L, +11.1 %. Checked
+        # independently with the codebase's atomic masses: K, 2 Ca, 2 Mg and NH4-N against
+        # NO3-N, P (as H2PO4-) and 2 S.
+        targets = formula("Lettuce General (Howard Resh)")
+        cations = (
+            targets["K"] / ATOMIC["K"]
+            + 2 * targets["Ca"] / ATOMIC["Ca"]
+            + 2 * targets["Mg"] / ATOMIC["Mg"]
+            + targets["N_NH4"] / ATOMIC["N"]
+        )
+        anions = (
+            targets["N_NO3"] / ATOMIC["N"]
+            + targets["P"] / ATOMIC["P"]
+            + 2 * targets["S"] / ATOMIC["S"]
+        )
+        self.assertAlmostEqual(100 * (cations - anions) / max(cations, anions), 11.1, places=1)
+        result = recommend(LIBRARY["salts"], targets, {})
         self.assertIn(
             "The formula's declared ions are not balanced: "
-            "cations 22.58 vs anions 37.31 meq/L (-39.5 %).",
+            "cations 19.63 vs anions 17.45 meq/L (+11.1 %).",
             result["warnings"],
         )
         self.assertFalse(any("No salt combination" in w for w in result["warnings"]))
