@@ -7,7 +7,7 @@
 import re
 import unittest
 
-from flahax.batch_request import BatchOptions, run_batch
+from flahax.batch_request import BatchOptions, DeliveryError, run_batch
 from flahax.grower_sheet import render_mix_sheet
 from flahax.nutrient_acceptance import excused_rows, review_rows
 from flahax.report_html import render_report
@@ -173,6 +173,33 @@ class AboveTheAmountTests(unittest.TestCase):
             {r['symbol']: r['final'] for r in with_rule['formulation']['rows']},
             {r['symbol']: r['final'] for r in without['formulation']['rows']},
         )
+
+
+class InvalidAmountTests(unittest.TestCase):
+    def codes(self, **option):
+        with self.assertRaises(DeliveryError) as raised:
+            run_batch(BatchOptions(**CUCUMBER, **option))
+        return raised.exception.code, str(raised.exception)
+
+    def test_an_amount_that_is_not_a_number_is_refused(self):
+        for option in (
+            dict(ammonium_allowance_percent='10'),
+            dict(trace_sodium_mg_per_l=True),
+            dict(trace_sodium_mg_per_l=float('nan')),
+        ):
+            code, message = self.codes(**option)
+            self.assertEqual(code, 'invalid_value')
+            self.assertIn('must be a number', message)
+
+    def test_an_amount_out_of_range_is_refused(self):
+        for option in (
+            dict(ammonium_allowance_percent=-1),
+            dict(ammonium_allowance_percent=100.5),
+            dict(trace_sodium_mg_per_l=-0.1),
+        ):
+            code, message = self.codes(**option)
+            self.assertEqual(code, 'invalid_value')
+            self.assertIn('is out of range', message)
 
 
 if __name__ == '__main__':
