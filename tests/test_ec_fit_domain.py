@@ -13,6 +13,7 @@ import unittest
 from flahax.calculated_ph import calculate_equilibrium_ph
 from flahax.delivery_contracts import DeliveryError
 from flahax.irrigation_ec import (
+    LAMBDA_MAX_PER_CHARGE,
     _ec_from_state,
     calculate_ec_from_totals,
     ionic_molal_conductivity,
@@ -64,6 +65,32 @@ class FitDomainTests(unittest.TestCase):
                 result.ionic_strength, result.audit['phosphate_fit_max_ionic_strength']
             )
             self.assertTrue(result.warnings)
+
+    def test_phosphate_beyond_its_fit_is_bounded_at_its_limiting_conductivity(self):
+        # CRC Handbook, ionic conductivity at infinite dilution, 25 C: H2PO4- 36 and
+        # 1/2 HPO4-2 57 per charge. An ion conducts no more than that at finite ionic strength;
+        # everything else without a coefficient keeps the 80 per charge bound (#392).
+        limit = {'H2PO4-': 36.0, 'HPO4-2': 57.0}
+        result = calculate_ec_from_totals(
+            {'Na+': 0.02, 'PO4-3': 0.02},
+            solution_id='outside',
+            ph_mode='calculated',
+            phase_policy='dissolved',
+        )
+        self.assertEqual(result.status, 'range')
+        phosphate = {m['name'] for m in result.missing_species} & set(limit)
+        self.assertEqual(phosphate, set(limit))
+        expected = sum(
+            limit.get(m['name'], LAMBDA_MAX_PER_CHARGE) * abs(m['charge']) * m['molal']
+            for m in result.missing_species
+        )
+        self.assertAlmostEqual(result.uncovered_bound_ms_cm, expected, places=12)
+        at_80 = sum(
+            LAMBDA_MAX_PER_CHARGE * abs(m['charge']) * m['molal'] for m in result.missing_species
+        )
+        self.assertLess(result.uncovered_bound_ms_cm, at_80)
+        warnings = result.warnings
+        self.assertTrue(any('limiting conductivity' in w for w in warnings), warnings)
 
     def test_state_boundary_and_reporting_cutoff(self):
         state = calculate_equilibrium_ph(

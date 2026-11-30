@@ -15,6 +15,7 @@ from flahax.delivery_contracts import DeliveryError
 from flahax.irrigation_ec import (
     COEFFICIENTS_SHA256,
     LAMBDA_MAX_PER_CHARGE,
+    PHOSPHATE_LIMITING_PER_CHARGE,
     QUALIFIER,
     DeclaredPureWater,
     assay_charge_residual,
@@ -298,7 +299,10 @@ class BoundTests(unittest.TestCase):
         self.assertIsNone(r.uncertainty_ms_cm)
         low, high = r.ec25_range_ms_cm
         floor = sum(
-            LAMBDA_MAX_PER_CHARGE * abs(s['charge']) * s['molal'] for s in r.missing_species
+            PHOSPHATE_LIMITING_PER_CHARGE.get(s['name'], LAMBDA_MAX_PER_CHARGE)
+            * abs(s['charge'])
+            * s['molal']
+            for s in r.missing_species
         ) + LAMBDA_MAX_PER_CHARGE * abs(r.unrecorded_counterions_eq_per_kgw)
         self.assertAlmostEqual(high - low, floor, places=12)
         self.assertTrue(r.missing_species)
