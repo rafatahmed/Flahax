@@ -142,12 +142,37 @@ def miss_difference(target, final):
     return f'{absolute} ({sign}{_magnitude(100 * delta / target)}%)'
 
 
+def difference_text(diff_pct):
+    """The difference in percent with one decimal; no sign on zero, and no
+    percentage for a zero target.
+    """
+    if diff_pct is None:
+        return 'undefined (zero target)'
+    rounded = round(diff_pct, 1)
+    return '0.0 %' if rounded == 0 else f'{rounded:+.1f} %'
+
+
+def missed_target(row):
+    """True when a row has a declared target (zero included) that its
+    final value does not meet within the numerical tolerance (G25).
+    """
+    return row['target'] is not None and not met(row['target'], row['final'])
+
+
+def inside_range(summary):
+    """The nutrients whose final concentration is inside their declared range."""
+    assessment = (summary.get('deviation_ranges') or {}).get('assessment') or []
+    return {r['symbol'] for r in assessment if r['position'] == 'inside'}
+
+
 def missed_rows(summary):
-    """The formulation rows whose final concentration misses the target."""
+    """The formulation rows whose final concentration misses the target
+    outside the declared range (every miss when no range applies). The
+    status matrix, the sheets and the reports all name the same misses.
+    """
+    inside = inside_range(summary)
     return [
-        r
-        for r in summary['formulation']['rows']
-        if r['target'] is not None and not met(r['target'], r['final'])
+        r for r in summary['formulation']['rows'] if r['symbol'] not in inside and missed_target(r)
     ]
 
 
@@ -353,13 +378,39 @@ def qualification_lines(summary):
         lines.append(f'Reported EC range: {low:.2f} to {high:.2f} mS/cm.')
     else:
         lines.append('EC uncertainty interval: not quantified.')
-    lines.append(f"EC uncertainty components: {ec.get('uncertainty_components', 'not reported')}")
+    lines.append(
+        f'EC uncertainty components: {_components_text(ec.get("uncertainty_components"))}'
+    )
     audit = ec.get('audit') or {}
     for key in ('model', 'chemistrySha256', 'coefficientsSha256'):
         lines.append(f"EC {key}: {audit.get(key, 'not reported')}")
     if ec.get('missing_species'):
-        lines.append(f"Uncovered EC species: {ec['missing_species']}")
+        lines.append(_species_text(ec['missing_species']))
     return lines
+
+
+def _components_text(components):
+    """The EC uncertainty components in words, for example "numerical not
+    quantified; model not validated".
+    """
+    if not isinstance(components, dict):
+        return 'not reported'
+    return '; '.join(
+        f'{name} {str(part.get("status", "not reported")).replace("_", " ")}'
+        if isinstance(part, dict)
+        else f'{name} {part}'
+        for name, part in components.items()
+    )
+
+
+def _species_text(species, shown=5):
+    """The species with no conductivity value: how many, and the
+    largest few with their molality to two significant digits.
+    """
+    largest = sorted(species, key=lambda s: s['molal'], reverse=True)[:shown]
+    names = ', '.join(f'{s["name"]} {s["molal"]:.1e} mol/kg' for s in largest)
+    more = f', and {len(species) - shown} more' if len(species) > shown else ''
+    return f'Uncovered EC species ({len(species)}), largest: {names}{more}.'
 
 
 def reagent_amount(candidate):

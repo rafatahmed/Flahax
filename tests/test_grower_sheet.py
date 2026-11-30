@@ -231,7 +231,7 @@ class QualificationTests(unittest.TestCase):
         lines = ' '.join(qualification_lines({'ec': estimated}))
         self.assertIn('calculated estimate: 0 mS/cm', lines)
         self.assertNotIn('Reported EC range', lines)  # one value is not a range
-        self.assertIn('not_validated', lines)
+        self.assertIn('model not validated', lines)
         ranged = dict(estimated, status='range', ec25_ms_cm=None, ec25_range_ms_cm=(0, 0.2))
         lines = ' '.join(qualification_lines({'ec': ranged}))
         self.assertIn('Reported EC range: 0.00 to 0.20 mS/cm.', lines)

@@ -12,11 +12,9 @@ from .report_format import (
     ec_text,
     grams,
     number,
-    percentage,
     table,
     text,
 )
-from .requirement_fit import met
 from .result_wording import (
     diagnostic_reason,
     matrix_lines,
@@ -26,6 +24,7 @@ from .result_wording import (
     limit_rows,
     limits_text,
     miss_difference,
+    difference_text,
     missed_rows,
     nitrogen_paragraphs,
     ph_goal,
@@ -200,6 +199,8 @@ def render_report(summary):
     )
     ph, chem, ec, tanks = s['ph'], s['chemistry'], s['ec'], s['tanks']
     targets = [r for r in f['rows'] if r['target'] is not None]
+    missed = missed_rows(s)
+    missed_symbols = {r['symbol'] for r in missed}
     body = (
         '<header><div class="eyebrow">FlahaX '
         + text(s['flahax_version'])
@@ -217,8 +218,13 @@ def render_report(summary):
         + _card('Plan', s['status'].replace('_', ' '), plan_note)
         + _card(
             'Targets met',
-            'Yes' if f.get('targets_met', f['feasible']) else 'No',
-            f'{len(f["unmet"])} missed',
+            'No' if missed else 'Yes',
+            f'{len(missed)} missed'
+            + (
+                f', {len(f["unmet"]) - len(missed)} inside the declared range'
+                if len(f['unmet']) > len(missed)
+                else ''
+            ),
         )
         + _card(
             'Feed pH',
@@ -278,8 +284,8 @@ def render_report(summary):
                     number(r['target'], 3) if r['target'] is not None else 'not a target',
                     number(r['final'], 3),
                     miss_difference(r['target'], r['final'])
-                    if r['target'] is not None and not met(r['target'], r['final'])
-                    else percentage(r['deltaPct'])
+                    if r['symbol'] in missed_symbols
+                    else difference_text(r['deltaPct'])
                     if r['target'] is not None
                     else 'incidental',
                 )
@@ -296,10 +302,11 @@ def render_report(summary):
                     f'<li><b>{text(u["symbol"])}</b> '
                     f'{miss_difference(u["target"], u["final"])} - {text(u["reason"])}</li>'
                     for u in f['unmet']
+                    if u['symbol'] in missed_symbols
                 )
                 + '</ul>'
             )
-            if f['unmet']
+            if missed
             else ''
         )
         + '</section>'
@@ -322,7 +329,7 @@ def render_report(summary):
                     (
                         c['product'],
                         c['formula'],
-                        reagent_amount(c),
+                        '-' if c['status'] == 'not_applicable' else reagent_amount(c),
                         c['status'],
                         c['message'] or '',
                         (c.get('joint') or {}).get('reason', ''),

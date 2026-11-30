@@ -126,11 +126,12 @@ class ResultViewTests(unittest.TestCase):
 
     def test_nutrients_match_sheet(self):
         from flahax.result_wording import miss_difference
-        from flahax.report_format import percentage
-        from flahax.grower_sheet import missed_target
+        from flahax.grower_sheet import difference_cell
+        from flahax.result_wording import missed_rows
 
         nutrients, sheet = '\n'.join(screen(self.summary, 1)), sheet_text(self.summary, 2)
         self.assertIn('From water', nutrients)
+        missed = {r['symbol'] for r in missed_rows(self.summary)}
         for row in agronomist_rows(self.summary):
             if row['target'] is None:
                 continue
@@ -139,8 +140,8 @@ class ResultViewTests(unittest.TestCase):
                 number(row['final'], 2),
                 (
                     miss_difference(row['target'], row['final'])
-                    if missed_target(row)
-                    else f"{row['diff_mg_l']:+.2f} ({percentage(row['diff_pct'], 1, ' %')})"
+                    if row['nutrient'] in missed
+                    else difference_cell(row)
                 ),
             ):
                 self.assertIn(cell, nutrients, row['nutrient'])
@@ -238,6 +239,7 @@ class ResultViewTests(unittest.TestCase):
         self.assertEqual(number(7.105e-15, 2), '0')
         self.assertEqual(number(-3e-12, 2), '0')
         summary = unbound_summary(self.summary)
+        summary['deviation_ranges'] = None  # rows are edited below: no stored assessment applies
         for row in summary['formulation']['rows']:
             if row['symbol'] == 'K':
                 row['final'] = 0.0

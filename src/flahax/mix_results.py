@@ -16,10 +16,10 @@ from .result_wording import (
     matrix_summary,
     matrix_tone,
     miss_difference,
+    missed_rows,
     review_reason,
     qualification_lines,
 )
-from .report_format import percentage
 from . import __version__
 from .result_wording import reagent_line, reagent_preparation_lines, rounded_dose_rows
 from .report_format import below_checklist_precision, checklist_grams, litres, number
@@ -27,9 +27,9 @@ from .grower_sheet import (
     LABEL,
     STATUS_WORDS,
     agronomist_rows,
+    difference_cell,
     key_reasons,
     limited_by,
-    missed_target,
     readable,
 )
 from .mix_tui import MIN_HEIGHT, MIN_WIDTH, SMALL, cut, paint, wrap
@@ -183,13 +183,14 @@ def _nutrient_rows(summary):
             )
         ]
     ]
+    missed = {m['symbol'] for m in missed_rows(summary)}
     for r in agronomist_rows(summary):
         diff = (
             ''
             if r['target'] is None
             else miss_difference(r['target'], r['final'])
-            if missed_target(r)
-            else f'{r["diff_mg_l"]:+.2f} ({percentage(r["diff_pct"], 1, " %")})'
+            if r['nutrient'] in missed
+            else difference_cell(r)
         )
         cells = (
             LABEL.get(r['nutrient'], r['nutrient']),
@@ -203,7 +204,7 @@ def _nutrient_rows(summary):
         line = ' '.join(
             c.rjust(w) if i else c.ljust(w) for i, (c, (_, w)) in enumerate(zip(cells, COLUMNS))
         )
-        style = 'dim' if r['target'] is None else 'warn' if missed_target(r) else None
+        style = 'dim' if r['target'] is None else 'warn' if r['nutrient'] in missed else None
         rows.append([(line, style)])
     ph, chemistry = summary['ph'], summary.get('chemistry')
     path = [f'water {number(chemistry["water_ph"], 2)}'] if chemistry else []
