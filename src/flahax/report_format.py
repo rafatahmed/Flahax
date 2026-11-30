@@ -166,13 +166,6 @@ def bars(title, labels, series, unit):
     )
 
 
-def percentage(value, digits=2, suffix="%"):
-    """Format a relative difference without inventing a percentage for
-    zero targets.
-    """
-    return 'undefined (zero target)' if value is None else f'{value:+.{digits}f}{suffix}'
-
-
 def dose_number(value, digits=2):
     """Preserve a positive dose when fixed-point display would round it
     to zero.
