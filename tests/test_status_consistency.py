@@ -28,7 +28,9 @@ class StatusConsistencyTests(unittest.TestCase):
     def setUpClass(cls):
         cls.ready = run_batch(BatchOptions(**CUCUMBER, limit=LIMITS))
         cls.misses = run_batch(BatchOptions(**CUCUMBER, limit=LIMITS, range_percent=0))
-        cls.incidental = run_batch(BatchOptions(**CUCUMBER))
+        cls.incidental = run_batch(
+            BatchOptions(**CUCUMBER, ammonium_allowance_percent=0, trace_sodium_mg_per_l=0)
+        )
 
     def every_summary(self):
         return (('ready', self.ready), ('misses', self.misses), ('incidental', self.incidental))

@@ -200,14 +200,15 @@ def _not_planned(stage):
         stage.status = 'needs_input'
 
 
-def unreviewed_reason(recommendation, water=None):
+def unreviewed_reason(recommendation, water=None, amounts=None):
     """Why a feasible formulation needs review: incidental nutrients
     with no declared maximum, for the part the products add (``water`` is
-    the analysed water's mg/L at the final volume).
+    the analysed water's mg/L at the final volume; ``amounts`` the stated
+    amounts that need no maximum).
     """
     found = [
         f'{row["symbol"]} {row["ppm"]:.3g} mg/L'
-        for row in review_rows(recommendation['incidentalContributions'], water)
+        for row in review_rows(recommendation['incidentalContributions'], water, amounts)
     ]
     return (
         (

@@ -87,6 +87,7 @@ usage: flahax batch [-h] [--formula FORMULA | --crop CROP | --targets TARGETS |
                     --sonneveld-targets SONNEVELD_TARGETS] [--preview-targets] [--list-formulas]
                     [--water WATER] [--water-share PERCENT] [--volume VOLUME] [--ph PH]
                     [--ph-min PH_MIN] [--ph-max PH_MAX] [--range-percent RANGE_PERCENT]
+                    [--ammonium-allowance AMMONIUM_ALLOWANCE] [--trace-sodium MG_PER_L]
                     [--range SYMBOL=SHORTAGE:EXCESS] [--require-ranges] [--ratio RATIO]
                     [--available-tanks AVAILABLE_TANKS] [--fit-equipment] [--tank-capacity LITRES]
                     [--ec EC] [--acid FORMULA:FRACTION:DENSITY[:NAME[:SOLVENT_FRACTION]]]
@@ -131,7 +132,11 @@ limit (#84).
 
 Limits are never assumed: declare each maximum with ``--limit
 Cl=106.35`` (mg/L in the final solution); unspecified limits are not
-checked. The packaged pH products (KOH 45%, KHCO3, K2CO3, H3PO4 75%,
+checked. Two small amounts of nutrients the products add are accepted
+without a maximum, shown on the result as assumptions and never limiting
+the recipe: ammonium up to the Dutch soilless allowance
+(``--ammonium-allowance``) and sodium up to a trace (``--trace-sodium``).
+The packaged pH products (KOH 45%, KHCO3, K2CO3, H3PO4 75%,
 HNO3 65%) are always evaluated; pass your own acid's certificate values
 with ``--acid``.
 
@@ -156,6 +161,15 @@ options:
   --range-percent RANGE_PERCENT
                         acceptable deviation, in percent either side of every positive target
                         (default 10; 0 turns the range off)
+  --ammonium-allowance AMMONIUM_ALLOWANCE
+                        ammonium the products add needs no declared maximum up to this percent of
+                        the nitrogen target (at most 1.5 mmol/L), shown on the result as an
+                        assumption (default 10; 0 declines, then ammonium needs a declared
+                        maximum)
+  --trace-sodium MG_PER_L
+                        sodium the products add needs no declared maximum up to this many mg/L,
+                        shown on the result as an assumption (default 5; 0 declines, then sodium
+                        needs a declared maximum)
   --range SYMBOL=SHORTAGE:EXCESS
                         a nutrient's own range, each side as 5% or 3mg (mg/L), for example K=2%:5%
                         or Ca=:4mg; an empty side keeps --range-percent

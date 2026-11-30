@@ -99,8 +99,8 @@ class ResultViewTests(unittest.TestCase):
             self.assertIn(expected, text)
             self.assertNotIn('all dissolve', text)
 
-    def test_real_workflow_needs_review_with_two_tanks_and_a_reagent_selected(self):
-        self.assertEqual(self.summary['status'], 'requires_review')
+    def test_real_workflow_is_ready_with_two_tanks_and_a_reagent_selected(self):
+        self.assertEqual(self.summary['status'], 'ready')
         self.assertNotIn('blocks', self.summary['chemistry']['phase_assessment'])
         self.assertIsNotNone(self.summary['ph']['selected'])
         self.assertEqual(first_view(self.summary), 0)

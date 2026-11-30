@@ -40,7 +40,9 @@ report prints them, and `summary.json` records them in `formulation.match_criter
 | `--ph` | target feed pH | 5.8 |
 | `--ratio` | final litres per litre of concentrate | 100 |
 | `--acid` | `FORMULA:MASS_FRACTION:DENSITY[:NAME]` from your certificate, for example `HNO3:0.60:1.37`; repeat for more | none: acids are never assumed |
-| `--limit` | a maximum in the final solution, `SYMBOL=MG_PER_L`, for example `Cl=106.35`; repeat for more | none: limits are never assumed, and undeclared ones are not checked |
+| `--limit` | a maximum in the final solution, `SYMBOL=MG_PER_L`, for example `Cl=106.35`; repeat for more | none: limits are never assumed, and undeclared ones are not checked; the only exceptions are the two small amounts below |
+| `--ammonium-allowance` | percent of the nitrogen target (at most 1.5 mmol/L) of ammonium that the products may add without a declared maximum | 10; `0` declines |
+| `--trace-sodium` | mg/L of sodium that the products may add without a declared maximum | 5; `0` declines |
 | `--max-reagent-litres` | largest pH reagent volume per batch | volume / 200 |
 | `--ec` | requested EC25 in mS/cm, compared with the estimated range and never enforced | none |
 | `--products` | JSON array of your own product records | the packaged catalogue |
@@ -92,7 +94,7 @@ sheet says "Preparation: does not fit" and names the need (for example a third t
 
 | Status | Meaning |
 |---|---|
-| `ready` | Calculation complete, not physically validated: every target is met within tolerance or inside its declared range, every declared maximum holds, no incidental nutrient the products add lacks a declared maximum (an ion that comes only from the water needs none), there is no precipitation risk and the model covers the recipe. |
+| `ready` | Calculation complete, not physically validated: every target is met within tolerance or inside its declared range, every declared maximum holds, no incidental nutrient the products add lacks a declared maximum (an ion that comes only from the water needs none, and ammonium up to the allowance and sodium up to a trace are accepted as stated assumptions, printed as "Assumed:" lines and never limiting the recipe), there is no precipitation risk and the model covers the recipe. |
 | `requires_review` | Review required: a target is missed outside its range, with its reason, an incidental nutrient the products add has no declared maximum, the pH could not be planned, or a readily forming phase (brushite, gypsum, calcite) is above saturation, which labels the recipe "precipitation risk" (see [saturation indices](../developer/water-to-delivery.md#saturation-indices-and-acceptance)). |
 | `blocked` | Not usable as planned: a declared maximum is exceeded on the laboratory analysis. The reason is given. A review never downgrades a block. A pH plan that cannot be made, or chemistry that cannot be calculated, is a model-basis review, not a block. |
 

@@ -48,7 +48,11 @@ class GrowerLayoutTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.ready = run_batch(BatchOptions(**CUCUMBER))
-        cls.review = run_batch(BatchOptions(**dict(CUCUMBER, limit=[])))
+        cls.review = run_batch(
+            BatchOptions(
+                **dict(CUCUMBER, limit=[], ammonium_allowance_percent=0, trace_sodium_mg_per_l=0)
+            )
+        )
         cls.strict = run_batch(BatchOptions(**dict(CUCUMBER, range_percent=0)))
         # A water that already holds more sodium than the declared maximum: a real block.
         folder = tempfile.TemporaryDirectory()

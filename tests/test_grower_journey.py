@@ -28,6 +28,10 @@ def tomato(**changes):
         acid=[NITRIC_65],
         tank_litres={'A': 100, 'B': 100, 'acid': 20},
         ratio=100,
+        # these journeys are about the no-maximum path; the default amounts of ammonium and
+        # sodium are covered by tests.test_acceptable_incidental
+        ammonium_allowance_percent=0,
+        trace_sodium_mg_per_l=0,
     )
     return run_batch(BatchOptions(**(options | changes)))
 
@@ -517,6 +521,10 @@ class CatalogueFitTests(unittest.TestCase):
                     '5.8',
                     '--acid',
                     NITRIC_65,
+                    '--ammonium-allowance',
+                    '0',
+                    '--trace-sodium',
+                    '0',
                     '--output',
                     str(out),
                 ]
@@ -829,6 +837,10 @@ class CurrentEdtaAcceptanceTests(unittest.TestCase):
                     '5.8',
                     '--products',
                     str(available),
+                    '--ammonium-allowance',
+                    '0',
+                    '--trace-sodium',
+                    '0',
                     '--output',
                     str(out),
                 ]
@@ -882,7 +894,7 @@ class SavedCucumberAcceptanceTests(unittest.TestCase):
                     summary = json.loads((out / 'summary.json').read_text())
                     sheet = (out / 'batch-sheet.html').read_text(encoding='utf-8')
                     self.assertIn('Cucumber (Howard Resh)', sheet)
-                    self.assertIn('Review required', sheet)
+                    self.assertIn('Calculation complete, not physically validated', sheet)
                     self.assertIn(summary['ph']['selected']['product'], sheet)
                     self.assertEqual(summary['title'], 'Cucumber (Howard Resh)')
                     # The 1000 L nutrient tanks supply the run; refill

@@ -106,7 +106,7 @@ class IndependentReagentCapacityTests(unittest.TestCase):
         )
         # The stock does not fit the equipment (preparation), the recipe is not blocked, and the
         # reagent amount is refused as a schedule.
-        self.assertEqual(summary['status'], 'requires_review')
+        self.assertEqual(summary['status'], 'ready')
         self.assertEqual(summary['matrix']['preparation']['state'], 'does_not_fit')
         self.assertIsNotNone(summary['ph']['selected'])
         self.assertEqual(summary['reagent_preparation']['status'], 'blocked')

@@ -355,7 +355,7 @@ class ReportTests(unittest.TestCase):
         with mock.patch.object(
             batch_summary,
             'unreviewed_reason',
-            side_effect=lambda r, water=None: 'x 1 mg/L' if r is first else None,
+            side_effect=lambda r, water=None, amounts=None: 'x 1 mg/L' if r is first else None,
         ):
             wf = copy.copy(base)
             wf.canonical_result = None  # Explicit synthetic stage fixture.
@@ -375,7 +375,7 @@ class ReportTests(unittest.TestCase):
         with mock.patch.object(
             batch_summary,
             'unreviewed_reason',
-            side_effect=lambda r, water=None: None if r is first else 'y 2 mg/L',
+            side_effect=lambda r, water=None, amounts=None: None if r is first else 'y 2 mg/L',
         ):
             wf = copy.copy(base)
             wf.canonical_result = None  # Explicit synthetic stage fixture.
@@ -618,7 +618,7 @@ class BatchCommandTests(unittest.TestCase):
             self.assertNotIn('Tank C', out)
             self.assertEqual(summary['tanks']['required_tanks'], 2)
             self.assertEqual(summary['tanks']['available_tanks'], 2)
-            self.assertEqual(summary['status'], 'requires_review')
+            self.assertEqual(summary['status'], 'ready')
             with self.assertRaises(SystemExit):  # never overwrites
                 self.run_batch(
                     '--crop', 'tomato (howard', '--water', 'ro', '--output', str(target)
@@ -638,6 +638,10 @@ class BatchCommandTests(unittest.TestCase):
                 '1000',
                 '--limit',
                 'N_NH4=14',
+                '--ammonium-allowance',
+                '0',
+                '--trace-sodium',
+                '0',
                 '--acid',
                 'HNO3:0.60:1.37:Nitric acid 60%',
                 '--output',

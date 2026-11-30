@@ -120,7 +120,7 @@ class FieldSessionConsistency(unittest.TestCase):
     def test_two_tanks_fit_and_a_reagent_is_selected(self):
         self.assertIsNotNone(self.selected)
         self.assertEqual(self.selected['direction'], 'base')
-        self.assertEqual(self.summary['status'], 'requires_review')
+        self.assertEqual(self.summary['status'], 'ready')
         self.assertEqual(self.summary['chemistry']['state_basis'], 'selected_recipe')
         self.assertIsNone(self.summary['chemistry']['rejected_candidate_diagnostics'])
         self.assertNotIn('blocks', self.summary['chemistry']['phase_assessment'])

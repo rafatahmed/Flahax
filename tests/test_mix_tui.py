@@ -596,7 +596,7 @@ class RunTuiTests(unittest.TestCase):
 
     def test_modified_result_is_rejected_and_terminal_restored(self):
         changed = copy.deepcopy(self.summary)
-        changed['status'] = 'ready'
+        changed['status'] = 'requires_review'
         with mock.patch('flahax.mix_tui.run_batch', return_value=changed):
             term, code, lines = self.run_tui([], 'plain-home', 'tomato stage 1', 'modified')
         self.assertEqual(code, 1)

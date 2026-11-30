@@ -15,26 +15,57 @@ from .requirement_fit import met
 NEGLIGIBLE_PRODUCT_SHARE = 0.01
 
 
-def review_rows(rows, water=None):
+# Sodium the products add (the borax and the molybdate carry it) up to this many
+# mg/L is a trace amount that needs no declared maximum.
+TRACE_SODIUM_MG_PER_L = 5.0
+
+
+def _water_only(row, water):
+    in_water = water.get(row['symbol'], 0.0)
+    return in_water > 0 and row['ppm'] - in_water <= NEGLIGIBLE_PRODUCT_SHARE * row['ppm']
+
+
+def excused_rows(rows, water=None, amounts=None):
+    """The incidental rows that need no declared maximum because the
+    products add no more than a stated amount of that nutrient, with the
+    amount that excused each: ``[(row, record)]``.
+
+    ``amounts`` maps a symbol to ``{'mgPerL': amount, 'basis': words}``.
+    An amount only decides whether a maximum is asked for; it never limits
+    the fit. A declared maximum is checked against the total either way.
+    """
+    water = water or {}
+    amounts = amounts or {}
+    found = []
+    for row in rows:
+        record = amounts.get(row['symbol'])
+        if row['assessment'] != 'requires_review' or record is None or _water_only(row, water):
+            continue
+        if row['ppm'] - water.get(row['symbol'], 0.0) <= record['mgPerL']:
+            found.append((row, record))
+    return found
+
+
+def review_rows(rows, water=None, amounts=None):
     """The incidental rows that still need a declared maximum.
 
     ``rows`` are ``assess_incidental`` rows and ``water`` the analysed
     water's mg/L at the final volume. A nutrient needs a maximum only for
     the part the products add: one that comes from the water alone, or
     whose product share is negligible (``NEGLIGIBLE_PRODUCT_SHARE``), is
-    not the grower's to limit. A declared maximum is checked against the
-    total either way.
+    not the grower's to limit, and neither is one the products add only up
+    to a stated amount (``excused_rows``). A declared maximum is checked
+    against the total either way.
     """
     water = water or {}
-    found = []
-    for row in rows:
-        if row['assessment'] != 'requires_review':
-            continue
-        in_water = water.get(row['symbol'], 0.0)
-        if in_water > 0 and row['ppm'] - in_water <= NEGLIGIBLE_PRODUCT_SHARE * row['ppm']:
-            continue
-        found.append(row)
-    return found
+    excused = {id(row) for row, _ in excused_rows(rows, water, amounts)}
+    return [
+        row
+        for row in rows
+        if row['assessment'] == 'requires_review'
+        and not _water_only(row, water)
+        and id(row) not in excused
+    ]
 
 
 def assess_incidental(rows, maximum_concentrations=None):

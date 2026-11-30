@@ -17,6 +17,8 @@ from .delivery_quantities import VolumeLitres
 from .engine import load_library
 from .fertilizer_workflow import plan_fertilizer_workflow
 from .inputs import number, read_json
+from .nitrogen import ammonium_allowance_preset
+from .nutrient_acceptance import TRACE_SODIUM_MG_PER_L
 from .ph_adjustment import REAGENTS
 from .ph_adjustment import catalogue_ph_reagents, nutrient_salts
 from .result_wording import reagent_preparation
@@ -142,6 +144,10 @@ class BatchOptions:
     mode: str = 'fill'
     irrigation_litres: float | None = None
     temperature_c: float = 20
+    # Ammonium and sodium the products add need no declared maximum up to these amounts
+    # (None selects the default; 0 declines).
+    ammonium_allowance_percent: float | None = None
+    trace_sodium_mg_per_l: float | None = None
     depth: int = 3
     title: str | None = None
     max_solid_reagent_grams: float | None = None
@@ -319,6 +325,48 @@ def parse_range(text):
 
 
 DEFAULT_RANGE_PERCENT = 10.0
+DEFAULT_AMMONIUM_ALLOWANCE_PERCENT = 10.0
+
+
+def _incidental_amounts(options, targets):
+    """The amounts of ammonium and sodium the products may add without a
+    declared maximum: the ammonium allowance (Dutch soilless practice) and a
+    trace of sodium. They decide whether a maximum is asked for; they never
+    limit the fit.
+    """
+    percent = (
+        DEFAULT_AMMONIUM_ALLOWANCE_PERCENT
+        if options.ammonium_allowance_percent is None
+        else options.ammonium_allowance_percent
+    )
+    trace = (
+        TRACE_SODIUM_MG_PER_L
+        if options.trace_sodium_mg_per_l is None
+        else options.trace_sodium_mg_per_l
+    )
+    for name, value, high in (('ammonium allowance', percent, 100), ('trace sodium', trace, None)):
+        if (
+            isinstance(value, bool)
+            or not isinstance(value, (int, float))
+            or not math.isfinite(value)
+        ):
+            raise DeliveryError('invalid_value', f'{name} must be a number')
+        if value < 0 or (high is not None and value > high):
+            raise DeliveryError('invalid_value', f'{name} is out of range')
+    amounts = {}
+    if trace:
+        amounts['Na'] = dict(mgPerL=float(trace), basis='a trace amount')
+    if percent:
+        record = ammonium_allowance_preset(targets, percent / 100)
+        if record:
+            amounts['N_NH4'] = dict(
+                mgPerL=record['mgPerL'],
+                basis=(
+                    f'the ammonium allowance ({percent:g} % of the nitrogen target, at most '
+                    '1.5 mmol/L; Dutch soilless practice)'
+                ),
+            )
+    return amounts
 
 
 def _deviation_ranges(options):
@@ -484,6 +532,7 @@ def run_batch(options):
         available_tanks=options.available_tanks,
         tank_capacities_litres=options.tank_capacities,
         requested_ec_ms_cm=options.ec,
+        incidental_amounts=_incidental_amounts(options, targets),
     )
     if target_design is not None:
         summary['sonneveld_target_design'] = target_design
