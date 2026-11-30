@@ -84,7 +84,7 @@ def key_reasons(summary):
     agronomist depth.
     """
     stopped = tuple(
-        f'{name}:' for name, s in summary['stages'].items() if s['status'] == 'blocked'
+        f'{name}:' for name, s in (summary.get('stages') or {}).items() if s['status'] == 'blocked'
     )
     return [
         w
