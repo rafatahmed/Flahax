@@ -363,7 +363,7 @@ values are mg/L as N, shown as nitrate-N / ammonium-N.
 | --- | ---: | --- |
 | Cucumber (Howard Resh) | 140 / 0 | Original generic N140; nitrate-only split not explicit; S150 selects lower endpoint of150–250 |
 | DEFAULT | 210 / 0 | Present in upstream HydroBuddy, identical to its Hoagland row; original adaptation rationale missing |
-| Hoagland solution | 210 / 0 | Nitrogen agrees with original solution 1; whole-profile attribution remains incomplete |
+| Hoagland solution | 210 / 0 | Nitrogen agrees with original solution 1; matches Hoagland and Snyder (1933, 1938) in Resh (2022), Table 3.7 (see the cross-check below); molybdenum is an adaptation |
 | Lettuce 2 (Howard Resh) | 165 / 15 | Original Resh N split verified; Ca/Mg/Fe are range midpoints; S113 absent from original webpage |
 | Lettuce General (Howard Resh) | 165 / 15 | Original Resh N split verified; Ca/Mg/Fe are range midpoints; S65 absent from original webpage |
 | Melons (Douglas Peckenpaugh) | 215 / 0 | Peckenpaugh (2004), p.85 recovered in publisher preview: Nitrogen215; phosphate/molybdate mass basis unresolved |
@@ -371,9 +371,9 @@ values are mg/L as N, shown as nitrate-N / ammonium-N.
 | Strawberry Drip Irrigation (schundler.com) | 80 / 0 | Original table recovered: N80 without form split; S180 absent |
 | Strawberry Fruiting (growing edge) | 128 / 0 | Original anthology table p.39 recovered: Nitrogen128 without form split; molybdate label needs basis clarification |
 | Tomato (Howard Resh) | 140 / 0 | Original author table recovered; generic N, without an explicit nitrogen-form split |
-| Tomato Stage.1 - 10-14 days (Howard Resh) | 100 / 0 | Original stage table and nitrogen basis unresolved |
-| Tomato Stage.2 - first cluster (Howard Resh) | 130 / 0 | Original stage table and nitrogen basis unresolved |
-| Tomato Stage.3 - to plant maturity (Howard Resh) | 180 / 0 | Original stage table and nitrogen basis unresolved |
+| Tomato Stage.1 - 10-14 days (Howard Resh) | 100 / 0 | Candidate source: Resh (2022), Table 3.7, University of British Columbia 1971 formula A; original stage table not found (see the cross-check below) |
+| Tomato Stage.2 - first cluster (Howard Resh) | 130 / 0 | Candidate source: Resh (2022), Table 3.7, University of British Columbia 1971 formula B; original stage table not found (see the cross-check below) |
+| Tomato Stage.3 - to plant maturity (Howard Resh) | 180 / 0 | Candidate source: Resh (2022), Table 3.7, University of British Columbia 1971 formula C; calcium 400 against the table's 197 is open as [#401](https://github.com/rafatahmed/Flahax/issues/401) |
 
 [Hoagland and Arnon, printed page 31](https://www.ars.usda.gov/ARSUserFiles/50820500/GPRG/Hoagland_WaterCultureMethodForGrowingPlantsWithoutSoil.pdf)
 specifies solution 1 with 5 mmol/L potassium nitrate and 5 mmol/L calcium nitrate:
@@ -406,7 +406,8 @@ Archived author tables provide original evidence for
 [lettuce](https://web.archive.org/web/20230330111900/http://howardresh.com/dr-howard-resh-hydroponic-services/hydroponic-lettuce-production-i/).
 The pepper sulfate heading differs from the catalogue's elemental sulfur heading;
 this establishes a label discrepancy, not authority to silently convert the target.
-The three staged tomato tables still need an original source.
+The three staged tomato tables have no original stage table yet; a candidate source is in the
+cross-check below.
 
 The [original Schundler strawberry article](http://www.schundler.com/strawberries.htm)
 and [Perlite Institute version](https://www.perlite.org/wp-content/uploads/2018/03/hydroponic-culture-strawberries-perlite.pdf)
@@ -417,6 +418,34 @@ and the fruiting-strawberry table in
 [The Best of Growing Edge 3, p.39](https://books.google.com/books?id=lZD95wlLhxIC&jscmd=SearchWithinVolume2&q=128).
 Full page-image verification and the original mass basis of phosphate/molybdate
 labels remain outstanding. Generic Nitrogen is not an explicit nitrate-N label.
+
+### Cross-check against Resh (2022)
+
+Howard M. Resh, *Hydroponic Food Production: A Definitive Guidebook for the Advanced Home Gardener
+and the Commercial Hydroponic Grower* (2022), Table 3.7, book pages 56 and 57, lists the
+composition of many published nutrient solutions in mg/L. Its columns are Ca, Mg, Na, K, N as
+NH4, N as NO3, P, S, Cl, Fe, Mn, Cu, Zn, B and Mo; the sulfur column is headed "S as SO4", and
+this page does not read its basis beyond that. The book has no pepper, melon or strawberry formula.
+It was compared with each catalogue formula value by value on 2026-11-30. Where a row is called
+confirmed or matching, the values that differ are kept beside it; no catalogue value was changed
+by this comparison.
+
+| Catalogue formula | Row in Table 3.7 (book page) | Result | Values that differ (catalogue, book) |
+| --- | --- | --- | --- |
+| DEFAULT, Hoagland solution | Hoagland and Snyder 1933, 1938 (56) | Confirmed | Mg 49, 48; K 235, 234 (rounding). Mo 0.05, 0.016 and 0.01: an adaptation |
+| Tomato Stage.1 | University of British Columbia 1971, A (57) | Matches P and K; Ca and Mg within 2 mg/L | Ca 100, 98; Mg 20, 22; N 100 as nitrate, 80 nitrate plus 10 ammonium; S 53, 83.2; Fe 3, 2; Mn 0.8, 0.5; Cu 0.07, 0.03; Zn 0.1, 0.05; B 0.3, 0.5; Mo 0.03, 0.02 |
+| Tomato Stage.2 | University of British Columbia 1971, B (57) | Matches P, K and Mg; Ca within 2 mg/L; total N equal (130 = 110 + 20) | Ca 150, 148; N stored as nitrate only; S 109, 144.3; same trace elements as Stage.1 |
+| Tomato Stage.3 | University of British Columbia 1971, C (57) | Matches P and K; Mg within 1 mg/L; **calcium differs** | Ca 400, 197 ([#401](https://github.com/rafatahmed/Flahax/issues/401)); Mg 45, 44; N 180, 175 (145 + 30); S 144, 197.5 |
+| Lettuce 2 | Resh Lettuce, Florida 1989 and California 1993 (57) | Matches K, P, nitrate-N, S, Mn, Zn, Cu, B and Mo | Ca 190, 200; Mg 45, 40; ammonium-N 15, 25; Fe 4, 5: kept as adaptations (range midpoints on the original web page) |
+| Lettuce General | none | No matching row | The closest row (Anguilla 2010) differs in several values, among them nitrate-N (165, 190) |
+| Cucumber, Tomato | none | No matching row | The book's cucumber and tomato rows are other formulas (Florida 1990, Anguilla 2010); their original web tables remain the source |
+| Pepper, Melons, both strawberry formulas | none | Not in this book | Unchanged: sources as recorded above |
+
+The three tomato stage formulas match the University of British Columbia 1971 formulas in P and K
+and agree within 2 mg/L in Ca (except stage 3) and Mg, which makes that table a candidate for the original stage table. It
+does not settle the nitrogen basis: the book splits nitrogen into ammonium and nitrate, and the
+catalogue stores nitrate only. The audit stays open in
+[#390](https://github.com/rafatahmed/Flahax/issues/390) for the rows no source has closed.
 
 ### Custom formulas and blends
 
