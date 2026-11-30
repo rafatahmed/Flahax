@@ -361,16 +361,16 @@ values are mg/L as N, shown as nitrate-N / ammonium-N.
 
 | Formula | Stored N forms | Original-source status |
 | --- | ---: | --- |
-| Cucumber (Howard Resh) | 140 / 0 | Original generic N140; nitrate-only split not explicit; S150 selects lower endpoint of150–250 |
+| Cucumber (Howard Resh) | 140 / 0 | Confirmed against the archived Resh table (see the original sources checked below): generic N140 from calcium nitrate; S150 is the lower endpoint of the original 150–250 |
 | DEFAULT | 210 / 0 | Present in upstream HydroBuddy, identical to its Hoagland row; original adaptation rationale missing |
 | Hoagland solution | 210 / 0 | Nitrogen agrees with original solution 1; matches Hoagland and Snyder (1933, 1938) in Resh (2022), Table 3.7 (see the cross-check below); molybdenum is an adaptation |
-| Lettuce 2 (Howard Resh) | 165 / 15 | Original Resh N split verified; Ca/Mg/Fe are range midpoints; S113 absent from original webpage |
-| Lettuce General (Howard Resh) | 165 / 15 | Original Resh N split verified; Ca/Mg/Fe are range midpoints; S65 absent from original webpage |
-| Melons (Douglas Peckenpaugh) | 215 / 0 | Peckenpaugh (2004), p.85 recovered in publisher preview: Nitrogen215; phosphate/molybdate mass basis unresolved |
-| Pepper (Howard Resh) | 190 / 18 | Original N split verified; SO4 360 versus catalogue S360; original Fe1.5–3.0 versus catalogue5 |
-| Strawberry Drip Irrigation (schundler.com) | 80 / 0 | Original table recovered: N80 without form split; S180 absent |
-| Strawberry Fruiting (growing edge) | 128 / 0 | Original anthology table p.39 recovered: Nitrogen128 without form split; molybdate label needs basis clarification |
-| Tomato (Howard Resh) | 140 / 0 | Original author table recovered; generic N, without an explicit nitrogen-form split |
+| Lettuce 2 (Howard Resh) | 165 / 15 | Confirmed against the archived Resh table; Ca, Mg and Fe are range midpoints (180–200, 40–50, 3–5); S113 is not in the original and was added |
+| Lettuce General (Howard Resh) | 165 / 15 | Confirmed against the archived Resh table; Ca, Mg and Fe are range midpoints; S65 is not in the original and was added |
+| Melons (Douglas Peckenpaugh) | 215 / 0 | Confirmed value by value against Peckenpaugh (2004), p.85 (page image); the page prints "Phosphate" and "Molybdate" without a mass basis, which stays unresolved |
+| Pepper (Howard Resh) | 190 / 18 | Confirmed against the archived Resh table except two values: sulfate (SO4) 360 against stored sulfur 360, and iron 1.5–3.0 against 5 (open as [#403](https://github.com/rafatahmed/Flahax/issues/403)) |
+| Strawberry Drip Irrigation (schundler.com) | 80 / 0 | Confirmed against the Schundler article for every element it lists (generic N80); S180 is not in the article and was added |
+| Strawberry Fruiting (growing edge) | 128 / 0 | Confirmed value by value against *The Best of Growing Edge 3*, p.39 (page image); the page prints generic "Nitrogen" and "Molybdate" without a basis, which stays unresolved |
+| Tomato (Howard Resh) | 140 / 0 | Confirmed against the archived Resh table: N140 comes from calcium nitrate and potassium nitrate, so it is nitrate-N by source; Fe 5 from 2 g of iron chelate per 10 US gallons |
 | Tomato Stage.1 - 10-14 days (Howard Resh) | 100 / 0 | Candidate source: Resh (2022), Table 3.7, University of British Columbia 1971 formula A; original stage table not found (see the cross-check below) |
 | Tomato Stage.2 - first cluster (Howard Resh) | 130 / 0 | Candidate source: Resh (2022), Table 3.7, University of British Columbia 1971 formula B; original stage table not found (see the cross-check below) |
 | Tomato Stage.3 - to plant maturity (Howard Resh) | 180 / 0 | Candidate source: Resh (2022), Table 3.7, University of British Columbia 1971 formula C; calcium 400 against the table's 197 is open as [#401](https://github.com/rafatahmed/Flahax/issues/401) |
@@ -419,6 +419,22 @@ and the fruiting-strawberry table in
 Full page-image verification and the original mass basis of phosphate/molybdate
 labels remain outstanding. Generic Nitrogen is not an explicit nitrate-N label.
 
+### Original sources checked on 2026-11-30
+
+Each source below was read and compared with the stored targets value by value. The two book
+pages were checked as page images; the web pages are archived captures. Where a value is "added",
+the source does not contain it.
+
+| Formula | Source | Result |
+| --- | --- | --- |
+| Cucumber | [Resh, Hydroponic Cucumbers, archived 2023-02-03](https://web.archive.org/web/20230203170159/http://howardresh.com/dr-howard-resh-hydroponic-services/hydroponic-cucumbers/) | Every value matches. S is given as 150–250; 150 is stored. N140 (calcium nitrate) is generic. |
+| Tomato | [Resh, Hydroponic Culture of Tomatoes, archived 2022-11-27](https://web.archive.org/web/20221127114539/http://howardresh.com/dr-howard-resh-hydroponic-services/hydroponic-tomatoes/), Table 1 and the note under Table 2 | Every value matches, including Fe 5. The page says tomato formulations come at three levels for commercial growers but prints only the general one. |
+| Pepper | [Resh, Hydroponic Culture Peppers II, archived 2023-02-03](https://web.archive.org/web/20230203165222/http://howardresh.com/dr-howard-resh-hydroponic-services/hydroponic-culture-peppers-ii/), Table 1 | Matches except the sulfur heading (SO4 360, stored as S 360) and iron (1.5–3.0, stored 5): [#403](https://github.com/rafatahmed/Flahax/issues/403). |
+| Lettuce 2, Lettuce General | [Resh, Hydroponic Lettuce Production I, archived 2023-03-30](https://web.archive.org/web/20230330111900/http://howardresh.com/dr-howard-resh-hydroponic-services/hydroponic-lettuce-production-i/) | Every value matches; Ca 180–200, Mg 40–50 and Fe 3–5 are stored as midpoints. The page has no sulfur, so S113 and S65 were added. |
+| Strawberry Drip Irrigation | [Schundler, Hydroponic Culture of Strawberries in Perlite](http://www.schundler.com/strawberries.htm) | Every listed element matches (N80, P45, K100, Ca200, Mg50, Fe3, B, Mn, Zn, Cu, Mo). No sulfur row, so S180 was added. |
+| Melons | Peckenpaugh, *Hydroponic Solutions* (2004), p.85 | Every value matches: N215, phosphate 86, K343, Mg85, Ca175, sulfur 113, Fe6.8, Mn1.97, Zn0.25, B0.7, Cu0.07, molybdate 0.05. Labels "Phosphate" and "Molybdate" have no stated basis. |
+| Strawberry Fruiting | *The Best of Growing Edge 3*, p.39 | Every value matches: N128, P58, K211, Mg40, Ca104, S54, Fe5, Mn2, Zn0.25, B0.7, Cu0.07, molybdate 0.05. Generic "Nitrogen"; "Molybdate" has no stated basis. |
+
 ### Cross-check against Resh (2022)
 
 Howard M. Resh, *Hydroponic Food Production: A Definitive Guidebook for the Advanced Home Gardener
@@ -444,8 +460,9 @@ by this comparison.
 The three tomato stage formulas match the University of British Columbia 1971 formulas in P and K
 and agree within 2 mg/L in Ca (except stage 3) and Mg, which makes that table a candidate for the original stage table. It
 does not settle the nitrogen basis: the book splits nitrogen into ammonium and nitrate, and the
-catalogue stores nitrate only. The audit stays open in
-[#390](https://github.com/rafatahmed/Flahax/issues/390) for the rows no source has closed.
+catalogue stores nitrate only. Two items remain open in
+[#390](https://github.com/rafatahmed/Flahax/issues/390): the original staged tomato tables, and the
+mass basis of the phosphate and molybdate labels on the two book pages.
 
 ### Custom formulas and blends
 
