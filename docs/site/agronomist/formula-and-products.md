@@ -359,45 +359,55 @@ The formula names below are retained catalogue attributions. They do not establi
 that the current targets reproduce an original publication verbatim. Nitrogen
 values are mg/L as N, shown as nitrate-N / ammonium-N.
 
-| Formula | Stored N forms | Original-source status |
-| --- | ---: | --- |
-| Cucumber (Howard Resh) | 140 / 0 | Confirmed against the archived Resh table (see the original sources checked below): generic N140 from calcium nitrate; S150 is the lower endpoint of the original 150–250 |
-| DEFAULT | 210 / 0 | Present in upstream HydroBuddy, identical to its Hoagland row; original adaptation rationale missing |
-| Hoagland solution | 210 / 0 | Nitrogen agrees with original solution 1; matches Hoagland and Snyder (1933, 1938) in Resh (2022), Table 3.7 (see the cross-check below); molybdenum is an adaptation |
-| Lettuce 2 (Howard Resh) | 165 / 15 | Confirmed against the archived Resh table; Ca, Mg and Fe are range midpoints (180–200, 40–50, 3–5); S113 is not in the original and was added |
-| Lettuce General (Howard Resh) | 165 / 15 | Confirmed against the archived Resh table; Ca, Mg and Fe are range midpoints; S65 is not in the original and was added |
-| Melons (Douglas Peckenpaugh) | 215 / 0 | Confirmed value by value against Peckenpaugh (2004), p.85 (page image); the page prints "Phosphate" and "Molybdate" without a mass basis, which stays unresolved |
-| Pepper (Howard Resh) | 190 / 18 | Confirmed against the archived Resh table. Corrected in [#403](https://github.com/rafatahmed/Flahax/issues/403): the original sulfate (SO4) 360 is stored as sulfur 120.1499 (360 x 32.06 / 96.06, the conversion the water inputs use), and iron as 2.25, the midpoint of the original 1.5–3.0 |
-| Strawberry Drip Irrigation (schundler.com) | 80 / 0 | Confirmed against the Schundler article for every element it lists (generic N80); S180 is not in the article and was added |
-| Strawberry Fruiting (growing edge) | 128 / 0 | Confirmed value by value against *The Best of Growing Edge 3*, p.39 (page image); the page prints generic "Nitrogen" and "Molybdate" without a basis, which stays unresolved |
-| Tomato (Howard Resh) | 140 / 0 | Confirmed against the archived Resh table: N140 comes from calcium nitrate and potassium nitrate, so it is nitrate-N by source; Fe 5 from 2 g of iron chelate per 10 US gallons |
-| Tomato Stage.1 - 10-14 days (Howard Resh) | 100 / 0 | Candidate source: Resh (2022), Table 3.7, University of British Columbia 1971 formula A; original stage table not found (see the cross-check below) |
-| Tomato Stage.2 - first cluster (Howard Resh) | 130 / 0 | Candidate source: Resh (2022), Table 3.7, University of British Columbia 1971 formula B; original stage table not found (see the cross-check below) |
-| Tomato Stage.3 - to plant maturity (Howard Resh) | 180 / 0 | Candidate source: Resh (2022), Table 3.7, University of British Columbia 1971 formula C; calcium corrected from 400 to the table's 197 in [#401](https://github.com/rafatahmed/Flahax/issues/401) |
+Each formula has one state:
+
+- **confirmed**: every stored value equals the original source, rounding aside.
+- **confirmed with adaptations**: every other value equals the source; the values that differ are
+  listed under [adaptation records](#adaptation-records) with the source value beside them and the reason.
+- **candidate source**: no original table for the formula was found; the closest published
+  formula is named and its differences are listed.
+
+| Formula | Stored N forms | State | Original-source status |
+| --- | ---: | --- | --- |
+| Cucumber (Howard Resh) | 140 / 0 | confirmed with adaptations | Confirmed against the archived Resh table (see the original sources checked below): generic N140 from calcium nitrate; S150 is the lower endpoint of the original 150–250 |
+| DEFAULT | 210 / 0 | confirmed with adaptations | The upstream HydroBuddy default, identical to its Hoagland row: the macronutrients of Hoagland and Arnon solution 1 rounded to whole mg/L, and its trace elements except molybdenum (0.05, source 0.01); iron 2.9 has no mg/L figure in the source. Both are adaptations |
+| Hoagland solution | 210 / 0 | confirmed with adaptations | Confirmed against Hoagland and Arnon solution 1 (printed p.31): the macronutrients are its molarities rounded to whole mg/L and the trace elements are as printed. Molybdenum was 0.05 and is now the source's 0.01 ([#390](https://github.com/rafatahmed/Flahax/issues/390)); iron 2.9 has no mg/L figure in the source (adaptation) |
+| Lettuce 2 (Howard Resh) | 165 / 15 | confirmed with adaptations | Confirmed against the archived Resh table; Ca, Mg and Fe are range midpoints (180–200, 40–50, 3–5); S113 is not in the original and was added |
+| Lettuce General (Howard Resh) | 165 / 15 | confirmed with adaptations | Confirmed against the archived Resh table; Ca, Mg and Fe are range midpoints; S65 is not in the original and was added |
+| Melons (Douglas Peckenpaugh) | 215 / 0 | confirmed with adaptations | Confirmed value by value against Peckenpaugh (2004), p.85 (page image); the page prints "Phosphate" and "Molybdate" without a mass basis, which stays unresolved |
+| Pepper (Howard Resh) | 190 / 18 | confirmed with adaptations | Confirmed against the archived Resh table. Corrected in [#403](https://github.com/rafatahmed/Flahax/issues/403): the original sulfate (SO4) 360 is stored as sulfur 120.1499 (360 x 32.06 / 96.06, the conversion the water inputs use), and iron as 2.25, the midpoint of the original 1.5–3.0 |
+| Strawberry Drip Irrigation (schundler.com) | 80 / 0 | confirmed with adaptations | Confirmed against the Schundler article for every element it lists (generic N80); S180 is not in the article and was added |
+| Strawberry Fruiting (growing edge) | 128 / 0 | confirmed with adaptations | Confirmed value by value against *The Best of Growing Edge 3*, p.39 (page image); the page prints generic "Nitrogen" and "Molybdate" without a basis, which stays unresolved |
+| Tomato (Howard Resh) | 140 / 0 | confirmed | Confirmed against the archived Resh table: N140 comes from calcium nitrate and potassium nitrate, so it is nitrate-N by source; Fe 5 from 2 g of iron chelate per 10 US gallons |
+| Tomato Stage.1 - 10-14 days (Howard Resh) | 100 / 0 | candidate source | Candidate source: Resh (2022), Table 3.7, University of British Columbia 1971 formula A; original stage table not found (see the cross-check below) |
+| Tomato Stage.2 - first cluster (Howard Resh) | 130 / 0 | candidate source | Candidate source: Resh (2022), Table 3.7, University of British Columbia 1971 formula B; original stage table not found (see the cross-check below) |
+| Tomato Stage.3 - to plant maturity (Howard Resh) | 180 / 0 | candidate source | Candidate source: Resh (2022), Table 3.7, University of British Columbia 1971 formula C; calcium corrected from 400 to the table's 197 in [#401](https://github.com/rafatahmed/Flahax/issues/401) |
 
 [Hoagland and Arnon, printed page 31](https://www.ars.usda.gov/ARSUserFiles/50820500/GPRG/Hoagland_WaterCultureMethodForGrowingPlantsWithoutSoil.pdf)
 specifies solution 1 with 5 mmol/L potassium nitrate and 5 mmol/L calcium nitrate:
-15 mmol/L nitrate-N, approximately 210 mg/L as N. Its molybdenum is 0.01 ppm;
-the catalogue has 0.05. That difference requires an adaptation record before
-calling it a transcription defect. Solution 2 has a different nitrogen split.
+15 mmol/L nitrate-N, approximately 210 mg/L as N. With 1 mmol/L potassium phosphate and 2 mmol/L
+magnesium sulfate, the stored macronutrients are its amounts rounded to whole mg/L (nitrogen 210.1,
+potassium 234.6, calcium 200.4, magnesium 48.6, phosphorus 31.0, sulfur 64.1). Its trace elements are
+boron 0.5, manganese 0.5, zinc 0.05, copper 0.02 and molybdenum 0.01 ppm; iron is added as a 0.5 % tartrate
+solution without a ppm figure. Solution 2 has a different nitrogen split.
 
 [Pinho et al. (2024), Methods](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0295811)
 reports nitrate-N 165 and ammonium-N 15 in its lettuce experiment. The target
 profile matches Lettuce General; Lettuce 2 has a different sulfur target.
 This establishes the experiment's recipe; the original Resh webpage independently supports its nitrogen split but omits sulfur.
 
-Issue #201 records the provenance audit, including unresolved edition, page/table,
-nutrient-heading, unit and adaptation evidence. No verified nitrogen discrepancy currently justifies changing
-the stored targets. An unresolved source does not establish either correctness or
-an error, and does not authorize converting nitrate targets into total-N targets.
+Issues #201 and [#390](https://github.com/rafatahmed/Flahax/issues/390) record the provenance audit. It is
+complete: every formula is confirmed against a primary source or listed with its adaptations, and the three
+staged tomato formulas have a named candidate source. An unresolved source does not establish either
+correctness or an error, and does not authorize converting nitrate targets into total-N targets.
 
 ### Recovered original formula sources
 
-Eleven of the 13 current formula target profiles, including DEFAULT, numerically match
+Ten of the 13 current formula target profiles, including DEFAULT, numerically match
 [HydroBuddy's formulation database](https://github.com/danielfppps/hydrobuddy/blob/master/formulations_win.dbf)
-(blob `5232e894cd911ca7aeba6462c410e4222e814f52`). The other two, Pepper (Howard Resh) and
-Tomato Stage.3, were corrected to their sources in #403 and #401 and now differ from HydroBuddy's
-values (sulfur 360 and iron 5; calcium 400). This establishes an upstream
+(blob `5232e894cd911ca7aeba6462c410e4222e814f52`). The other three, Pepper (Howard Resh),
+Tomato Stage.3 and Hoagland solution, were corrected to their sources in #403, #401 and #390 and now
+differ from HydroBuddy's values (sulfur 360 and iron 5; calcium 400; molybdenum 0.05). This establishes an upstream
 matching record, not the scientific validity of the original attribution or proof
 of the historical import mechanism.
 
@@ -450,7 +460,7 @@ by this comparison.
 
 | Catalogue formula | Row in Table 3.7 (book page) | Result | Values that differ (catalogue, book) |
 | --- | --- | --- | --- |
-| DEFAULT, Hoagland solution | Hoagland and Snyder 1933, 1938 (56) | Confirmed | Mg 49, 48; K 235, 234 (rounding). Mo 0.05, 0.016 and 0.01: an adaptation |
+| DEFAULT, Hoagland solution | Hoagland and Snyder 1933, 1938 (56) | Confirmed | Mg 49, 48; K 235, 234 (rounding: solution 1 gives 48.6 and 234.6). Mo: Hoagland solution 0.01 and DEFAULT 0.05, book cells 0.016 and 0.01 |
 | Tomato Stage.1 | University of British Columbia 1971, A (57) | Matches P and K; Ca and Mg within 2 mg/L | Ca 100, 98; Mg 20, 22; N 100 as nitrate, 80 nitrate plus 10 ammonium; S 53, 83.2; Fe 3, 2; Mn 0.8, 0.5; Cu 0.07, 0.03; Zn 0.1, 0.05; B 0.3, 0.5; Mo 0.03, 0.02 |
 | Tomato Stage.2 | University of British Columbia 1971, B (57) | Matches P, K and Mg; Ca within 2 mg/L; total N equal (130 = 110 + 20) | Ca 150, 148; N stored as nitrate only; S 109, 144.3; same trace elements as Stage.1 |
 | Tomato Stage.3 | University of British Columbia 1971, C (57) | Matches P, K and Ca; Mg within 1 mg/L | Mg 45, 44; N 180, 175 (145 + 30); S 144, 197.5. Calcium was stored as 400 and is now the table's 197 ([#401](https://github.com/rafatahmed/Flahax/issues/401)) |
@@ -462,9 +472,42 @@ by this comparison.
 The three tomato stage formulas match the University of British Columbia 1971 formulas in P and K
 and agree within 2 mg/L in Ca (except stage 3) and Mg, which makes that table a candidate for the original stage table. It
 does not settle the nitrogen basis: the book splits nitrogen into ammonium and nitrate, and the
-catalogue stores nitrate only. Two items remain open in
-[#390](https://github.com/rafatahmed/Flahax/issues/390): the original staged tomato tables, and the
-mass basis of the phosphate and molybdate labels on the two book pages.
+catalogue stores nitrate only.
+
+The original staged tomato tables were searched for in this book and on the web and were not found. The only
+copies online are spreadsheets that repeat HydroBuddy's catalogue values, which are not an original, so the
+three stage formulas stay *candidate source*. The two book pages print "Phosphate" (melons) and "Molybdate"
+without a basis. The stored values are element P and Mo; for melons, the nutrient charge subtotal is -2.7 %
+with the 86 read as phosphorus and +4.9 % if it were phosphate mass, which supports the element basis.
+Both are listed below.
+
+### Adaptation records
+
+Every stored value that is not the source's own figure, with the source value beside it. A value that
+equals its source (rounding aside) is not listed.
+
+| Formula | Nutrient | Stored | Source value | Reason |
+| --- | --- | ---: | --- | --- |
+| Cucumber | S | 150 | 150–250 | lower endpoint of the original range |
+| DEFAULT | Mo | 0.05 | 0.01 (Hoagland and Arnon solution 1) | the upstream HydroBuddy default value, kept |
+| DEFAULT, Hoagland solution | Fe | 2.9 | no mg/L figure (0.5 % iron tartrate, 1 cc per litre about twice a week) | the upstream value; the source states no concentration |
+| Lettuce 2, Lettuce General | Ca | 190 | 180–200 | midpoint of the original range |
+| Lettuce 2, Lettuce General | Mg | 45 | 40–50 | midpoint of the original range |
+| Lettuce 2, Lettuce General | Fe | 4 | 3–5 | midpoint of the original range |
+| Lettuce 2 | S | 113 | not in the source | added; the original lists no sulfur |
+| Lettuce General | S | 65 | not in the source | added; the original lists no sulfur |
+| Melons | N | 215 | "Nitrogen 215", no form split | stored as nitrate-N |
+| Melons | P | 86 | "Phosphate 86", no basis | stored as element P (charge subtotal -2.7 %; +4.9 % as phosphate mass) |
+| Melons | Mo | 0.05 | "Molybdate 0.05", no basis | stored as Mo (about 0.03 if it were molybdate mass) |
+| Pepper | S | 120.1499 | sulfate (SO4) 360 | converted to sulfur with the ion mass 96.06 ([#403](https://github.com/rafatahmed/Flahax/issues/403)) |
+| Pepper | Fe | 2.25 | 1.5–3.0 | midpoint of the original range ([#403](https://github.com/rafatahmed/Flahax/issues/403)) |
+| Strawberry Drip Irrigation | N | 80 | "N 80", no form split | stored as nitrate-N |
+| Strawberry Drip Irrigation | S | 180 | not in the source | added; the article lists no sulfur |
+| Strawberry Fruiting | N | 128 | "Nitrogen 128", no form split | stored as nitrate-N |
+| Strawberry Fruiting | Mo | 0.05 | "Molybdate 0.05", no basis | stored as Mo (about 0.03 if it were molybdate mass) |
+| Tomato Stage.1, 2, 3 | N | 100, 130, 180 | University of British Columbia 1971 A, B, C: nitrogen 90, 130, 175 (nitrate plus ammonium) | stored as nitrate-N |
+| Tomato Stage.1, 2, 3 | S | 53, 109, 144 | 83.2, 144.3, 197.5 | basis of the source's sulfur column not stated |
+| Tomato Stage.1, 2, 3 | Fe, Mn, Cu, Zn, B, Mo | 3, 0.8, 0.07, 0.1, 0.3, 0.03 | 2, 0.5, 0.03, 0.05, 0.5, 0.02 | the candidate row's trace elements differ; the stored Mn, Cu, Zn, B and Mo are those of the general tomato table, and Fe is 3 |
 
 ### Custom formulas and blends
 

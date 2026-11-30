@@ -31,6 +31,7 @@ Development checkout: 0.7.2.dev0. Default recipes and statuses can differ from 0
 ### Fixed
 
 - Pepper (Howard Resh) stores the original sulfate 360 as sulfur 120.1499 (was 360, a threefold error) and iron 2.25, the midpoint of the original 1.5 to 3.0 (was 5); its charge subtotal goes from 39 % out of balance to 1 %, and it now meets its own targets (#403)
+- Hoagland solution stores molybdenum 0.01, the value in Hoagland and Arnon solution 1 (was 0.05); DEFAULT keeps the upstream 0.05. The formula page now gives every formula a provenance state and lists each adaptation with its source value, and a test keeps the page and the catalogue in step (#390)
 - Tomato Stage.3 stores calcium 197, the value in Resh (2022), Table 3.7 (was 400, equal to its potassium); its charge subtotal goes from 29 % out of balance to under 1 % (#401)
 
 ## [0.7.1] - 2026-11-28
