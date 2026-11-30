@@ -14,6 +14,9 @@ laboratory/field validation and does not authorize dosing or deployment.
 See the [migration guide](../start/migration.md) and
 [computational assessment](computational-review.md).
 
+Revisions in these records before the November 2026 rewrite are cited by their old ID; the
+[history map](history-map.md) gives the commit in `main` for each.
+
 Each section is a record written at the time. Words such as "unpublished",
 "remaining" or "outstanding" describe that moment, not today.
 
