@@ -3,8 +3,11 @@
 The N1 regression matrix uses the public `plan_ratio_recipe` interface. Run:
 
 ```console
-python -m unittest tests.test_ratio_allocation_reliability
+python -m unittest discover -s tests -t . -p "test_ratio_allocation_reliability*.py"
 ```
+
+The matrix is spread over six modules, one for each of the five slowest cases (about two minutes
+each) and one for the rest, so that each runs well within five minutes.
 
 The matrix contains twelve distinct cases: four feasible strengths (1.0, 1.1,
 1.2 and 1.26 mmol/L), four independently infeasible inventories, and four boundary

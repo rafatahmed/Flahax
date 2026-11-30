@@ -19,7 +19,7 @@ from flahax.mix_store import Store, bind_session, verify_session, check_saved_st
 from flahax.mix_cli import options_for, check_session
 from flahax.mix_store import migrate_session
 from flahax.batch_cli import render_saved_result
-from tests.test_mix_cli import GOOD_SESSION
+from tests.mix_cli_support import GOOD_SESSION
 
 
 class AcceptanceTests(unittest.TestCase):

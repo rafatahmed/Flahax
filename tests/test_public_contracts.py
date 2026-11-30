@@ -159,7 +159,7 @@ class PublicContractTests(unittest.TestCase):
 
     def test_plain_mix_subprocess_replays_bound_session_without_waiving_limits(self):
         from flahax.mix_store import Store
-        from tests.test_mix_cli import GOOD_SESSION
+        from tests.mix_cli_support import GOOD_SESSION
 
         with tempfile.TemporaryDirectory() as tmp:
             store = Store(tmp)

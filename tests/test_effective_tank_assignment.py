@@ -13,7 +13,7 @@ import unittest
 
 from flahax import summarize_batch
 from tests.test_glossary_stock_terms import GLOSSARY, entry
-from tests.test_grower_outputs import PACKAGED, PACKAGED_PRODUCTS, workflow
+from tests.grower_outputs_support import PACKAGED, PACKAGED_PRODUCTS, workflow
 
 BY_NAME = {p['name']: p for p in PACKAGED_PRODUCTS}
 

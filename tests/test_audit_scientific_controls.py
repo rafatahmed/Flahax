@@ -126,7 +126,7 @@ class ScientificAuditRegressionTests(unittest.TestCase):
     # planned.
     def test_f09_grower_summary_preserves_ec_qualification(self):
         self.enterContext(historical_catalogue())
-        from tests.test_grower_outputs import PRODUCTS, workflow
+        from tests.grower_outputs_support import PRODUCTS, workflow
 
         result = workflow('Tomato (Howard Resh)', products=[])
         captured = []

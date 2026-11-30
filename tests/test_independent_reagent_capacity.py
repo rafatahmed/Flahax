@@ -3,57 +3,27 @@
 # Disclaimer: planning software provided without warranty (Apache-2.0, section 7);
 # its results are calculations, not dosing instructions.
 """A separate reagent container does not shrink the nutrient stock
-batch.
-"""
+batch."""
 
 import unittest
 from copy import deepcopy
 import json
 import tempfile
 from pathlib import Path
-
 from flahax.batch_request import BatchOptions, run_batch
 from flahax.report_html import render_report, render_batch_sheet
 from flahax.grower_sheet import render_mix_sheet
 from flahax import load_library
 from flahax.ph_adjustment import catalogue_ph_reagents
+from tests.independent_reagent_support import IndependentReagentCase
 
 
-class IndependentReagentCapacityTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.summary = run_batch(
-            BatchOptions(
-                water='ro',
-                formula='DEFAULT',
-                tank_litres={'A': 100, 'B': 100, 'acid': 10},
-                ratio=100,
-                mode='fill',
-            )
-        )
-
+class IndependentReagentCapacityTests(IndependentReagentCase):
     def test_reagent_capacity_does_not_reduce_nutrient_stock_fill(self):
         summary = self.summary
         self.assertEqual(summary['volumes']['prepared_litres']['A'], 100)
         self.assertEqual(summary['volumes']['prepared_litres']['B'], 100)
         self.assertEqual(summary['batch_litres'], 10000)
-
-    def test_unequal_nutrient_tanks_name_the_limiting_tank_not_the_reagent_container(self):
-        summary = run_batch(
-            BatchOptions(
-                water='ro',
-                formula='DEFAULT',
-                tank_litres={'A': 100, 'B': 200, 'acid': 10},
-                ratio=100,
-                mode='fill',
-            )
-        )
-        self.assertEqual(summary['batch_litres'], 10000)
-        self.assertEqual(summary['volumes']['prepared_litres'], {'A': 100, 'B': 100, 'acid': 10})
-        sheet = render_mix_sheet(summary)
-        self.assertIn('your 100 L tank A sets the batch', sheet)
-        self.assertNotIn('reagent container sets the batch', sheet)
-        self.assertIn('10 fills total (9 refills)', sheet)
 
     def test_reagent_dose_is_split_across_ten_fills_at_the_same_ratio(self):
         summary = self.summary
@@ -68,31 +38,6 @@ class IndependentReagentCapacityTests(unittest.TestCase):
         self.assertAlmostEqual(schedule['dose_ml_last_fill'], total / 10)
         for render in (render_report, render_batch_sheet, render_mix_sheet):
             self.assertIn('10 fills total (9 refills)', render(summary))
-
-    def test_once_mode_scales_the_last_partial_reagent_fill(self):
-        summary = run_batch(
-            BatchOptions(
-                water='ro',
-                formula='DEFAULT',
-                tank_litres={'A': 100, 'B': 100, 'acid': 10},
-                ratio=100,
-                mode='once',
-                irrigation_litres=2500,
-            )
-        )
-        schedule = summary['reagent_preparation']
-        self.assertEqual(summary['volumes']['prepared_litres'], {'A': 25, 'B': 25, 'acid': 10})
-        self.assertEqual(schedule['fills'], 3)
-        self.assertEqual(schedule['refills'], 2)
-        self.assertEqual(schedule['last_fill_litres'], 5)
-        self.assertAlmostEqual(schedule['dose_ml_last_fill'], schedule['dose_ml_per_fill'] / 2)
-        self.assertAlmostEqual(
-            2 * schedule['dose_ml_per_fill'] + schedule['dose_ml_last_fill'],
-            summary['ph']['selected']['volume_ml_per_batch'],
-        )
-        for render in (render_report, render_batch_sheet, render_mix_sheet):
-            self.assertIn('Final partial fill:', render(summary))
-            self.assertIn('make up to 5 L', render(summary))
 
     def test_blocked_batch_has_no_reagent_preparation_schedule(self):
         summary = run_batch(
@@ -160,3 +105,7 @@ class IndependentReagentCapacityTests(unittest.TestCase):
         self.assertEqual(summary['stages']['reagent_preparation']['status'], 'blocked')
         self.assertNotIn('dose_ml_per_fill', summary['reagent_preparation'])
         self.assertTrue(any('reagent_preparation:' in w for w in summary['warnings']))
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -19,7 +19,7 @@ from flahax.stock_solubility import (
     exceeds_message,
     load_solubility_table,
 )
-from tests.test_grower_outputs import PACKAGED, PACKAGED_PRODUCTS, workflow
+from tests.grower_outputs_support import PACKAGED, PACKAGED_PRODUCTS, workflow
 
 BY_NAME = {p['name']: p for p in PACKAGED_PRODUCTS}
 VOLUME_UNSPECIFIED = 'g/L (volume basis unspecified by source)'

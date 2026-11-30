@@ -425,7 +425,7 @@ class FallbackTests(unittest.TestCase):
 
 class ReagentReviewTuiTests(unittest.TestCase):
     def test_review_saves_new_availability_and_preserves_original_session(self):
-        from tests.test_mix_cli import GOOD_SESSION
+        from tests.mix_cli_support import GOOD_SESSION
 
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

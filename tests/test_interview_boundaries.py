@@ -13,7 +13,7 @@ from unittest.mock import Mock, patch
 from flahax import DeliveryError, load_library
 from flahax import mix_cli as cli
 from flahax.mix_store import Store
-from tests.test_mix_cli import Script
+from tests.mix_cli_support import Script
 
 
 class InterviewBoundaryTests(unittest.TestCase):

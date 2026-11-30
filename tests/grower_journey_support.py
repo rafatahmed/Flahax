@@ -109,9 +109,7 @@ def check_grower_outputs(case, summary, report, sheet):
 
 
 class CatalogueFormulaChecks:
-    """One real ``batch`` run per packaged formula. The catalogue is checked in two
-    modules (even and odd formula positions) so that each stays within five minutes.
-    """
+    """One real ``batch`` run per packaged formula."""
 
     def check_formula(self, formula):
         from flahax.requirement_fit import PH_TOLERANCE, met
@@ -178,8 +176,16 @@ class CatalogueFormulaChecks:
             self.assertEqual(summary['status'], 'requires_review')
 
 
-def install_formula_tests(case_class, remainder):
-    """Add one test per packaged formula whose position is ``remainder`` modulo 2."""
+CATALOGUE_PARTS = 4
+
+
+def install_formula_tests(case_class, part):
+    """Add one test per packaged formula in ``part`` (numbered from 1) of the catalogue.
+
+    Formula ``i`` belongs to part ``i % CATALOGUE_PARTS + 1``, so a formula added later joins a
+    part without any module changing. The catalogue is checked in four modules so that each stays
+    near two minutes.
+    """
 
     def install(index, name):
         def test(self):
@@ -190,5 +196,5 @@ def install_formula_tests(case_class, remainder):
         setattr(case_class, f'test_formula_{index:02d}_{slug}', test)
 
     for index, formula in enumerate(load_library()['formulas']):
-        if index % 2 == remainder:
+        if index % CATALOGUE_PARTS + 1 == part:
             install(index, formula['name'])

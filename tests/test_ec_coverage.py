@@ -117,7 +117,7 @@ class CoverageTests(unittest.TestCase):
         self.enterContext(historical_catalogue())
         from flahax.batch_summary import summarize_batch
         from flahax.report_html import render_report, render_batch_sheet
-        from tests.test_grower_outputs import workflow, PRODUCTS
+        from tests.grower_outputs_support import workflow, PRODUCTS
 
         summary = summarize_batch(
             workflow('Tomato (Howard Resh)', products=[]),
