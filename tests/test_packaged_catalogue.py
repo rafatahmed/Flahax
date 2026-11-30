@@ -73,7 +73,7 @@ FORMULAS = [
             'Mn': 0.5,
             'Zn': 0.05,
             'Cu': 0.02,
-            'Mo': 0.05,
+            'Mo': 0.01,
         },
     ),
     (
@@ -369,6 +369,26 @@ class PackagedCatalogueTests(unittest.TestCase):
             with self.subTest(name):
                 balance = target_ion_balance(formulas[name]['targets'])
                 self.assertLess(abs(balance['imbalancePercent']), 2.0)
+
+    def test_hoagland_solution_is_hoagland_and_arnon_solution_1(self):
+        # Solution 1 (Hoagland and Arnon, printed p.31) is, per litre, 1 mmol KH2PO4, 5 mmol KNO3,
+        # 5 mmol Ca(NO3)2 and 2 mmol MgSO4, with the trace elements B 0.5, Mn 0.5, Zn 0.05, Cu
+        # 0.02 and Mo 0.01 mg/L. The stored macronutrients are those amounts rounded to whole
+        # mg/L, and molybdenum is the source value (it was 0.05, #390). Iron has no mg/L figure
+        # in the source.
+        stored = {f['name']: f for f in load_library()['formulas']}['Hoagland solution']['targets']
+        expected = {
+            'N_NO3': 15 * MOLAR_MASS['N'],
+            'K': 6 * MOLAR_MASS['K'],
+            'Ca': 5 * MOLAR_MASS['Ca'],
+            'Mg': 2 * MOLAR_MASS['Mg'],
+            'P': 1 * MOLAR_MASS['P'],
+            'S': 2 * MOLAR_MASS['S'],
+        }
+        for symbol, value in expected.items():
+            self.assertEqual(stored[symbol], round(value), symbol)
+        for symbol, value in dict(B=0.5, Mn=0.5, Zn=0.05, Cu=0.02, Mo=0.01).items():
+            self.assertEqual(stored[symbol], value, symbol)
 
     def test_pepper_sulfur_is_the_original_sulfate_expressed_as_sulfur(self):
         # The original table lists sulfate (SO4) 360 mg/L. The codebase converts sulfate to
