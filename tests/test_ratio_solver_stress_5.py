@@ -2,18 +2,20 @@
 # SPDX-License-Identifier: Apache-2.0
 # Disclaimer: planning software provided without warranty (Apache-2.0, section 7);
 # its results are calculations, not dosing instructions.
-"""The grower journey over the packaged catalogue: formulas at odd positions."""
+"""N3 bounded supported-domain stress, chunk 5: each generated method runs one complete
+uncertainty-preserving recipe (about two minutes for the chunk).
+"""
 
 import unittest
 
-from tests.grower_journey_support import CatalogueFormulaChecks, install_formula_tests
+from tests.ratio_solver_stress_support import install_stress_chunk
 
 
-class CatalogueFitOddTests(CatalogueFormulaChecks, unittest.TestCase):
+class SolverStressChunk5Tests(unittest.TestCase):
     pass
 
 
-install_formula_tests(CatalogueFitOddTests, 1)
+install_stress_chunk(SolverStressChunk5Tests, 5)
 
 
 if __name__ == '__main__':

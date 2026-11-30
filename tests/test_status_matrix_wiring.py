@@ -6,13 +6,9 @@
 
 import json
 from pathlib import Path
-import tempfile
 import unittest
 from unittest import mock
-
-from flahax.batch_request import BatchOptions, run_batch
 from types import SimpleNamespace
-
 from flahax.batch_summary import (
     _ph_findings,
     _stage_review_findings,
@@ -21,100 +17,12 @@ from flahax.batch_summary import (
 )
 from flahax.result_wording import matrix_summary, review_reason
 from flahax.delivery_contracts import DeliveryError
-
-ACID = ['HNO3:0.65:1.3']
-WELL = dict(
-    id='station-104',
-    measured_ph=7.8,
-    mg_per_litre=dict(
-        Ca=244, Mg=100.8, K=44.2, Na=680, Cl=1280.4, S=241.43, N_NO3=3.474, HCO3=196.9
-    ),
-)
+from tests.status_matrix_support import RecipeVerdictCase, batch, codes
 
 
-def batch(**options):
-    base = dict(water='ro', formula='Tomato (Howard Resh)', acid=ACID, ratio=100)
-    base.update(options)
-    return run_batch(BatchOptions(**base))
-
-
-def codes(summary, cell):
-    cells = summary['matrix']['cells']
-    found = cells[cell] if cell in cells else summary['matrix'][cell]
-    return [f['code'] for f in found['findings']]
-
-
-class RecipeVerdictTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.base = batch()
-        cls.folder = tempfile.TemporaryDirectory()
-        cls.addClassCleanup(cls.folder.cleanup)
-
-    def exact_targets(self):
-        """The recipe's own achieved nutrients as targets: every target is met by construction."""
-        achieved = {
-            r['symbol']: r['final'] for r in self.base['formulation']['rows'] if r['target']
-        }
-        path = Path(self.folder.name) / 'exact.json'
-        path.write_text(json.dumps(achieved), encoding='utf-8')
-        return str(path)
-
+class RecipeVerdictTests(RecipeVerdictCase):
     def test_status_is_the_recipe_verdict(self):
         self.assertEqual(self.base['status'], self.base['matrix']['recipe'])
-
-    def test_a_recipe_meeting_every_target_and_every_maximum_is_ready(self):
-        # Targets met by construction; the incidental NH4 and Na the products carry are
-        # given declared maxima, so nothing is left for a grower to judge.
-        summary = batch(
-            formula=None, targets=self.exact_targets(), limit=[('N_NH4', 50), ('Na', 50)]
-        )
-        self.assertEqual(
-            [f['code'] for c in summary['matrix']['cells'].values() for f in c['findings']], []
-        )
-        self.assertEqual(summary['status'], 'ready')
-        self.assertEqual(summary['matrix']['recipe'], 'ready')
-
-    def test_an_incidental_nutrient_without_a_maximum_still_means_review(self):
-        # the default amounts of ammonium and sodium are off here: this is the no-maximum path
-        summary = batch(
-            formula=None,
-            targets=self.exact_targets(),
-            ammonium_allowance_percent=0,
-            trace_sodium_mg_per_l=0,
-        )
-        self.assertIn('incidental_no_maximum', codes(summary, 'target_fit'))
-        self.assertEqual(summary['status'], 'requires_review')
-
-    def test_more_tanks_needed_than_declared_keeps_the_recipe_unblocked(self):
-        summary = batch(available_tanks=1)
-        self.assertEqual(summary['tanks']['required_tanks'], 2)
-        self.assertEqual(summary['status'], 'ready')
-        self.assertEqual(summary['matrix']['preparation']['state'], 'does_not_fit')
-        self.assertIn('too_many_tanks', codes(summary, 'preparation'))
-
-    def test_stock_over_capacity_is_a_preparation_finding_only(self):
-        summary = batch(available_tanks=2, tank_capacities=[0.5, 0.5])
-        self.assertEqual(summary['status'], 'ready')
-        self.assertIn('stock_over_capacity', codes(summary, 'preparation'))
-        self.assertEqual(summary['matrix']['preparation']['state'], 'does_not_fit')
-
-    def test_declared_maximum_exceeded_blocks_the_recipe(self):
-        well = Path(self.folder.name) / 'well.json'
-        well.write_text(json.dumps(WELL), encoding='utf-8')
-        summary = batch(water=str(well), limit=[('Na', 10)])
-        self.assertEqual(summary['status'], 'blocked')
-        self.assertIn('declared_maximum_exceeded', codes(summary, 'target_fit'))
-        self.assertEqual(summary['matrix']['cells']['target_fit']['state'], 'blocked')
-
-    def test_precipitation_risk_makes_chemical_stability_review(self):
-        summary = batch(ph=7.0)
-        risk = summary['chemistry']['phase_assessment']['risk']
-        self.assertTrue(risk)
-        self.assertIn('precipitation_risk', codes(summary, 'chemical_stability'))
-        self.assertEqual(
-            summary['matrix']['cells']['chemical_stability']['state'], 'requires_review'
-        )
 
     def test_no_precipitation_risk_leaves_chemical_stability_ready(self):
         self.assertFalse(self.base['chemistry']['phase_assessment']['risk'])
@@ -150,17 +58,6 @@ class RecipeVerdictTests(unittest.TestCase):
         self.assertEqual(summary['statuses']['overall'], summary['matrix']['recipe'])
         self.assertEqual(summary['status'], 'requires_review')
         self.assertIn('ph_recipe_required', codes(summary, 'model_basis'))
-
-    def test_a_miss_inside_a_declared_range_is_not_a_target_miss(self):
-        summary = batch(range_percent=5)
-        deviation = summary['deviation_ranges']
-        self.assertTrue(deviation['allInside'])
-        self.assertNotIn('target_missed', codes(summary, 'target_fit'))
-
-    def test_a_miss_outside_a_declared_range_is_still_a_target_miss(self):
-        summary = batch(range_percent=0.0001)
-        self.assertFalse(summary['deviation_ranges']['allInside'])
-        self.assertIn('target_missed', codes(summary, 'target_fit'))
 
     def test_a_summary_without_a_matrix_still_renders_its_status(self):
         legacy = dict(self.base)

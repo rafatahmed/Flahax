@@ -26,11 +26,18 @@ ROOT = Path(__file__).resolve().parents[1]
 class ParallelRunnerTests(unittest.TestCase):
     def test_each_catalogue_formula_has_an_independent_test_identity(self):
         from flahax import load_library
-        from tests.test_grower_journey_catalogue_even import CatalogueFitEvenTests
-        from tests.test_grower_journey_catalogue_odd import CatalogueFitOddTests
+        from tests.test_grower_journey_catalogue_1 import CatalogueFitPart1Tests
+        from tests.test_grower_journey_catalogue_2 import CatalogueFitPart2Tests
+        from tests.test_grower_journey_catalogue_3 import CatalogueFitPart3Tests
+        from tests.test_grower_journey_catalogue_4 import CatalogueFitPart4Tests
 
         names = [formula['name'] for formula in load_library()['formulas']]
-        classes = (CatalogueFitEvenTests, CatalogueFitOddTests)
+        classes = (
+            CatalogueFitPart1Tests,
+            CatalogueFitPart2Tests,
+            CatalogueFitPart3Tests,
+            CatalogueFitPart4Tests,
+        )
         suites = [unittest.defaultTestLoader.loadTestsFromTestCase(c) for c in classes]
         ids = [case.id() for suite in suites for case in ci_parallel.flatten(suite)]
         self.assertEqual(len(ids), len(names) + 1)  # formulas and inventory guard
@@ -39,10 +46,9 @@ class ParallelRunnerTests(unittest.TestCase):
         # Scheduling witness only; real calculations run in the
         # catalogue cases. Every named case must call the unchanged
         # helper once.
-        with (
-            patch.object(CatalogueFitEvenTests, 'check_formula', side_effect=seen.append),
-            patch.object(CatalogueFitOddTests, 'check_formula', side_effect=seen.append),
-        ):
+        with contextlib.ExitStack() as stack:
+            for cls in classes:
+                stack.enter_context(patch.object(cls, 'check_formula', side_effect=seen.append))
             result = unittest.TestResult()
             for suite in suites:
                 suite.run(result)
@@ -146,7 +152,7 @@ class ParallelRunnerTests(unittest.TestCase):
     def test_collection_retains_scientific_regressions(self):
         ids = [case.id() for case in ci_parallel.flatten(ci_parallel.collect())]
         self.assertIn(
-            'tests.test_ratio_allocation_reliability.AllocationReliabilityTests.test_feasible_1_0',
+            'tests.test_ratio_allocation_reliability_feasible_1_0.AllocationReliabilityFeasible10Tests.test_feasible_1_0',
             ids,
         )
         self.assertIn(

@@ -352,7 +352,7 @@ class RemedyTests(unittest.TestCase):
         from flahax.mix_store import Store, bind_session
         from flahax.mix_cli import options_for
         from flahax.delivery_contracts import DeliveryError
-        from tests.test_mix_cli import GOOD_SESSION
+        from tests.mix_cli_support import GOOD_SESSION
 
         salt = next(s for s in load_library()['salts'] if s['name'] == 'Potassium Sulfate')
         with tempfile.TemporaryDirectory() as tmp:

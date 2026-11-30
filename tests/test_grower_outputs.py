@@ -3,8 +3,7 @@
 # Disclaimer: planning software provided without warranty (Apache-2.0, section 7);
 # its results are calculations, not dosing instructions.
 """Grower outputs shipped in the package: tank grouping, report, batch
-sheet and CLI (#79).
-"""
+sheet and CLI (#79)."""
 
 import contextlib
 import io
@@ -13,19 +12,14 @@ from pathlib import Path
 import re
 import tempfile
 import unittest
-from unittest import mock
-
 from flahax import (
     InjectionRatio,
     StockTank,
     TemperatureCelsius,
     VolumeLitres,
-    catalogue_ph_reagents,
     default_compatibility_rules,
     final_solution_recipe,
     group_tanks,
-    load_library,
-    plan_fertilizer_workflow,
     plan_stocks,
     recommend,
     render_batch_sheet,
@@ -34,8 +28,6 @@ from flahax import (
 )
 from flahax.batch_cli import main as batch
 from flahax.canonical_result import seal_summary
-from flahax.nutrient_acceptance import assess_incidental, assessed_limits
-from flahax.ph_adjustment import judge_candidate
 from flahax.delivery_contracts import DeliveryError
 from flahax.tank_grouping import (
     ANALOGUE,
@@ -46,85 +38,16 @@ from flahax.tank_grouping import (
     product_classes,
 )
 from tests.catalogue_history import historical_catalogue
-
-# The 33c5df2 catalogue products and formulas (Chilli (maximumyield),
-# Potassium Chloride, ...).
-with historical_catalogue():
-    LIBRARY = load_library()
-PRODUCTS = LIBRARY['salts']
-BY_NAME = {p['name']: p for p in PRODUCTS}
-FORMULAS = {f['name']: f['targets'] for f in LIBRARY['formulas']}
-# The packaged catalogue (Flaha Agri Tech Analysis Ver 0.0), for tests
-# re-enabled on it.
-PACKAGED = load_library()
-PACKAGED_PRODUCTS = PACKAGED['salts']
-PACKAGED_FORMULAS = {f['name']: f['targets'] for f in PACKAGED['formulas']}
-ACIDS = [
-    dict(
-        id=f'{f}-example',
-        name=f'{f} example',
-        source='EXAMPLE GRADE',
-        revision='1',
-        recordedAt='2026-10-22T00:00:00Z',
-        chemicalFormula=f,
-        massFraction=m,
-        densityKgPerL=d,
-    )
-    for f, m, d in (('HNO3', 0.60, 1.37), ('H3PO4', 0.75, 1.58))
-]
-RO = dict(
-    water_totals={},
-    water_mass_kg=1000,
-    water_analysis_id='RO',
-    carbon_boundary='closed',
-    temperature_c=25,
-    phases=[],
+from tests.grower_outputs_support import (
+    BY_NAME,
+    MAGNESIUM_PHOSPHATE,
+    PACKAGED,
+    PACKAGED_PRODUCTS,
+    PAGE_65_NO,
+    PRODUCTS,
+    rows,
+    workflow,
 )
-# Yara p. 65: the twelve "No" pairs.
-MAGNESIUM_PHOSPHATE = {
-    frozenset({'Phos. acid', 'KRISTA-MgS'}),
-    frozenset({'KRISTA-MKP', 'KRISTA-MgS'}),
-    frozenset({'KRISTA-MAP', 'KRISTA-MAG'}),
-    frozenset({'KRISTA-MAP', 'KRISTA-MgS'}),
-    frozenset({'KRISTA-MKP', 'KRISTA-MAG'}),
-    frozenset({'Phos. acid', 'KRISTA-MAG'}),
-}
-PAGE_65_NO = {
-    frozenset(pair)
-    for pair in (
-        ('CALCINIT', 'KRISTA-SOP'),
-        ('CALCINIT', 'KRISTA-MKP'),
-        ('CALCINIT', 'KRISTA-MAP'),
-        ('CALCINIT', 'Phos. acid'),
-        ('CALCINIT', 'AS'),
-        ('CALCINIT', 'KRISTA-MgS'),
-        ('KRISTA-MAG', 'KRISTA-MKP'),
-        ('KRISTA-MAG', 'KRISTA-MAP'),
-        ('KRISTA-MAG', 'Phos. acid'),
-        ('KRISTA-MgS', 'KRISTA-MKP'),
-        ('KRISTA-MgS', 'KRISTA-MAP'),
-        ('KRISTA-MgS', 'Phos. acid'),
-    )
-}
-
-
-def rows(*pairs):
-    return [dict(id=BY_NAME[n]['id'], name=n, gramsPerLitre=g) for n, g in pairs]
-
-
-def workflow(formula, products=ACIDS, library=None):
-    library = library or LIBRARY
-    return plan_fertilizer_workflow(
-        library['salts'],
-        {f['name']: f['targets'] for f in library['formulas']}[formula],
-        {},
-        5.8,
-        final_volume=VolumeLitres(1000),
-        equilibrium=RO,
-        ph_adjustment=dict(
-            products=products + catalogue_ph_reagents(), maximum_reagent_volume_litres=5
-        ),
-    )
 
 
 class TankGroupingTests(unittest.TestCase):
@@ -433,160 +356,6 @@ class ReportTests(unittest.TestCase):
         )
 
 
-class IncidentalAssessmentTests(unittest.TestCase):
-    """One assessment of untargeted nutrients: recommend's ammonium
-    allowance, with each source named (#92).
-    """
-
-    TOMATO = 'Tomato (Howard Resh)'
-    NITRIC = dict(products=[ACIDS[0]], maximum_reagent_volume_litres=5)
-
-    @staticmethod
-    def row(recommendation, symbol='N_NH4'):
-        return next(r for r in recommendation['incidentalContributions'] if r['symbol'] == symbol)
-
-    # 33c5df2 catalogue: its fixtures are test_grower_outputs' 33c5df2
-    # PRODUCTS/FORMULAS, and the packaged Tomato (Howard Resh) recipe
-    # mixes at pH 4.89, below the 5.8 target, so no acid candidate is
-    # planned.
-    def test_first_fit_and_refit_rate_ammonium_alike(self):
-        self.enterContext(historical_catalogue())
-        flow = plan_fertilizer_workflow(
-            PRODUCTS,
-            FORMULAS[self.TOMATO],
-            {},
-            5.8,
-            final_volume=VolumeLitres(1000),
-            equilibrium=RO,
-            ph_adjustment=self.NITRIC,
-        )
-        first, refit = (
-            self.row(flow.recommendation),
-            self.row(
-                next(
-                    c.recommendation
-                    for c in flow.stages['ph_adjustment'].value.candidates
-                    if c.target is not None
-                )
-            ),
-        )
-        # G23/D1: no NH4-N target and no maximum, so no allowance is applied
-        # and both fits send their NH4-N for review alike.
-        self.assertEqual(first['assessment'], 'requires_review')
-        self.assertEqual(first['maximumPpm'], refit['maximumPpm'])
-        self.assertIsNone(first['maximumPpm'])
-        self.assertEqual(refit['assessment'], 'requires_review')
-        self.assertEqual(
-            [
-                r['symbol']
-                for r in flow.recommendation['incidentalContributions']
-                if r['assessment'] == 'requires_review'
-            ],
-            ['N_NH4', 'Na'],
-        )  # no NH4-N or Na maximum was declared
-        summary = summarize_batch(flow, PRODUCTS, title='Tomato', water_label='RO')
-        message = summary['stages']['formulation'].get('message') or ''
-        self.assertIn('Na', message)
-        self.assertIn('N_NH4', message)
-        self.assertIsNone(summary['formulation']['ammonium_allowance'])
-
-    def test_each_incidental_names_the_products_that_supply_it(self):
-        flow = plan_fertilizer_workflow(
-            PACKAGED_PRODUCTS,
-            PACKAGED_FORMULAS[self.TOMATO],
-            {},
-            5.8,
-            final_volume=VolumeLitres(1000),
-            equilibrium=RO,
-            ph_adjustment=self.NITRIC,
-        )
-        selected = {s['name'] for s in flow.recommendation['salts']}
-        sources = {
-            p['name']
-            for p in PACKAGED_PRODUCTS
-            if p['name'] in selected and p['elements'].get('N_NH4', 0) > 0
-        }
-        self.assertTrue(sources)
-        self.assertEqual(set(self.row(flow.recommendation)['source']), sources)
-        summary = summarize_batch(flow, PACKAGED_PRODUCTS, title='Tomato', water_label='RO')
-        rows = {r['symbol']: r for r in summary['formulation']['rows']}
-        self.assertIn('Calcium Nitrate (ag grade)', rows['N_NH4']['source'])
-        self.assertNotIn('source', rows['Ca'])
-
-    # 33c5df2 catalogue: its fixtures are test_grower_outputs' 33c5df2
-    # PRODUCTS/FORMULAS, and the packaged Tomato (Howard Resh) recipe
-    # mixes at pH 4.89, below the 5.8 target, so no acid candidate is
-    # planned.
-    def test_explicit_ammonium_maximum_is_preserved_through_ph_candidates(self):
-        self.enterContext(historical_catalogue())
-        limits = {'Na': 50, 'N_NH4': 14}
-        flow = plan_fertilizer_workflow(
-            PRODUCTS,
-            FORMULAS[self.TOMATO],
-            {},
-            5.8,
-            final_volume=VolumeLitres(1000),
-            equilibrium=RO,
-            ph_adjustment=self.NITRIC,
-            maximum_concentrations=limits,
-        )
-        stage = flow.stages['ph_adjustment']
-        self.assertIsNotNone(stage.value.selected)
-        self.assertNotEqual(stage.status, 'blocked')
-        chosen = next(c for c in stage.value.candidates if c.target is not None)
-        self.assertEqual(self.row(chosen.recommendation)['assessment'], 'within_limit')
-        for candidate in stage.value.candidates:
-            self.assertNotIn('N_NH4', candidate.message or '')
-        self.assertNotIn('N_NH4', stage.message or '')
-        seen = []
-
-        def spy(rows, maxima=None):
-            seen.append(assess_incidental(rows, maxima))
-            return seen[-1]
-
-        with mock.patch('flahax.ph_adjustment.assess_incidental', spy):
-            status, _, message, _ = judge_candidate(chosen.recommendation, chosen.target, limits)
-        self.assertNotIn(
-            'N_NH4',
-            [
-                r['symbol']
-                for r in seen[0]['incidentalContributions']
-                if r['assessment'] == 'requires_review'
-            ],
-        )
-        self.assertNotIn('N_NH4', message or '')
-        reviewed = assess_incidental(
-            chosen.recommendation['rows'], assessed_limits(limits, chosen.recommendation)
-        )
-        self.assertNotIn(
-            'N_NH4',
-            [
-                r['symbol']
-                for r in reviewed['incidentalContributions']
-                if r['assessment'] == 'requires_review'
-            ],
-        )
-        self.assertEqual(status, chosen.status)
-
-    def test_declared_ammonium_maximum_wins_over_the_allowance(self):
-        flow = plan_fertilizer_workflow(
-            PACKAGED_PRODUCTS,
-            PACKAGED_FORMULAS[self.TOMATO],
-            {},
-            5.8,
-            maximum_concentrations={'N_NH4': 5},
-        )
-        row = self.row(flow.recommendation)
-        self.assertEqual(row['maximumPpm'], 5)
-        self.assertLessEqual(row['ppm'], 5 + 1e-9)
-        self.assertIsNone(flow.recommendation['ammoniumLimit'])
-
-    def test_recipes_do_not_depend_on_how_the_workflow_assesses(self):
-        direct = recommend(PRODUCTS, FORMULAS[self.TOMATO], {})
-        flow = plan_fertilizer_workflow(PRODUCTS, FORMULAS[self.TOMATO], {}, 5.8)
-        self.assertEqual(flow.recommendation['salts'], direct['salts'])
-
-
 class BatchCommandTests(unittest.TestCase):
     def run_batch(self, *argv):
         out, err = io.StringIO(), io.StringIO()
@@ -705,3 +474,7 @@ class BatchCommandTests(unittest.TestCase):
             self.assertIsNone(summary['water']['balance_ion'])
             self.assertEqual(summary['water']['analysis_mg_per_litre']['Cl'], 1280.4)
             self.assertAlmostEqual(summary['chemistry']['water_ph'], 7.8, places=6)
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -6,44 +6,14 @@
 declarations, no guessed pH.
 
 The pH stage reports what it needs or what the model cannot reach; the
-recipe is produced in every case.
-"""
+recipe is produced in every case."""
 
-import contextlib
-import io
-import json
-from pathlib import Path
-import tempfile
 import unittest
-
 from flahax import calculate_equilibrium_ph
-from flahax.batch_cli import main as batch
-
-FORMULA = 'Lettuce 2 (Howard Resh)'
-ALKALINITY_MESSAGE = 'measure alkalinity (HCO3) of the water'
-RANGE_REASON = "ionic strength above 0.1 mol/kg: outside the activity model's range"
-WELL = dict(Ca=60, Mg=20, K=5, Na=30, Cl=40, S=20, N_NO3=3)
+from tests.ph_inputs_support import ALKALINITY_MESSAGE, PhInputCase, RANGE_REASON, WELL
 
 
-class PhInputTests(unittest.TestCase):
-    def run_batch(self, *argv):
-        out, err = io.StringIO(), io.StringIO()
-        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-            code = batch(list(argv))
-        return code, err.getvalue()
-
-    def summary(self, water, **extra):
-        with tempfile.TemporaryDirectory() as tmp:
-            args = ['--formula', FORMULA, '--output', str(Path(tmp) / 'out')]
-            if water == 'ro':
-                args += ['--water', 'ro']
-            else:
-                path = Path(tmp) / 'water.json'
-                path.write_text(json.dumps(dict(id='w', measured_ph=7.8, **water)), 'utf-8')
-                args += ['--water', str(path)]
-            self.run_batch(*args)
-            return json.loads((Path(tmp) / 'out' / 'summary.json').read_text('utf-8'))
-
+class PhInputTests(PhInputCase):
     def test_the_equilibrium_ph_needs_no_completeness_declaration(self):
         # Ion-free water with 1 mmol/kg KCl: the pH is the neutral one
         # the model calculates.
@@ -68,10 +38,6 @@ class PhInputTests(unittest.TestCase):
                 calculate_equilibrium_ph({'K+': 1e-3, 'Cl-': 1e-3}, phases=[], residual_charge=bad)
             self.assertEqual(raised.exception.code, 'invalid_value')
 
-    def test_ro_water_calculates_the_ph_with_nothing_declared(self):
-        summary = self.summary('ro')
-        self.assertEqual(summary['stages']['chemistry']['status'], 'calculated')
-
     def test_a_water_without_alkalinity_asks_for_it_and_still_gives_the_recipe(self):
         summary = self.summary(dict(mg_per_litre=WELL))
         chemistry = summary['stages']['chemistry']
@@ -79,10 +45,6 @@ class PhInputTests(unittest.TestCase):
         self.assertEqual(chemistry['message'], ALKALINITY_MESSAGE)
         self.assertTrue(summary['formulation']['salts'])
         self.assertNotIn('blocked', {stage['status'] for stage in summary['stages'].values()})
-
-    def test_a_measured_zero_alkalinity_is_calculated(self):
-        summary = self.summary(dict(mg_per_litre=dict(WELL, HCO3=0)))
-        self.assertEqual(summary['stages']['chemistry']['status'], 'calculated')
 
     def test_ionic_strength_above_the_model_range_is_not_calculated(self):
         salty = dict(WELL, Na=4000, Cl=6000, HCO3=0)
@@ -104,15 +66,6 @@ class PhInputTests(unittest.TestCase):
         self.assertEqual((stage['status'], stage['message']), ('not_calculated', RANGE_REASON))
         self.assertTrue(summary['formulation']['salts'])
         self.assertNotIn('blocked', {s['status'] for s in summary['stages'].values()})
-
-    def test_the_stated_model_conditions_are_in_the_summary(self):
-        assumptions = self.summary('ro')['assumptions']
-        for text in (
-            'Closed carbon: the mixed tank does not exchange CO2 with air.',
-            'Chemistry at 25 °C only.',
-            '1 L of solution is taken as 1 kg of water.',
-        ):
-            self.assertIn(text, assumptions)
 
 
 if __name__ == '__main__':

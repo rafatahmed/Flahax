@@ -3,8 +3,7 @@
 # Disclaimer: planning software provided without warranty (Apache-2.0, section 7);
 # its results are calculations, not dosing instructions.
 """Interactive ``flahax mix``: five steps, saved items and sessions
-(interactive mix Task 7).
-"""
+(interactive mix Task 7)."""
 
 import contextlib
 import io
@@ -15,164 +14,30 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest import mock
-
 from flahax.batch_cli import main as batch
 from flahax.mix_cli import WATER_IONS, Prompts, main, number_answer, use_tui
-from flahax import __version__
 from flahax.mix_store import Store
-from tests.test_output_consistency import ANSWERS
 from tests.catalogue_history import historical_catalogue
-
-FIXTURES = Path(__file__).resolve().parent / 'fixtures' / 'mix'
-
-SPEC = ['20', '20', '20', '', '', '1']  # tanks A, B, acid; ratio; temperature; fill
-RO = ['1', '']  # RO water; no limits
-TOMATO = ['1', 'tomato (howard']  # a packaged formula, searched
-TOMATO_KEYS = ['N_NO3', 'P', 'K', 'Mg', 'Ca', 'S', 'B', 'Fe', 'Zn', 'Cu', 'Mo', 'Mn']
-CATALOGUE = ['1', '']  # whole catalogue; add nothing
-NITRIC = ['1', '2', 'HNO3', '60', '1', '1.37', '', 'Nitric acid 60%', '1', 'my reagents']
-END = ['', '1', '']  # pH 5.8; depth 1; session name
-
-
-def water(name, values, *, units='1', alkalinity='1', micro='1', ph='7.5', share='', limits=''):
-    """A new analysis: ``values`` maps lab ion names to one answer or a
-    list of answers (Enter = not measured).
-    """
-    answers = ['2', name, units, alkalinity] + ([micro] if units != '1' else []) + [ph]
-    for ion in WATER_IONS:
-        entry = values.get(ion, '')
-        answers += [entry] if isinstance(entry, str) else list(entry)
-    return answers + [share, limits]
+from tests.mix_cli_support import (
+    BALANCED,
+    CATALOGUE,
+    END,
+    FIXTURES,
+    GOOD_SESSION,
+    MixCliCase,
+    NITRIC,
+    RO,
+    SPEC,
+    Script,
+    TOMATO,
+    TtyStream,
+    changed_tomato,
+    field_test_transcript,
+    water,
+)
 
 
-def changed_tomato(**values):
-    return ['2', 'tomato (howard'] + [values.get(k, '') for k in TOMATO_KEYS] + ['']
-
-
-BALANCED = {
-    'Ca': '60.12',
-    'NO3': '62.0049',
-    'Alk': '100',
-}  # 3 meq/L each side (alkalinity as CaCO3)
-
-
-class Script:
-    def __init__(self, answers):
-        self.answers, self.prompts = list(answers), []
-
-    def __call__(self, prompt):
-        self.prompts.append(prompt)
-        if not self.answers:
-            raise EOFError
-        return self.answers.pop(0)
-
-
-class MixTests(unittest.TestCase):
-    def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(self.tmp.cleanup)
-        self.home = Path(self.tmp.name) / 'home'
-        patcher = mock.patch.dict(os.environ, {'FLAHAX_HOME': str(self.home)})
-        patcher.start()
-        self.addCleanup(patcher.stop)
-
-    def run_mix(self, answers, *argv):
-        lines, script = [], Script(answers)
-        code = main(
-            list(argv), ask=script, say=lambda *a: lines.append(' '.join(str(x) for x in a))
-        )
-        return code, lines, script
-
-    def full(self, *, water_answers=RO, formula=TOMATO, out='out'):
-        target = Path(self.tmp.name) / out
-        code, lines, _ = self.run_mix(
-            SPEC + water_answers + formula + CATALOGUE + NITRIC + END, '--output', str(target)
-        )
-        return code, lines, target
-
-    def test_first_run_tomato_ro_fill_mode(self):
-        code, lines, target = self.full()
-        self.assertEqual(code, 0, '\n'.join(lines))
-        sheet = (target / 'batch-sheet.html').read_text(encoding='utf-8')
-        summary = json.loads((target / 'summary.json').read_text(encoding='utf-8'))
-        self.assertEqual([t['name'] for t in summary['tanks']['tanks']], ['A', 'B'])
-        self.assertEqual(summary['status'], 'ready')
-        self.assertEqual(summary['ph']['selected']['direction'], 'base')
-        self.assertNotIn('do not mix', sheet.lower())
-        self.assertIn('2,000 L of irrigation', sheet)
-        self.assertEqual(
-            summary['volumes'],
-            {
-                'irrigation_litres': 2000.0,
-                'prepared_litres': {'A': 20.0, 'B': 20.0, 'acid': 20.0},
-                'capacity_litres': {'A': 20.0, 'B': 20.0, 'acid': 20.0},
-                'mode': 'fill',
-            },
-        )
-        self.assertEqual(summary['tanks']['temperature_c'], 20)
-        self.assertTrue(any(line.startswith('Tank A') for line in lines), lines)
-        head = [line for line in lines if line.startswith('FlahaX') and ' - ' in line][-1]
-        self.assertTrue(head.endswith(' - calculation complete, not physically validated'), head)
-        self.assertTrue(any(line.startswith('  [ ] ') for line in lines), lines)
-        self.assertFalse(any('precipitation risk' in line for line in lines), lines)
-        self.assertFalse(any(line.startswith('Acid container:') for line in lines), lines)
-        store = Store(self.home)
-        self.assertEqual(store.list('sessions'), ['tomato-howard-resh-ro'])
-        session = store.load('sessions', 'tomato-howard-resh-ro')
-        self.assertEqual(
-            session['spec'],
-            {
-                'tank_litres': {'A': 20.0, 'B': 20.0, 'acid': 20.0},
-                'ratio': 100.0,
-                'temperature_c': 20.0,
-                'mode': 'fill',
-                'irrigation_litres': None,
-            },
-        )
-        self.assertEqual(
-            (
-                session['water'],
-                session['formula'],
-                session['store'],
-                session['acids'],
-                session['ph'],
-                session['depth'],
-            ),
-            ('ro', 'Tomato (Howard Resh)', 'catalogue', [], 5.8, 1),
-        )
-        self.assertEqual(
-            store.load('reagents', session['reagent_store'])[-1]['massFraction'],
-            0.6,
-        )
-
-    def test_second_run_from_session_asks_nothing(self):
-        code, _, first = self.full()
-        self.assertEqual(code, 0)
-
-        def refuse(prompt):
-            raise AssertionError(f'asked {prompt!r}')
-
-        lines = []
-        cwd = os.getcwd()
-        os.chdir(self.tmp.name)
-        try:
-            code = main(
-                ['sessions/tomato-howard-resh-ro'],
-                ask=refuse,
-                say=lambda *a: lines.append(' '.join(a)),
-            )
-        finally:
-            os.chdir(cwd)
-        self.assertEqual(code, 0, lines)
-        again = json.loads(
-            (Path(self.tmp.name) / 'flahax-mix-tomato-howard-resh-ro/summary.json').read_text(
-                'utf-8'
-            )
-        )
-        before = json.loads((first / 'summary.json').read_text(encoding='utf-8'))
-        self.assertEqual(again['tanks'], before['tanks'])
-        self.assertEqual(again['ph'], before['ph'])
-
+class MixTests(MixCliCase):
     def test_lab_report_in_mg_per_l_converts_to_elements(self):
         code, lines, _ = self.full(water_answers=water('well', BALANCED, alkalinity='2'))
         self.assertIn(code, (0, 3), lines)
@@ -202,28 +67,6 @@ class MixTests(unittest.TestCase):
         apart = float(warning.split('are ')[1].split(' %')[0])
         self.assertGreater(apart, 5)
         self.assertIn('Ca', warning)
-
-    def test_formula_step_lists_every_formula_on_enter(self):
-        # The first field-test session: fertilizer names typed at the
-        # formula step, then Enter, which used to loop.
-        from flahax import load_library
-
-        names = [f['name'] for f in load_library()['formulas']]
-        pick = str(names.index('Tomato (Howard Resh)') + 1)
-        code, lines, target = self.full(formula=['1', 'MKP', '20-20-20', '', pick])
-        self.assertEqual(code, 0, '\n'.join(lines))
-        self.assertTrue(
-            any(
-                "Nothing matches 'mkp'; press Enter to see the whole list." in line
-                for line in lines
-            ),
-            lines,
-        )
-        self.assertTrue(any(line == f'  {pick}  Tomato (Howard Resh)' for line in lines), lines)
-        self.assertTrue(any('your fertilizers come in step 4' in line for line in lines), lines)
-        self.assertFalse(any('This one is needed' in line for line in lines))
-        summary = json.loads((target / 'summary.json').read_text(encoding='utf-8'))
-        self.assertEqual(summary['title'], 'Tomato (Howard Resh)')
 
     # 33c5df2 catalogue: the scripted Tomato (Howard Resh) session mixes
     # at pH 4.89 on the packaged catalogue, so it asks for base instead
@@ -259,16 +102,6 @@ class MixTests(unittest.TestCase):
         self.assertIsNotNone(reason, lines)
         self.assertLess(reason, table)
         self.assertFalse(any('report.html' in line for line in lines))  # depth 1 writes no report
-
-    def test_small_batches_show_their_volume(self):
-        code, lines, _ = self.run_mix(
-            ['20', '20', '20', '', '', '2', '1'] + RO + TOMATO + CATALOGUE + NITRIC + END,
-            '--output',
-            str(Path(self.tmp.name) / 'tiny'),
-        )
-        self.assertEqual(code, 0, '\n'.join(lines))
-        self.assertIn('Irrigation supplied: 1 L at 1:100', lines)
-        self.assertTrue(any(line.startswith('Tank A: prepare') for line in lines))
 
     def test_a_wrong_value_is_corrected_without_retyping_the_analysis(self):
         wrong = water(
@@ -307,41 +140,6 @@ class MixTests(unittest.TestCase):
         saved = Store(self.home).load('waters', 'no-cl')
         self.assertAlmostEqual(saved['alkalinity_meq_per_litre'], 100 / 50.0435)
         self.assertNotIn('HCO3', saved['mg_per_litre'])
-
-    def test_second_field_session_by_name_and_readable_grams(self):
-        # Field test 2026-10-23: 100 L tanks with a 10 L acid container,
-        # saved as 'tomato stage 1'.
-        spec = ['100', '100', '10', '', '', '1']
-        stage1 = ['1', 'tomato stage.1']
-        code, lines, _ = self.run_mix(
-            spec + RO + stage1 + CATALOGUE + NITRIC + ['6', '1', 'tomato stage 1'],
-            '--output',
-            str(Path(self.tmp.name) / 'first'),
-        )
-        self.assertEqual(code, 0, '\n'.join(lines))
-        self.assertIn('Irrigation supplied: 10,000 L at 1:100', lines)
-        self.assertTrue(any('first reagent fill 10 L' in line for line in lines))
-        self.assertTrue(any('10 fills total (9 refills)' in line for line in lines))
-        self.assertTrue(any(line.startswith('Tank A: prepare') for line in lines))
-        self.assertFalse(any('not to be prepared' in line for line in lines))
-        weights = [line for line in lines if line.startswith('  [ ] ')]
-        self.assertTrue(weights)
-        self.assertFalse([line for line in weights if line.endswith(': 0 g')], weights)
-        for typed in (
-            ['Tomato', 'Stage.1'],
-            ['tomato', 'stage', '1'],
-            ['sessions/Tomato', 'Stage', '1'],
-        ):
-            with self.subTest(typed=typed):
-                code, again, _ = self.run_mix(
-                    [], *typed, '--output', str(Path(self.tmp.name) / '-'.join(typed))
-                )
-                self.assertEqual(code, 0, '\n'.join(again))
-        code, listed, _ = self.run_mix([], 'sessions')
-        self.assertEqual((code, listed), (0, ['Saved sessions: tomato-stage-1']))
-        code, missing, _ = self.run_mix([], 'sessions/x')
-        self.assertEqual(code, 1)
-        self.assertIn("Saved: tomato-stage-1", missing[-1])
 
     def test_sweep_findings_acid_title_repeats(self):
         # Pre-release sweep 2026-10-23: #112 unknown acid, #114
@@ -407,22 +205,6 @@ class MixTests(unittest.TestCase):
         self.assertNotIn('no set of salts', ' '.join(lines))
         step4 = next(i for i, line in enumerate(lines) if line.startswith('4/5'))
         self.assertLess(warning, step4)
-
-    def test_limits_are_never_assumed(self):
-        code, _, _ = self.full()
-        self.assertEqual(Store(self.home).load('sessions', 'tomato-howard-resh-ro')['limits'], {})
-        shutil.rmtree(self.home)  # a fresh store, so the script below matches
-        with mock.patch(
-            'flahax.mix_cli.run_batch',
-            wraps=__import__('flahax.batch_request').batch_request.run_batch,
-        ) as run:
-            code, lines, target = self.full(water_answers=['1', 'Na=69'], out='limited')
-        self.assertIn(code, (0, 3), lines)
-        self.assertEqual(run.call_args.args[0].limit, [('Na', 69.0)])
-        summary = json.loads((target / 'summary.json').read_text(encoding='utf-8'))
-        self.assertEqual(
-            [(r['symbol'], r['maximumPpm']) for r in summary['limits']], [('Na', 69.0)]
-        )
 
     # 33c5df2 catalogue: the scripted Tomato (Howard Resh) session mixes
     # at pH 4.89 on the packaged catalogue, so it asks for base instead
@@ -538,83 +320,6 @@ class MixTests(unittest.TestCase):
         self.assertEqual(script.prompts[-3], script.prompts[-2])  # Ca asked again after 'x'
         self.assertTrue(script.prompts[-1].startswith('Mg, mg/L'), script.prompts[-1])
 
-    def test_added_products_keep_notes_and_run_through_batch(self):
-        single = [
-            '2',
-            'iron ii sulfate',
-            'Ferrous sulfate 97 %',
-            'Example Supplier',
-            '2026-01-15',
-            'TDS-1',
-            '',
-            '',
-            'use within a week',
-        ]
-        compound = [
-            '3',
-            'WS NPK 20-20-20 + TE',
-            'Van Iperen International',
-            '2025-03-28',
-            'WS NPK sheet',
-            '5',
-            '3',
-            '12',
-            '20',
-            '20',
-            '',
-            '',
-            '',
-            '0.056',
-            '0.028',
-            '0.008',
-            '0.006',
-            '0.01',
-            '0.004',
-            '',
-            '',
-            '1',
-            'tank pH above 4; keep dry',
-        ]
-        target = Path(self.tmp.name) / 'out'
-        code, lines, _ = self.run_mix(
-            SPEC + RO + TOMATO + ['1'] + single + compound + ['1', ''] + NITRIC + END,
-            '--output',
-            str(target),
-        )
-        self.assertIn(code, (0, 3), lines)
-        self.assertIn('Added Ferrous sulfate 97 % as Iron II Sulfate (Hepahydrate).', lines)
-        store = Store(self.home).load('stores', 'my-fertilizers')
-        graded = {p['name']: p for p in store if 'grade' in p}
-        self.assertEqual(
-            graded['Iron II Sulfate (Hepahydrate)']['grade']['compatibility_notes'],
-            ['use within a week'],
-        )
-        self.assertEqual(
-            graded['WS NPK 20-20-20 + TE']['grade']['compatibility_notes'],
-            ['tank pH above 4', 'keep dry'],
-        )
-        err = io.StringIO()
-        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
-            code = batch(
-                [
-                    '--crop',
-                    'tomato (howard',
-                    '--water',
-                    'ro',
-                    '--acid',
-                    'HNO3:0.6:1.37',
-                    '--products',
-                    str(self.home / 'stores/my-fertilizers.json'),
-                    '--output',
-                    str(Path(self.tmp.name) / 'b'),
-                ]
-            )
-        self.assertIn(code, (0, 3), err.getvalue())
-        summary = json.loads((Path(self.tmp.name) / 'b/summary.json').read_text(encoding='utf-8'))
-        self.assertNotEqual(
-            summary['stages']['chemistry']['status'], 'blocked', summary['stages']['chemistry']
-        )
-
     def test_store_saves_atomically(self):
         store = Store(self.home)
         path = store.save('waters', 'Well 104', {'id': 'w'})
@@ -626,32 +331,6 @@ class MixTests(unittest.TestCase):
         self.assertEqual(
             sorted(p.name for p in (self.home / 'waters').iterdir()), ['well-104.json']
         )
-
-
-def field_test_transcript(*, with_summary=False):
-    """Every prompt and line of the 2026-10-23 field-test session (line
-    mode), temp folder and version hidden.
-    """
-    with tempfile.TemporaryDirectory() as tmp:
-        answers, lines = list(ANSWERS), []
-
-        def ask(prompt):
-            lines.append('? ' + prompt)
-            return answers.pop(0)
-
-        with mock.patch.dict(os.environ, {'FLAHAX_HOME': str(Path(tmp) / 'home')}):
-            main(
-                ['--output', str(Path(tmp) / 'out')],
-                ask=ask,
-                say=lambda *a: lines.append(' '.join(map(str, a))),
-            )
-        summary = json.loads((Path(tmp) / 'out/summary.json').read_text(encoding='utf-8'))
-    # Paths under the temporary folder use "/" so the transcript is the
-    # same on every system.
-    masked = [line.replace(tmp, '<TMP>').replace(__version__, '<VERSION>') for line in lines]
-    masked = [line.replace('\\', '/') if '<TMP>' in line else line for line in masked]
-    text = '\n'.join(masked) + '\n'
-    return (text, summary) if with_summary else text
 
 
 class LineModeTranscriptTests(unittest.TestCase):
@@ -681,11 +360,6 @@ class LineModeTranscriptTests(unittest.TestCase):
         self.assertEqual(
             actual[-1], 'Wrote batch-sheet.html, summary.json, report.html to <TMP>/out'
         )
-
-
-class TtyStream(io.StringIO):
-    def isatty(self):
-        return True
 
 
 class UseTuiTests(unittest.TestCase):
@@ -726,27 +400,6 @@ class AuditWordingTests(unittest.TestCase):
         self.assertIn('  Added Nitric acid 60% for the pH plan.', lines)
         self.assertTrue(any('FlahaX plans with these acids only:' in line for line in lines))
         self.assertTrue(any(prompt.startswith('Name of this acid') for prompt in script.prompts))
-
-
-GOOD_SESSION = {
-    'spec': {
-        'tank_litres': {'A': 100.0, 'B': 100.0, 'acid': 10.0},
-        'ratio': 100.0,
-        'temperature_c': 25.0,
-        'mode': 'fill',
-        'irrigation_litres': None,
-    },
-    'water': 'ro',
-    'water_share': 100.0,
-    'limits': {},
-    'formula': 'Tomato (Howard Resh)',
-    'formula_title': 'Tomato (Howard Resh)',
-    'store': 'catalogue',
-    'acids': [],
-    'reagent_store': 'catalogue',
-    'ph': 6.0,
-    'depth': 1,
-}
 
 
 class SessionFileTests(unittest.TestCase):  # 149

@@ -13,7 +13,7 @@ import unittest
 from flahax import group_tanks, summarize_batch
 from flahax.result_wording import extra_tank_note
 from flahax.tank_grouping import CLASS_RULES, MICRO_PHOSPHATE
-from tests.test_grower_outputs import PACKAGED, PACKAGED_PRODUCTS, workflow
+from tests.grower_outputs_support import PACKAGED, PACKAGED_PRODUCTS, workflow
 
 BY_NAME = {p['name']: p for p in PACKAGED_PRODUCTS}
 MICROS = (

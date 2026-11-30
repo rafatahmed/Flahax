@@ -16,7 +16,7 @@ from flahax.batch_cli import main as batch
 from flahax.mix_cli import main as mix
 from flahax.mix_store import Store
 from flahax.ph_adjustment import catalogue_ph_reagents
-from tests.test_mix_cli import SPEC, RO, TOMATO, CATALOGUE, END, Script, GOOD_SESSION
+from tests.mix_cli_support import SPEC, RO, TOMATO, CATALOGUE, END, Script, GOOD_SESSION
 
 
 class BatchAvailabilityTests(unittest.TestCase):
