@@ -593,7 +593,7 @@ from flahax import load_library, recommend
 library = load_library()
 pepper = next(f for f in library['formulas'] if f['name'] == 'Pepper (Howard Resh)')
 result = recommend(library['salts'], pepper['targets'], max_ammonium_fraction=0.10)
-assert result['targetIonBalance']['imbalancePercent'] < -39   # anions exceed cations by 39%
+assert abs(result['targetIonBalance']['imbalancePercent']) < 2   # the stored targets are balanced within 2%
 assert result['ammoniumLimit'] is None  # the explicit 18 mg/L NH4 target takes precedence
 assert not result['limitViolations']
 assert {miss['reason'] for miss in result['unmetTargets']} == {'conflicting_targets'}
@@ -602,9 +602,10 @@ for miss in result['unmetTargets']:
 print(result['salts'][0]['name'], result['salts'][0]['provenance']['identityId'])
 ```
 
-Pepper (Howard Resh) has an imbalanced nutrient charge subtotal, and this
-particular fit reports target misses. That subtotal is an informational convention;
-it does not prove that a complete chemical inventory cannot meet the targets. Its misses are all
+Pepper (Howard Resh) has a balanced nutrient charge subtotal (anions exceed cations
+by about 1 %), and this particular fit still reports small target misses, all under 0.05 %.
+That subtotal is an informational convention; it does not prove that a complete chemical
+inventory can meet the targets. Its misses are all
 `conflicting_targets`, and `conflictsWith` names the targets each one competes
 with. Because the formula states an NH4 target, `max_ammonium_fraction` sets no
 allowance and `ammoniumLimit` is `None`. Current miss reasons include `no_source`, `water_exceeds_target`,

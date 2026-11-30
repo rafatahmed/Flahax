@@ -112,10 +112,10 @@ class ReportReviewTests(unittest.TestCase):
 
         cases = [
             (
-                'Tomato Stage.3 - to plant maturity (Howard Resh)',
-                'Calcium is 120',
+                'Lettuce 2 (Howard Resh)',
+                'Nitrate nitrogen is 4.681',
                 'below target',
-                '+0.00003555 mg/L',
+                '+0.00002781 mg/L',
                 dict(range_percent=0),  # with no range every miss counts, however small
             ),
             (
@@ -125,7 +125,13 @@ class ReportReviewTests(unittest.TestCase):
                 None,
                 {},
             ),
-            ('Pepper (Howard Resh)', 'Sulfur is 139.5', 'below target', '-139.5 mg/L', {}),
+            (
+                'Pepper (Howard Resh)',
+                'All nutrient targets met.',
+                'Sodium has no declared maximum',
+                None,
+                {},
+            ),
         ]
         for name, lead, detail, delta, changes in cases:
             with self.subTest(name=name):
@@ -146,7 +152,7 @@ class ReportReviewTests(unittest.TestCase):
                     self.assertIn(detail, near)
                     # The mixed-stock caveat is a standing qualification, no longer a reason.
                     self.assertNotIn('Mixed-stock solubility is unverified', near)
-                    if name.startswith('Pepper'):
+                    if name.startswith('Lettuce 2'):
                         # The unchecked stock solubility is now the preparation verdict.
                         shown = html.split('Full calculation evidence')[0]
                         self.assertIn('Preparation: not verified', shown)
@@ -154,10 +160,10 @@ class ReportReviewTests(unittest.TestCase):
                     if delta:
                         self.assertIn(delta, html.split('Full calculation evidence')[0])
         # Inside the default range the same tiny deviation is not a miss: no mg/L figure for it.
-        inside = tomato(formula='Tomato Stage.3 - to plant maturity (Howard Resh)')
+        inside = tomato(formula='Lettuce 2 (Howard Resh)')
         for render in (render_report, render_batch_sheet, lambda s: render_mix_sheet(s, 2)):
             self.assertNotIn(
-                '+0.00003555 mg/L', render(inside).split('Full calculation evidence')[0]
+                '+0.00002781 mg/L', render(inside).split('Full calculation evidence')[0]
             )
 
 

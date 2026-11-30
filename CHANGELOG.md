@@ -28,6 +28,11 @@ Development checkout: 0.7.2.dev0. Default recipes and statuses can differ from 0
 - `statuses['stock']` reads `does_not_fit` (was `blocked`) when the tanks, capacities or a single-product solubility cannot hold the stock, matching the preparation verdict; a matrix line shows each message once, the review reason includes model-basis messages, and the results screen colours the matrix line (#375).
 - A pH plan that cannot be made is a model-basis review, and a precipitation risk makes chemical stability review; `blocked` now reads "not usable as planned" and `ready` "calculation complete, not physically validated" (#369).
 
+### Fixed
+
+- Pepper (Howard Resh) stores the original sulfate 360 as sulfur 120.1499 (was 360, a threefold error) and iron 2.25, the midpoint of the original 1.5 to 3.0 (was 5); its charge subtotal goes from 39 % out of balance to 1 %, and it now meets its own targets (#403)
+- Tomato Stage.3 stores calcium 197, the value in Resh (2022), Table 3.7 (was 400, equal to its potassium); its charge subtotal goes from 29 % out of balance to under 1 % (#401)
+
 ## [0.7.1] - 2026-11-28
 
 A hardening and speed update for growers, agronomists and developers: ammonium and total
