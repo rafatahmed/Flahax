@@ -348,8 +348,8 @@ See the [inventory contract](../models/material-inventory.md).
 
 ## Current catalogue provenance
 
-The packaged catalogue contains 29 products and 13 formulas. Of the product
-records, 22 have no product-level `source` value. The catalogue-wide declaration
+The packaged catalogue contains 30 products and 13 formulas. Of the product
+records, 23 have no product-level `source` value. The catalogue-wide declaration
 and analysis review do not replace a supplier certificate or a measured lot
 analysis. A supplied reference is traceability information, not independent
 verification of its contents. Hydration, counterions and blend composition retain

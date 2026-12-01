@@ -72,7 +72,7 @@ internal doses participate; published dose precision remains separately tracked.
 
 | Key | Count | Contents |
 |---|---:|---|
-| `salts` | 29 | 24 fertilizers and 5 products declared as pH reagents |
+| `salts` | 30 | 25 fertilizers and 5 products declared as pH reagents |
 | `waters` | 3 | `Default Water Profile` (no ions), `WC1` (Ca 20), `WC2` (N, Mg, Ca, Fe) |
 | `formulas` | 13 | Name, targets, linked water, salt names stored on the formula |
 
