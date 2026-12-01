@@ -5,8 +5,10 @@
   <img src="https://raw.githubusercontent.com/rafatahmed/Flahax/main/docs/site/_static/brand/v2/flahax-banner-color.png" alt="FlahaX — water and nutrients become chemistry calculations and traceable plans, with units, model identifiers and sources." width="100%">
 </picture>
 
-**Plant-nutrient chemistry engine in Python: fertilizer formulation, aqueous
-equilibrium chemistry and auditable delivery planning.**
+**Formulate. Equilibrate. Deliver. Audit.**
+
+The open-source nutrient-solution engine for Python: fertilizer formulation, aqueous equilibrium
+chemistry, stock and injection planning, and an audit trail you can reproduce.
 
 [![PyPI](https://img.shields.io/pypi/v/flahax)](https://pypi.org/project/flahax/)
 [![Python](https://img.shields.io/pypi/pyversions/flahax)](https://pypi.org/project/flahax/)
@@ -17,15 +19,20 @@ equilibrium chemistry and auditable delivery planning.**
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23605678.svg)](https://doi.org/10.5281/zenodo.23605678)
 [![PyPI Downloads](https://static.pepy.tech/personalized-badge/flahax?period=total&units=INTERNATIONAL_SYSTEM&left_color=BLACK&right_color=GREEN&left_text=downloads)](https://pepy.tech/projects/flahax)
 
-Growers and agronomists need to turn crop-feed targets, source-water analyses and available
-fertilizers into a practical batch recipe. Water nutrients, acid or base contributions, product
-composition and dispensing uncertainty affect the finished feed.
+Give FlahaX a source-water analysis, a crop formula and the fertilizers you can buy. It selects the
+salts and grams, solves the mixed solution to show its pH, saturation and likely precipitates, and
+plans the A and B stock tanks, the acid or base dose and the injection ratio. Every plan keeps its
+units, inputs, model identifiers and source hashes, so another researcher can reproduce it.
 
-FlahaX formulates candidate recipes, accounts for the water and pH reagent, and reports achieved
-nutrients, modeled pH, estimated EC and saturation assessments. It supports supplied targets or
-Sonneveld target design with grower-approved feed corrections from root-zone observations.
-Users can evaluate declared fertilizer alternatives and verify rounded dry, separate-stock and
-reagent doses against their preparation tolerances and nutrient ceilings.
+To our knowledge, FlahaX is the first Python package to unite fertilizer formulation,
+fertilizer-specific aqueous equilibrium chemistry and auditable delivery planning in one library. It
+has no runtime dependencies and is licensed under Apache-2.0. Its chemistry is checked against
+PHREEQC: 21 of 21 stored reference comparisons pass, and CI replays PHREEQC live on every pull
+request.
+
+The evidence is computational. No measured solution has validated it yet, and the
+[scope and limits](https://flahax.readthedocs.io/en/latest/explanation/scope-and-limits.html) say what
+that means for each result.
 
 The grower or agronomist reviews the result and its qualifications before preparation.
 Tank assignments use the supplied equipment and compatibility evidence. Each plan retains
@@ -172,7 +179,7 @@ exit 3 for a blocked result. Always inspect the returned qualifications and limi
 | Layer | Capability | Boundary |
 |---|---|---|
 | Formulation | Chooses salts and grams from the full shipped library to meet a fixed crop formula after subtracting the source water | Non-negative least squares; the formula is not altered |
-| Equilibrium chemistry | One mixed aqueous model for all 29 catalogue products: 197 aqueous species, 28 solid phases, ion pairs, chelates and saturation indices | 25 °C, Davies activities up to ionic strength 0.1 mol/kg, fixed oxidation states, closed inorganic carbon |
+| Equilibrium chemistry | One mixed aqueous model for all 30 catalogue products: 197 aqueous species, 28 solid phases, ion pairs, chelates and saturation indices | 25 °C, Davies activities up to ionic strength 0.1 mol/kg, fixed oxidation states, closed inorganic carbon |
 | pH and acid | Calculated initial pH; nitric-acid dose to a target pH; standard workflow with nitric and phosphoric acid, using supplied assay and density | An initial dose estimate; measure after mixing |
 | Delivery planning | Stock-tank grouping with compatibility and solubility checks, reagent volumes, pump and injector flow sizing, composed delivery plans | Uses caller-supplied product, compatibility and equipment records; no equipment model selection |
 | Conductivity | Approximate EC screening for supported products; EC from a measured calibration profile | Dilute, pre-acid screening with unknown accuracy; no validated concentrated-stock model yet |
@@ -298,7 +305,7 @@ and the U.S. Coast Guard CHRIS database; supplier assays from Haifa,
 Sigma-Aldrich and ChemicalBook; concentrate-tank rules from Yara; and crop
 formulas from the authors named in the library. The packaged catalogue is Flaha
 Agri Tech Analysis Ver 0.0 (supplied by Flaha Agri Tech, not independent laboratory
-verification): 24 fertilizers, 5 pH products and 13 crop formulas. The full list, the
+verification): 25 fertilizers, 5 pH products and 13 crop formulas. The full list, the
 modifications and the USGS User Rights Notice are in
 [`NOTICE`](https://github.com/rafatahmed/Flahax/blob/main/NOTICE); the
 references are also in `CITATION.cff`.
