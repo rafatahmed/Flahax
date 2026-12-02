@@ -7,7 +7,6 @@ certificates.
 """
 
 from dataclasses import replace
-from fractions import Fraction
 import unittest
 from unittest.mock import patch
 
@@ -57,11 +56,11 @@ class SensitivityBoundaryTests(unittest.TestCase):
     def test_corrupt_adjoint_cannot_escape_as_finite_sensitivity(self):
         # Fault injection at the linear-solver boundary, not a physical
         # equilibrium.
-        for value in (Fraction(10**1000), float('inf')):
+        for value in (10**1000, float('inf')):
             with patch.object(
                 sensitivity,
-                '_exact_linear',
-                side_effect=lambda matrix, rhs: [[value] for row in matrix],
+                '_solve_integer',
+                side_effect=lambda matrix, rhs: ([[value] * len(matrix)], 1),
             ):
                 self.assert_refused(self.state, 'nonfinite charge')
 
