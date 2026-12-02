@@ -180,15 +180,16 @@ MAX_MG_PER_L = 2_000_000.0
 def _finite(value, bounded=True) -> float:
     if isinstance(value, bool):
         raise InputError(f"{value!r} is not a concentration")
+    shown = repr(value) if len(repr(value)) <= 40 else repr(value)[:37] + '...'
     try:
         number = float(value)
-    except (TypeError, ValueError) as exc:
-        raise InputError(f"{value!r} is not a concentration") from exc
+    except (TypeError, ValueError, OverflowError) as exc:  # an integer too large for a float
+        raise InputError(f"{shown} is not a concentration") from exc
     if not math.isfinite(number):
-        raise InputError(f"{value!r} is not a finite concentration")
+        raise InputError(f"{shown} is not a finite concentration")
     if bounded and number > MAX_MG_PER_L:
         raise InputError(
-            f"{value!r} is above {MAX_MG_PER_L:,.0f} mg/L, more than a litre of solution can hold"
+            f"{shown} is above {MAX_MG_PER_L:,.0f} mg/L, more than a litre of solution can hold"
         )
     return number
 
@@ -212,7 +213,10 @@ def validate_profile(profile: dict, label: str, *, bounded: bool = True) -> dict
             )
         if symbol not in IONS:
             raise InputError(f"{label} has unknown ion {symbol}")
-        number = _finite(raw, bounded)
+        try:
+            number = _finite(raw, bounded)
+        except InputError as exc:
+            raise InputError(f"{label} {symbol}: {exc}") from None
         if number < 0:
             raise InputError(f"{label} {symbol} is {number}, which is below 0 ppm")
         clean[symbol] = number

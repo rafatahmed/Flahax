@@ -300,7 +300,10 @@ Every `DeliveryError` carries one of these codes; its message names the value or
 | `ambiguous_product_name` | Two supplied products share a display name used to resolve chemistry doses. The message identifies both product IDs. | Give the products distinct names before running the workflow or chemistry conversion. Pure nutrient fitting retains distinct IDs. |
 | `invalid_type` | A value has the wrong kind (a list where a mapping is needed, text where a number is needed). | Supply the kind the message names. |
 | `missing_field` | A required input is absent (targets, reagent records, a document field). | Add the named field. |
-| `unknown_field` | A key is not recognised, for example an unsupported water key. | Use the keys the message lists. |
+| `unknown_field` | A key is not recognised, for example an unsupported water key or a misspelled water field such as `alkalinity_meq_per_liter`; the message suggests the closest valid key. | Use the keys the message lists. |
+| `duplicate_key` | A JSON object repeats a key (a file merged by hand, or a pasted block). FlahaX stops instead of keeping only the last copy, which would change the water or the targets without a word. | Keep one copy of the named key. |
+| `invalid_encoding` | A JSON file is not UTF-8 text (Windows PowerShell 5.1 writes UTF-16 with `>`). | Save the file as UTF-8. |
+| `file_too_large` | A JSON file, or the text on standard input, is over 10 MB. | Send only the records the command needs. |
 | `out_of_range` | A physical input is outside what the model accepts (pH, ionic strength, concentrations). | Check units and values; FlahaX does not extrapolate. |
 | `range_without_positive_target` | A deviation range was declared for a nutrient with no positive target; a range never relaxes a zero target. | Declare a positive target for it, or remove the range. |
 | `unsupported_ph_interval` | A stage that plans a reagent to one pH (nitric, titration, acid selection) was given a pH interval. | Use `ph_adjustment`, or give one `target_ph`; no point is chosen for you. |

@@ -5,6 +5,7 @@
 """A water analysis as the batch commands read it: the JSON file, its units and keys,
 the solvent basis, and the blend with a second water."""
 
+import difflib
 import math
 from pathlib import Path
 
@@ -130,6 +131,28 @@ def read_water(spec):
             'unknown_field',
             f'{", ".join(closing)} is no longer used: the analysis is taken as measured, its '
             'charge imbalance is reported, and no ion is adjusted to close it',
+        )
+    known = {
+        'mg_per_litre',
+        'measured_ph',
+        'below_detection',
+        'alkalinity_meq_per_litre',
+        'alkalinity_below_detection_meq_per_litre',
+        'id',
+        'water_mass_kg',
+        'final_volume_litres',
+        'density_kg_per_litre',
+        'nonwater_mass_kg',
+    }
+    unknown_fields = sorted(set(data) - known)
+    if unknown_fields:
+        hints = []
+        for key in unknown_fields:
+            close = difflib.get_close_matches(str(key), sorted(known), n=1)
+            hints.append(f'{key} (did you mean {close[0]}?)' if close else str(key))
+        raise DeliveryError(
+            'unknown_field',
+            'unsupported water fields: ' + ', '.join(hints) + '; use ' + ', '.join(sorted(known)),
         )
     below = data.get('below_detection') or {}
     if not isinstance(below, dict) or set(below) - set(WATER_KEYS):

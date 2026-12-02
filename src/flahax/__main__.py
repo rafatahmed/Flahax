@@ -96,10 +96,11 @@ def _main() -> int:
     )
     args = parser.parse_args()
     if args.command != 'recommend':
+        from .inputs import read_stdin_json
         from .planning_cli import execute, interactive, serializable
 
         try:
-            payload = interactive(args.command) if args.interactive else json.load(sys.stdin)
+            payload = interactive(args.command) if args.interactive else read_stdin_json()
         except json.JSONDecodeError as exc:
             print(
                 f'Invalid planning input: stdin is not valid JSON: '
@@ -128,14 +129,19 @@ def _main() -> int:
             'Growers: use flahax mix.',
             file=sys.stderr,
         )
+    from .inputs import read_stdin_json
+
     try:
-        payload = json.load(sys.stdin)
+        payload = read_stdin_json()
     except json.JSONDecodeError as exc:
         print(
             f'Expected a JSON object on stdin: {exc.msg.removesuffix(" at")} at line '
             f'{exc.lineno}, column {exc.colno}.',
             file=sys.stderr,
         )
+        return 1
+    except InputError as exc:
+        print(exc, file=sys.stderr)
         return 1
     from .planning_cli import recommend_request, serializable
 
