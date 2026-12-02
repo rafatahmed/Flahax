@@ -61,10 +61,12 @@ def _solve_integer(matrix, rhs):
         scaled = [0] * n
         for i in range(n - 1, -1, -1):
             row = rows[i]
-            numerator = determinant * row[n + c] - sum(row[j] * scaled[j] for j in range(i + 1, n))
+            numerator = determinant * row[n + c] - float_sum(
+                row[j] * scaled[j] for j in range(i + 1, n)
+            )
             scaled[i] = numerator // row[i]
         if any(
-            sum(a * scaled[j] for j, a in enumerate(row[:n])) != determinant * row[n + c]
+            float_sum(a * scaled[j] for j, a in enumerate(row[:n])) != determinant * row[n + c]
             for row in original
         ):
             raise DeliveryError('unresolved_sensitivity', 'sensitivity linear residual')
@@ -290,7 +292,7 @@ def _charge_gradient(problem, state):
         for c in range(len(sources)):
             column = [row[c] for row in rhs]
             common = math.lcm(1, *[x.denominator for x in column])
-            total = sum(
+            total = float_sum(
                 y * (x.numerator * (common // x.denominator)) for y, x in zip(adjoint, column)
             )
             gradient.append(total / (determinant * common))

@@ -92,7 +92,7 @@ class ExactSolveTests(unittest.TestCase):
     def test_a_solution_that_does_not_satisfy_the_system_is_refused(self):
         # Fault injection: every sum is one too large, so the verification must catch it.
         with mock.patch.object(
-            joint_sensitivity, 'sum', lambda values: sum(list(values)) + 1, create=True
+            joint_sensitivity, 'float_sum', lambda values: sum(list(values)) + 1
         ):
             with self.assertRaises(DeliveryError) as raised:
                 _solve_integer([[2, 1], [1, 3]], [[3], [5]])
