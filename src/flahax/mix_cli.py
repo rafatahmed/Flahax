@@ -28,6 +28,7 @@ from . import __version__
 from .batch_request import ACID_FORMULAS, BatchOptions, run_batch
 from .batch_cli import limit_entry, render
 from .inputs import read_json
+from .output_folder import check_writable, write_folder
 from .composition import target_ion_balance
 from .delivery_contracts import DeliveryError
 from .engine import load_library
@@ -219,9 +220,11 @@ class Prompts:
         while True:
             self.typed = self.text(prompt, default)
             name = slug(self.typed)
+            if name not in store.list(kind):
+                store.claim(kind, name)
+                return name
             if (
-                name not in store.list(kind)
-                or self.choose(
+                self.choose(
                     f'A saved {kind[:-1]} named {name} exists.', ['Use another name', 'Replace it']
                 )
                 == 1
@@ -973,9 +976,7 @@ def write_sheets(summary, session, output):
         }
     if depth >= 3 and 'report.html' not in files:
         files['report.html'] = render_report(summary)
-    output.mkdir(parents=True)
-    for file, content in files.items():
-        (output / file).write_bytes(content.encode('utf-8'))
+    write_folder(output, files)
     return list(files)
 
 
@@ -1090,6 +1091,7 @@ def main(argv=None, *, ask=input, say=print, store=None):
         return 1
     output = output_folder(args.output, name)
     try:
+        check_writable(output)
         if 'sonneveld_batch' in session:
             from .mix_sonneveld import calculate_batch, save_reviewed_batch
 
@@ -1106,7 +1108,11 @@ def main(argv=None, *, ask=input, say=print, store=None):
     except (DeliveryError, ValueError, OSError, KeyError) as exc:
         say(f'flahax mix: {exc}')
         return 1
-    files = write_sheets(summary, session, output)
+    try:
+        files = write_sheets(summary, session, output)
+    except DeliveryError as exc:
+        say(f'flahax mix: {exc}')
+        return 1
     summarize(summary, say)
     say(f'Wrote {", ".join(files)} to {output}')
     return 3 if summary['status'] == 'blocked' else 0

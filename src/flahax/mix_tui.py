@@ -18,6 +18,7 @@ import threading
 from . import __version__
 from .batch_request import run_batch
 from .delivery_contracts import DeliveryError
+from .output_folder import check_writable
 from .mix_cli import (
     Prompts,
     find_session,
@@ -564,6 +565,8 @@ def run_tui(
                 lines.append(saved_line(store, name))
             prompts.saved = not sonneveld_batch
             prompts.wizard.step = len(STEPS)
+            output = output_folder(output_arg, name)
+            check_writable(output)
             if 'sonneveld_batch' in session:
                 from .mix_sonneveld import calculate_batch, save_reviewed_batch
                 from .mix_store import verify_session
@@ -576,7 +579,6 @@ def run_tui(
                     lines.append(saved_line(store, name))
             else:
                 summary, ahead = calculate(prompts, lambda: run_batch(options_for(store, session)))
-            output = output_folder(output_arg, name)
             files = write_sheets(summary, session, output)
             summarize(summary, lines.append)  # the recipe stays in the terminal after the screen
             lines.append(f'Wrote {", ".join(files)} to {output}')

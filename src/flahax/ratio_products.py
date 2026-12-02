@@ -171,7 +171,7 @@ def reconstruct_products(sources, grams, water, volume, mass, *, scenario_invent
         )
     elemental = {
         k: float_sum(part.get(k, 0) for part in audit.values())
-        for k in set().union(*(part.keys() for part in audit.values()))
+        for k in sorted(set().union(*(part.keys() for part in audit.values())))
     }
     six = {n: elemental.get(k, 0) / MOLAR_MASS[k.split("_")[0]] for n, k in zip(NUTRIENTS, LABELS)}
     nutrient_audit = {

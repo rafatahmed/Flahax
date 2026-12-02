@@ -19,6 +19,7 @@ import os
 from pathlib import Path
 import re
 import tempfile
+import time
 
 from .delivery_contracts import DeliveryError
 
@@ -47,6 +48,13 @@ class Store:
 
     def __init__(self, root=None):
         self.root = Path(root) if root is not None else default_root()
+        # Names offered to the user as new. Saving one never replaces a file another
+        # session created since the check (#427).
+        self.claimed = set()
+
+    def claim(self, kind, name):
+        """Remember that ``name`` was checked as not yet saved."""
+        self.claimed.add((kind, name))
 
     def path(self, kind, name):
         """The JSON file for a saved item; raises DeliveryError for an
@@ -108,11 +116,48 @@ class Store:
                         json.dumps(data, indent=1, ensure_ascii=False, allow_nan=False) + '\n'
                     ).encode('utf-8')
                 )
-            os.replace(temp, path)
+                stream.flush()
+                os.fsync(stream.fileno())
+            if (kind, name) in self.claimed:
+                self.claimed.discard((kind, name))
+                _create_new(temp, path, kind, name)
+            else:
+                _replace(temp, path)
         except BaseException:
             Path(temp).unlink(missing_ok=True)
             raise
         return path
+
+
+def _replace(temp, path):
+    """Move the finished file into place. Windows refuses while an editor or a virus scanner
+    holds the target, so wait briefly before giving up with a named error (#433).
+    """
+    for _ in range(4):
+        try:
+            os.replace(temp, path)
+            return
+        except PermissionError:
+            time.sleep(0.1)
+    try:
+        os.replace(temp, path)
+    except PermissionError as exc:
+        raise DeliveryError('item_locked', f'{path} is in use; try again') from exc
+
+
+def _create_new(temp, path, kind, name):
+    """Create ``path`` only if nobody created it since the name was checked (#427)."""
+    taken = DeliveryError(
+        'item_exists', f'a saved {kind[:-1]} named {name} was saved by another session'
+    )
+    try:
+        os.link(temp, path)
+    except FileExistsError as exc:
+        raise taken from exc
+    except OSError:
+        if path.exists():
+            raise taken from None
+        _replace(temp, path)
 
 
 def session_inputs(data):

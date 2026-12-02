@@ -54,6 +54,7 @@ from .batch_request import BatchOptions, run_batch
 from .delivery_contracts import DeliveryError
 from .engine import load_library
 from .inputs import read_json
+from .output_folder import check_writable, write_folder
 from .planning_cli import serializable
 from .report_html import render_batch_sheet, render_report
 from .result_wording import reagent_amount
@@ -391,13 +392,12 @@ def main(argv=None):
     if output.exists():
         parser.error(f'{output} already exists; choose a new directory')
     try:
+        check_writable(output)
         files, summary = build(args)
+        write_folder(output, files)
     except (DeliveryError, ValueError, OSError) as exc:
         print(f'flahax batch: {exc}', file=sys.stderr)
         return 1
-    output.mkdir(parents=True)
-    for name, content in files.items():
-        (output / name).write_bytes(content.encode('utf-8'))
     print(f'FlahaX {__version__}: {summary["title"]} - {summary["status"].replace("_", " ")}')
     for tank in summary['tanks']['tanks']:
         print(f'  Tank {tank["name"]}: ' + ', '.join(p['name'] for p in tank['products']))

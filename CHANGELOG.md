@@ -39,6 +39,7 @@ Development checkout: 0.7.2.dev0. Default recipes and statuses can differ from 0
 - A JSON key repeated in one object (a water file merged by hand) is refused by name instead of keeping the last copy, and an unknown top-level water field such as `alkalinity_meq_per_liter` is refused with the closest valid key (#413, #416).
 - Malformed input ends in a named error, not a traceback: a fertilizer row without an id, name or elements map, an integer too large for a float or past the JSON digit limit, a file that is not UTF-8, a UTF-8 byte-order mark on standard input, JSON nested too deeply, and a JSON file or standard input over 10 MB (#417, #422, #423, #434).
 - A product, fertilizer or catalogue name that carries a control character is refused, so a crafted name cannot rewrite the terminal output (#430).
+- An output folder is checked before the calculation and written whole (temporary folder, then renamed), so a full or unwritable disk ends in a named error, never a traceback or partial folder (#419, #426). Saved items are flushed, retried if Windows holds them, not silently replaced by another session (#427, #433). Ratio output is byte-identical under any hash seed (#428).
 
 ## [0.7.1] - 2026-11-28
 

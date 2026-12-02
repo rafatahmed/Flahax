@@ -551,7 +551,7 @@ def plan_fertilizer_workflow(
                 # The formulation's water mg/L must be the laboratory
                 # analysis, never the balanced model.
                 expected = _water_ppm(analytical, mass, final_volume.value)
-                for ion in set(expected) | set(water):
+                for ion in sorted(set(expected) | set(water)):
                     if not math.isclose(
                         expected.get(ion, 0), water.get(ion, 0), rel_tol=1e-6, abs_tol=1e-6
                     ):
@@ -1066,7 +1066,7 @@ def _review_water_basis(output, mass, volume, maximum_concentrations):
         'modelledPpm': modelled,
         'adjustmentPpm': {
             ion: modelled.get(ion, 0.0) - analytical.get(ion, 0.0)
-            for ion in set(analytical) | set(modelled)
+            for ion in sorted(set(analytical) | set(modelled))
             if abs(modelled.get(ion, 0.0) - analytical.get(ion, 0.0)) > 1e-9
         },
         'findings': findings,

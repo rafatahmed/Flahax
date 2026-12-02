@@ -116,7 +116,7 @@ def validate_blend(row, entry):
             not math.isclose(
                 predicted[field].get(k, 0), actual.get(k, 0), rel_tol=1e-10, abs_tol=1e-14
             )
-            for k in set(actual) | set(predicted[field])
+            for k in sorted(set(actual) | set(predicted[field]))
         ):
             raise DeliveryError(
                 "blend_assay_mismatch",
