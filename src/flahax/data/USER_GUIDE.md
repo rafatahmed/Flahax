@@ -304,6 +304,10 @@ Every `DeliveryError` carries one of these codes; its message names the value or
 | `duplicate_key` | A JSON object repeats a key (a file merged by hand, or a pasted block). FlahaX stops instead of keeping only the last copy, which would change the water or the targets without a word. | Keep one copy of the named key. |
 | `invalid_encoding` | A JSON file is not UTF-8 text (Windows PowerShell 5.1 writes UTF-16 with `>`). | Save the file as UTF-8. |
 | `file_too_large` | A JSON file, or the text on standard input, is over 10 MB. | Send only the records the command needs. |
+| `output_unwritable` | The output folder cannot be created or written (a file is in the way, the disk is full or read-only). Checked before the calculation; if the write fails afterwards the summary JSON is saved elsewhere and the message names it. | Choose a writable folder with `--output`. |
+| `output_exists` | The output folder appeared while the calculation ran. Nothing was replaced. | Choose a new folder name. |
+| `item_exists` | A saved item with the chosen name was created by another session after the name was checked. Nothing was replaced. | Choose another name, or choose to replace it. |
+| `item_locked` | A saved item cannot be replaced because another program (an editor or a virus scanner) holds it. FlahaX retried briefly. | Close the program and save again. |
 | `out_of_range` | A physical input is outside what the model accepts (pH, ionic strength, concentrations). | Check units and values; FlahaX does not extrapolate. |
 | `range_without_positive_target` | A deviation range was declared for a nutrient with no positive target; a range never relaxes a zero target. | Declare a positive target for it, or remove the range. |
 | `unsupported_ph_interval` | A stage that plans a reagent to one pH (nitric, titration, acid selection) was given a pH interval. | Use `ph_adjustment`, or give one `target_ph`; no point is chosen for you. |
