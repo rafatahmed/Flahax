@@ -34,6 +34,9 @@ Development checkout: 0.7.2.dev0. Default recipes and statuses can differ from 0
 - Hoagland solution stores molybdenum 0.01, the value in Hoagland and Arnon solution 1 (was 0.05); DEFAULT keeps the upstream 0.05. The formula page now gives every formula a provenance state and lists each adaptation with its source value, and a test keeps the page and the catalogue in step (#390)
 - Tomato Stage.3 stores calcium 197, the value in Resh (2022), Table 3.7 (was 400, equal to its potassium); its charge subtotal goes from 29 % out of balance to under 1 % (#401)
 - The README, the formula page, the method page and the packaged user guide state the catalogue's own counts (30 products: 25 fertilizers and 5 pH products; 23 without a product-level source), and a test fails when one of them differs from the data ([#409](https://github.com/rafatahmed/Flahax/issues/409))
+- A JSON key repeated in one object (a water file merged by hand) is refused by name instead of keeping the last copy, and an unknown top-level water field such as `alkalinity_meq_per_liter` is refused with the closest valid key (#413, #416).
+- Malformed input ends in a named error, not a traceback: a fertilizer row without an id, name or elements map, an integer too large for a float or past the JSON digit limit, a file that is not UTF-8, a UTF-8 byte-order mark on standard input, JSON nested too deeply, and a JSON file or standard input over 10 MB (#417, #422, #423, #434).
+- A product, fertilizer or catalogue name that carries a control character is refused, so a crafted name cannot rewrite the terminal output (#430).
 
 ## [0.7.1] - 2026-11-28
 

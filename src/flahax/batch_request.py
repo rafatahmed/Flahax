@@ -16,7 +16,7 @@ from .delivery_contracts import DeliveryError
 from .delivery_quantities import VolumeLitres
 from .engine import load_library
 from .fertilizer_workflow import plan_fertilizer_workflow
-from .inputs import number, read_json
+from .inputs import number, read_json, text_without_controls
 from .nitrogen import ammonium_allowance_preset
 from .nutrient_acceptance import TRACE_SODIUM_MG_PER_L
 from .ph_adjustment import REAGENTS
@@ -286,6 +286,8 @@ def _product_records(records, label):
             raise DeliveryError(
                 'invalid_value', f'{label} need distinct names; {name!r} is repeated'
             )
+        text_without_controls(identity, f'{label} entry {index} id')
+        text_without_controls(name, f'{label} entry {index} name')
         names.add(name)
     return records
 

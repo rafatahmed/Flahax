@@ -7,12 +7,11 @@ model.
 """
 
 from dataclasses import asdict, is_dataclass
-import json
 import math
-from pathlib import Path
 import sys
 
 from .delivery_contracts import DeliveryError
+from .inputs import loads, read_json, text_without_controls
 from .delivery_quantities import VolumeLitres, InjectionRatio, TemperatureCelsius
 from .fertilizer_workflow import plan_fertilizer_workflow
 from .stock_planning import StockTank
@@ -33,6 +32,26 @@ def serializable(value):
     if isinstance(value, float) and not math.isfinite(value):
         return str(value)
     return value
+
+
+def _check_salt_rows(salts):
+    """Each fertilizer row needs an id, a name and an elements map; a row without them used to
+    end in a KeyError traceback inside the solver (#417).
+    """
+    for index, salt in enumerate(salts, 1):
+        if not isinstance(salt, dict):
+            raise DeliveryError('invalid_type', f'salt {index} must be a fertilizer record.')
+        for field in ('id', 'name'):
+            value = salt.get(field)
+            if not isinstance(value, str) or not value.strip():
+                raise DeliveryError(
+                    'missing_field', f'salt {index} needs a nonempty string {field}.'
+                )
+            text_without_controls(value, f'salt {index} {field}')
+        if not isinstance(salt.get('elements'), dict):
+            raise DeliveryError(
+                'missing_field', f'salt {index} needs an elements map of nutrient to percent.'
+            )
 
 
 def recommend_request(payload):
@@ -74,6 +93,7 @@ def recommend_request(payload):
             'salts are required. Pass the saved fertilizer rows. '
             'The packaged library is only an example.',
         )
+    _check_salt_rows(salts)
     water = values.get('water')
     if water is not None and not isinstance(water, dict):
         raise DeliveryError('invalid_type', 'water must be a map of ion symbol to ppm.')
@@ -231,7 +251,7 @@ def _ask(label, *, optional=False):
 
 def _json(label, *, optional=False):
     text = _ask(label + ' (JSON)', optional=optional)
-    return json.loads(text) if text else None
+    return loads(text, label) if text else None
 
 
 def interactive(command):
@@ -241,7 +261,7 @@ def interactive(command):
     if command == 'workflow':
         path = _ask('Path to fertilizer JSON array (your actual product records)')
         payload = dict(
-            salts=json.loads(Path(path).read_text(encoding='utf-8-sig')),
+            salts=read_json(path, 'fertilizer'),
             targets=_json('Crop targets in elemental mg/L; N_NO3 and N_NH4 as N'),
             water=_json('YOUR water nutrients in mg/L; {} explicitly means all zero'),
             target_ph=float(_ask('Target pH')),

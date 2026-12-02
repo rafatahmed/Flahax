@@ -15,6 +15,8 @@ from __future__ import annotations
 
 import json
 import math
+import sys
+import unicodedata
 
 from .composition import InputError
 
@@ -56,7 +58,11 @@ def number(
         raise DeliveryError(code or "missing_field", f"{name} is required")
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise DeliveryError(code or type_code, f"{name} must be a number")
-    if not math.isfinite(value):
+    try:
+        finite = math.isfinite(value)
+    except OverflowError:  # an integer too large for a float (#422)
+        finite = False
+    if not finite:
         raise DeliveryError(code or "invalid_value", f"{name} must be finite")
     if (
         (minimum is not None and value < minimum)
@@ -67,6 +73,72 @@ def number(
     return float(value)
 
 
+# The largest JSON file or stdin text read; the lab workbook reader uses the same bound (#434).
+MAX_JSON_BYTES = 10 * 1024 * 1024
+
+
+class _DuplicateKey(Exception):
+    def __init__(self, key):
+        super().__init__(key)
+        self.key = key
+
+
+def _reject_duplicates(pairs):
+    """``json.loads`` keeps the last of a repeated key; a merged or hand-edited file would then
+    lose the first one without a word (#413).
+    """
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise _DuplicateKey(key)
+        result[key] = value
+    return result
+
+
+def loads(text, where):
+    """Parse JSON text, or raise a ``DeliveryError`` that names ``where`` it came from.
+
+    Syntax errors stay ``json.JSONDecodeError`` so each caller keeps its own wording. A key
+    repeated in one object, nesting too deep for the parser and a number with too many digits
+    are refused by name instead of being resolved silently or ending in a traceback.
+    """
+    try:
+        return json.loads(text, object_pairs_hook=_reject_duplicates)
+    except _DuplicateKey as exc:
+        raise DeliveryError(
+            'duplicate_key',
+            f'{where} has a duplicate key {exc.key!r} in one object; keep only one of them',
+        ) from None
+    except RecursionError:
+        raise DeliveryError('invalid_json', f'{where} is nested too deeply to read') from None
+    except json.JSONDecodeError:
+        raise
+    except ValueError:  # an integer literal past Python's digit limit
+        raise DeliveryError(
+            'invalid_value', f'{where} has a number with too many digits to be a measurement'
+        ) from None
+
+
+def read_stdin_json():
+    """The JSON object on standard input, ignoring a UTF-8 byte-order mark (#423) and refusing
+    text over ``MAX_JSON_BYTES`` characters (#434).
+    """
+    text = sys.stdin.read(MAX_JSON_BYTES + 1)
+    if len(text) > MAX_JSON_BYTES:
+        raise DeliveryError('file_too_large', 'stdin is larger than 10 MB')
+    return loads(text.removeprefix('﻿'), 'stdin')
+
+
+def text_without_controls(value, label):
+    """``value`` when it carries no control or invisible-format character, else a
+    ``DeliveryError`` that does not repeat it. A name is printed on the terminal and sheets, and
+    an escape sequence in it could rewrite what the grower reads (#430).
+    """
+    if any(unicodedata.category(char) in ('Cc', 'Cf') for char in value):
+        raise DeliveryError('invalid_value', f'{label} has a control character')
+    return value
+
+
 def read_json(path, what):
     """A JSON file's content, or a DeliveryError that names the file and
     the line (#117).
@@ -75,15 +147,24 @@ def read_json(path, what):
     from pathlib import Path
 
     try:
-        text = Path(path).read_text(encoding='utf-8-sig')
+        with open(Path(path), 'rb') as stream:
+            raw = stream.read(MAX_JSON_BYTES + 1)
     except FileNotFoundError:
         raise DeliveryError('missing_file', f'{what} file {path} was not found') from None
     except OSError as exc:
         raise DeliveryError(
             'missing_file', f'{what} file {path} cannot be read: {exc.strerror}'
         ) from None
+    if len(raw) > MAX_JSON_BYTES:
+        raise DeliveryError('file_too_large', f'{what} file {path} is larger than 10 MB')
     try:
-        return json.loads(text)
+        text = raw.decode('utf-8-sig')
+    except UnicodeDecodeError:
+        raise DeliveryError(
+            'invalid_encoding', f'{what} file {path} is not UTF-8 text; save it as UTF-8'
+        ) from None
+    try:
+        return loads(text, f'{what} file {path}')
     except json.JSONDecodeError as exc:
         raise DeliveryError(
             'invalid_json',
