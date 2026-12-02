@@ -104,10 +104,12 @@ class PlanningInputBoundaryTests(unittest.TestCase):
 
 class BatchInputBoundaryTests(unittest.TestCase):
     def test_unreadable_and_malformed_water_records(self):
-        with patch.object(Path, 'read_text', side_effect=PermissionError(13, 'denied')):
+        with tempfile.TemporaryDirectory() as folder:
+            # A folder named as the file: opening it fails with an OSError on every platform.
             with self.assertRaises(DeliveryError) as caught:
-                inputs.read_json('water.json', 'water')
+                inputs.read_json(folder, 'water')
         self.assertEqual(caught.exception.code, 'missing_file')
+        self.assertIn('cannot be read', str(caught.exception))
         cases = [
             ([], 'invalid_type'),
             ({'mg_per_litre': {}}, 'missing_field'),
