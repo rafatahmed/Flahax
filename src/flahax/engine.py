@@ -448,6 +448,24 @@ class _InventoriedProduct(dict):
         self.inventory = material_inventory(product)
 
 
+class _LazyInventoryProduct(dict):
+    """A product whose inventory is computed the first time it is needed and then kept.
+
+    ``diagnose`` reads the same product for every target and every dropped target; without this
+    each read recomputed the inventory (#412). It stays lazy, not eager like
+    ``_InventoriedProduct``, because a product that is never read is never inventoried, so an
+    error in it surfaces exactly when it did before.
+    """
+
+    _inventory = None
+
+    @property
+    def inventory(self):
+        if self._inventory is None:
+            self._inventory = material_inventory(dict(self))
+        return self._inventory
+
+
 def _nutrients(product):
     inventory = getattr(product, 'inventory', None)
     return (inventory if inventory is not None else material_inventory(product))[
@@ -1032,7 +1050,7 @@ def diagnose(library, targets, water, rows, maxima, allowed, allow_carbonates) -
     if not missed:
         return []
     usable = [
-        salt
+        _LazyInventoryProduct(salt)
         for salt in library
         if assay_conflict(salt) is None
         and salt.get("role") != PH_REAGENT

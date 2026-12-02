@@ -27,6 +27,7 @@ Development checkout: 0.7.2.dev0. Default recipes and statuses can differ from 0
 - An incidental nutrient needs a declared maximum only for the part the products add: sodium or chloride that comes only from the water, or whose product share is under 1 %, no longer keeps a recipe under review (#383)
 - `statuses['stock']` reads `does_not_fit` (was `blocked`) when the tanks, capacities or a single-product solubility cannot hold the stock, matching the preparation verdict; a matrix line shows each message once, the review reason includes model-basis messages, and the results screen colours the matrix line (#375).
 - A pH plan that cannot be made is a model-basis review, and a precipitation risk makes chemical stability review; `blocked` now reads "not usable as planned" and `ready` "calculation complete, not physically validated" (#369).
+- Explaining missed targets reads each product's inventory once instead of once per target and product, so a recipe with missed targets calculates about twice as fast (Lettuce General with well water: 5.3 s to 2.7 s); recipes, explanations and statuses are unchanged (#412).
 
 ### Fixed
 
