@@ -13,11 +13,13 @@ optimality certificate is defined.
 import math
 from collections.abc import Mapping
 from fractions import Fraction as F
+from functools import wraps
 
 from .float_sum import float_sum
 from .joint_problem import JointProblem, profile_doses
 from .delivery_contracts import DeliveryError
 from .inputs import number
+from .joint_sensitivity import shared_gradients
 from .engine import nnls
 
 
@@ -319,7 +321,7 @@ def _polish_direction(
     return direction, multiplier, j
 
 
-def solve_joint_problem(
+def _search_joint_problem(
     problem,
     fertilizer_doses,
     reagent_dose,
@@ -1175,3 +1177,10 @@ def solve_joint_problem(
             )
         )
     return finish(point, current, 'iteration_budget_exhausted')
+
+
+@wraps(_search_joint_problem)
+def solve_joint_problem(*args, **kwargs):
+    """Run the search with its own gradient memory (#414)."""
+    with shared_gradients():
+        return _search_joint_problem(*args, **kwargs)
