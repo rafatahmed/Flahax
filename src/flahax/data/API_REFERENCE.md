@@ -2187,11 +2187,14 @@ Assign a feasible recipe to compatible concentrated-stock tanks.
 Stock concentration is ``final_g_per_litre * injection_ratio`` and
 each used tank holds ``final_volume / injection_ratio``. The planner
 chooses the first qualified assignment using the fewest tanks, then
-tank-id order. Without a reviewed mixture model, return a structural
-requires_review plan, never mixing approval. The callable receives
-(StockTankPlan, temperature) and must report matched product IDs,
-basis, source, review and domain bounds. Search evaluates
-alternatives after mixture rejection; exhaustion is explicit.
+tank-id order. Only assignments that keep the separations are
+evaluated; ``max_assignments`` bounds how many, and bounds the
+placements tried to that number times the product count. Without a
+reviewed mixture model, return a structural requires_review plan,
+never mixing approval. The callable receives (StockTankPlan,
+temperature) and must report matched product IDs, basis, source,
+review and domain bounds. Search evaluates alternatives after
+mixture rejection; exhaustion is explicit.
 
 Source module: `flahax.stock_planning`. Import with `from flahax import plan_stocks`.
 

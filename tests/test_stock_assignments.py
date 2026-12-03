@@ -9,7 +9,14 @@ controls.
 from itertools import combinations, product
 import unittest
 
-from flahax import DeliveryError, InjectionRatio, StockTank, TemperatureCelsius, VolumeLitres
+from flahax import (
+    DeliveryError,
+    InjectionRatio,
+    StockTank,
+    TemperatureCelsius,
+    VolumeLitres,
+    final_solution_recipe,
+)
 from flahax.stock_planning import plan_stocks
 from flahax.tank_grouping import group_tanks
 from tests.test_stock_planning import recipe, limits, record
@@ -207,8 +214,6 @@ class MixtureTests(unittest.TestCase):
 
 class AssignmentBoundaryTests(unittest.TestCase):
     def test_public_types_and_empty_recipe(self):
-        from flahax import final_solution_recipe
-
         good_tank = StockTank('A', VolumeLitres(2))
         for name, capacity in [('', VolumeLitres(2)), ('A', 2)]:
             with self.assertRaises(DeliveryError):
@@ -254,3 +259,85 @@ class AssignmentBoundaryTests(unittest.TestCase):
         rules = default_compatibility_rules(products)
         self.assertTrue(any(set(r['productIds']) == {'m', 'p'} for r in rules))
         self.assertTrue(all('r' not in r['productIds'] for r in rules))
+
+
+def many(count, edges, tanks, **kw):
+    """``count`` products with no recorded limits, separated along ``edges``."""
+    salts = [dict(id=f'p{i:02}', name=f'P{i}', gramsPerLitre=0.1) for i in range(count)]
+    return plan_stocks(
+        final_solution_recipe({'feasible': True, 'salts': salts}, VolumeLitres(100)),
+        InjectionRatio(100),
+        [StockTank(f'T{i:02}', VolumeLitres(2)) for i in range(tanks)],
+        [
+            record(
+                f'r{a}-{b}',
+                productIds=[f'p{a:02}', f'p{b:02}'],
+                constraint='separate',
+                reason='synthetic graph edge',
+                temperatureMinC=0,
+                temperatureMaxC=40,
+            )
+            for a, b in edges
+        ],
+        [],
+        TemperatureCelsius(20),
+        **kw,
+    )
+
+
+def placement(tanks):
+    """Which tank, by position, holds each product."""
+    where = {s.salt_id: i for i, t in enumerate(tanks) for s in t.salts}
+    return tuple(where[key] for key in sorted(where))
+
+
+class PrunedSearchTests(unittest.TestCase):
+    def test_separations_do_not_use_up_the_budget(self):
+        # Trying every combination passes 100,000 before the first one that
+        # keeps these apart (#420).
+        found = many(20, [(0, 1)], 2)
+        self.assertEqual(len(found.tanks), 2)
+        self.assertEqual(found.assignments_evaluated, 1)
+        self.assertTrue(found.search_complete)
+        triangle = many(13, [(0, 1), (0, 2), (1, 2)], 3)
+        self.assertEqual(placement(triangle.tanks), (0, 1, 2) + (0,) * 10)
+
+    def test_candidates_and_their_order_match_trying_every_combination(self):
+        pairs = list(combinations(range(4), 2))
+        for mask in range(64):
+            edges = [e for bit, e in enumerate(pairs) if mask & (1 << bit)]
+            expected = [
+                colors
+                for count in range(1, 4)
+                for colors in product(range(count), repeat=4)
+                if len(set(colors)) == count and all(colors[a] != colors[b] for a, b in edges)
+            ]
+            assessed = []
+
+            def collect(tank, temperature):
+                assessed.append((tank.tank.tank_id, tuple(s.salt_id for s in tank.salts)))
+                return {'status': 'incompatible'}
+
+            with self.subTest(mask=mask):
+                with self.assertRaises(DeliveryError) as caught:
+                    many(4, edges, 3, mixture_model=collect)
+                self.assertEqual(caught.exception.code, 'no_stock_assignment')
+                self.assertEqual(
+                    assessed,
+                    [
+                        (f'T{t:02}', tuple(f'p{i:02}' for i in range(4) if colors[i] == t))
+                        for colors in expected
+                        for t in range(len(set(colors)))
+                    ],
+                )
+
+    def test_spare_tanks_do_not_turn_a_proven_refusal_into_a_search_limit(self):
+        with self.assertRaises(DeliveryError) as caught:
+            many(3, [], 100, mixture_model=lambda t, temp: {'status': 'incompatible'})
+        self.assertEqual(caught.exception.code, 'no_stock_assignment')
+
+    def test_dead_ends_stay_bounded(self):
+        # Three mutually separated products at the end cannot share two tanks.
+        with self.assertRaises(DeliveryError) as caught:
+            many(30, [(27, 28), (27, 29), (28, 29)], 2, max_assignments=1000)
+        self.assertEqual(caught.exception.code, 'stock_search_limit')

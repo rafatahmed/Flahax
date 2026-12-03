@@ -51,10 +51,15 @@ assertion, not independently authenticated evidence. No physical thresholds or
 new constants are supplied by this interface.
 
 Known mixture rejection triggers search of alternatives, including separated
-stocks. Unknown model support remains unknown. `max_assignments` bounds the work;
-a returned fallback has `search_complete=False` on exhaustion. `assignments_evaluated`
-and per-tank `mixture_assessments` expose what was evaluated. A fallback is never
-approved. If every candidate is rejected, the planner reports `no_stock_assignment`.
+stocks. Unknown model support remains unknown. The search drops a placement as soon
+as it breaks a separation, so only assignments that keep every rule and use every
+tank of the count are evaluated. `max_assignments` bounds how many; it also bounds
+the products placed during the search to that number times the product count, so
+dead ends cannot run without limit. On exhaustion a returned fallback has
+`search_complete=False`, and without one the planner raises `stock_search_limit`.
+`assignments_evaluated` and per-tank `mixture_assessments` expose what was
+evaluated. A fallback is never approved. If every candidate is rejected, the planner
+reports `no_stock_assignment`.
 
 ## Review downstream use
 
