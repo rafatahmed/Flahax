@@ -6,10 +6,9 @@
 delivery.
 """
 
-import math
-
 from .delivery_contracts import DeliveryError
 from .float_sum import float_sum
+from .inputs import finite
 
 
 def validate_stocks(options, formulae):
@@ -32,11 +31,7 @@ def validate_stocks(options, formulae):
     for key, value, positive in [(k, v, True) for k, v in concentrations.items()] + [
         (k, options[k], False) for k in ("concentration_relative_error", "dose_error_ml")
     ]:
-        if (
-            isinstance(value, bool)
-            or not isinstance(value, (int, float))
-            or not math.isfinite(value)
-        ):
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not finite(value):
             raise DeliveryError("invalid_stock_dosing", f"{key} must be finite and numeric")
         if value < 0 or (positive and value == 0):
             raise DeliveryError("invalid_stock_dosing", f"Invalid stock value for {key}")

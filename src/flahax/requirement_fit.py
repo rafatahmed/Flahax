@@ -13,7 +13,7 @@ ranges and never widened to absorb a result. Anything beyond them is a
 deviation, and it is reported. They replace the former 1 % band.
 """
 
-import math
+from .inputs import finite
 
 RELATIVE_TOLERANCE = 1e-5
 ZERO_TARGET_TOLERANCE_MG_PER_L = 1e-6
@@ -61,7 +61,7 @@ def declared_error_percent(value):
     if (
         isinstance(value, bool)
         or not isinstance(value, (int, float))
-        or not math.isfinite(value)
+        or not finite(value)
         or value <= 0
     ):
         from .delivery_contracts import DeliveryError

@@ -15,10 +15,10 @@ function.
 from __future__ import annotations
 
 from dataclasses import dataclass
-import math
 
 from .delivery_contracts import DeliveryError
 from .equilibrium import davies_gamma
+from .inputs import finite
 
 
 # PHREEQC Version 3 phreeqc.dat, reactions written from PO4-3.
@@ -63,7 +63,7 @@ def orthophosphate_speciation(
         ("pH", ph),
         ("ionic strength", ionic_strength),
     ):
-        if not math.isfinite(value):
+        if not finite(value):
             raise DeliveryError("invalid_value", f"{name} must be finite")
     if total_phosphate_molal < 0:
         raise DeliveryError("out_of_range", "total phosphate must be non-negative")

@@ -13,6 +13,7 @@ import math
 from .delivery_contracts import DeliveryError
 from .engine import load_library
 from .float_sum import float_sum
+from .inputs import finite
 from .materials import make_grade
 from .product_conversion import material_inventory, component_nutrient_masses, MOLAR_MASS
 from .ratio_products import LABELS
@@ -95,7 +96,7 @@ def validate_blend(row, entry):
             not isinstance(pair, (list, tuple))
             or len(pair) != 2
             or any(
-                isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v)
+                isinstance(v, bool) or not isinstance(v, (int, float)) or not finite(v)
                 for v in pair
             )
             or not 0 <= pair[0] <= nominal <= pair[1] <= 1

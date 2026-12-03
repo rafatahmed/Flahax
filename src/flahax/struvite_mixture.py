@@ -11,6 +11,7 @@ import math
 from .ammonia import ammonia_speciation
 from .delivery_contracts import DeliveryError
 from .equilibrium import LOG_BETA_CASO4_25C, davies_gamma
+from .inputs import finite
 from .phosphate import LOG_BETA_H2PO4_25C, LOG_BETA_H3PO4_25C, LOG_BETA_HPO4_25C
 from .phosphate_complexes import (
     LOG_BETA_MG_H2PO4,
@@ -94,7 +95,7 @@ def struvite_mixture_speciation(
         ionic_strength,
     )
     if (
-        not all(math.isfinite(v) for v in values)
+        not all(finite(v) for v in values)
         or min(values[:4]) <= 0
         or not 0 <= ph <= 14
         or not 0 <= ionic_strength <= 0.1
@@ -166,9 +167,7 @@ def solve_charge_balanced_struvite_mixture(
     This is not a complete fertilizer-water solver: calcium, sulfate,
     carbonate, other counter-ions, and solid precipitation are excluded.
     """
-    if not all(
-        math.isfinite(v) and v >= 0 for v in (chloride_molal, calcium_molal, sulfate_molal)
-    ):
+    if not all(finite(v) and v >= 0 for v in (chloride_molal, calcium_molal, sulfate_molal)):
         raise DeliveryError(
             "out_of_range",
             "counter-ion and calcium/sulfate molalities must be finite and non-negative",

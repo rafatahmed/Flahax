@@ -6,9 +6,8 @@
 carrier.
 """
 
-import math
-
 from .delivery_contracts import DeliveryError
+from .inputs import finite
 from .ratio_stocks import prepare_stock_delivery, validate_stocks
 
 
@@ -39,7 +38,7 @@ def validate_product_stocks(options, sources, uncertainty):
             not isinstance(pair, (list, tuple))
             or len(pair) != 2
             or any(
-                isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v)
+                isinstance(v, bool) or not isinstance(v, (int, float)) or not finite(v)
                 for v in pair
             )
             or not 0 < pair[0] <= pair[1]

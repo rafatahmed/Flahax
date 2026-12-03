@@ -45,7 +45,6 @@ with ``--acid``.
 
 import argparse
 import json
-import math
 from pathlib import Path
 import sys
 
@@ -53,7 +52,7 @@ from . import __version__
 from .batch_request import BatchOptions, run_batch
 from .delivery_contracts import DeliveryError
 from .engine import load_library
-from .inputs import read_json
+from .inputs import read_json, finite
 from .output_folder import check_writable, write_folder
 from .planning_cli import serializable
 from .report_format import display_residue
@@ -88,7 +87,7 @@ def number_in(name, low, high=None, *, above=True):
         except ValueError:
             raise argparse.ArgumentTypeError(f'{name} {text!r} is not a number') from None
         if (
-            not math.isfinite(value)
+            not finite(value)
             or (value <= low if above else value < low)
             or (high is not None and value > high)
         ):

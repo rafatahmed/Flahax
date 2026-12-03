@@ -12,6 +12,7 @@ import math
 
 from .delivery_contracts import DeliveryError
 from .float_sum import float_sum
+from .inputs import finite
 from .product_conversion import MOLAR_MASS, material_inventory
 from .ratio_products import LABELS
 
@@ -79,7 +80,7 @@ def validate_element_factors(sources, factors):
                 not isinstance(pair, (list, tuple))
                 or len(pair) != 2
                 or any(
-                    isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v)
+                    isinstance(v, bool) or not isinstance(v, (int, float)) or not finite(v)
                     for v in pair
                 )
                 or not 0 < pair[0] <= pair[1]
@@ -93,7 +94,7 @@ def validate_element_factors(sources, factors):
         # realizability of every vertex.
         upper_percent = float_sum(product["elements"][k] * pair[1] for k, pair in entry.items())
         if (
-            not math.isfinite(upper_percent)
+            not finite(upper_percent)
             or upper_percent / 100 + source["solvent_fraction"] > 1 + 1e-12
         ):
             raise DeliveryError(

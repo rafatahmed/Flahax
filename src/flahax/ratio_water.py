@@ -4,9 +4,8 @@
 # its results are calculations, not dosing instructions.
 """Explicit source-water inventories for six-nutrient ratio planning."""
 
-import math
-
 from .delivery_contracts import DeliveryError
+from .inputs import finite, text_without_controls
 from .measured_water import balance_water_analysis
 
 BASIS = ("K+", "Ca+2", "Mg+2", "NO3-", "PO4-3", "SO4-2")
@@ -40,11 +39,12 @@ def account_water(water, volume, final_water_mass):
         raise DeliveryError("invalid_ratio_water", "Unknown water-analysis fields")
     if not isinstance(water["analysis_id"], str) or not water["analysis_id"].strip():
         raise DeliveryError("invalid_ratio_water", "Water analysis_id must be nonempty")
+    text_without_controls(water["analysis_id"], "water analysis_id")
     mass = water["source_water_mass_kg"]
     if (
         isinstance(mass, bool)
         or not isinstance(mass, (float, int))
-        or not math.isfinite(mass)
+        or not finite(mass)
         or not 0 < mass <= final_water_mass
     ):
         raise DeliveryError(

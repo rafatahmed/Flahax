@@ -35,6 +35,14 @@ class DeliveryError(InputError):
         self.details = details
 
 
+def finite(value) -> bool:
+    """``math.isfinite``, answering False for an integer too large for a float (#422, #482)."""
+    try:
+        return math.isfinite(value)
+    except OverflowError:
+        return False
+
+
 def number(
     value,
     name: str,
@@ -58,11 +66,7 @@ def number(
         raise DeliveryError(code or "missing_field", f"{name} is required")
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise DeliveryError(code or type_code, f"{name} must be a number")
-    try:
-        finite = math.isfinite(value)
-    except OverflowError:  # an integer too large for a float (#422)
-        finite = False
-    if not finite:
+    if not finite(value):
         raise DeliveryError(code or "invalid_value", f"{name} must be finite")
     if (
         (minimum is not None and value < minimum)

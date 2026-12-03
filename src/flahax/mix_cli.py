@@ -20,14 +20,13 @@ is answered: Ctrl+C or end of input saves nothing.
 import argparse
 from dataclasses import asdict
 from datetime import date
-import math
 from pathlib import Path
 import sys
 
 from . import __version__
 from .batch_request import ACID_FORMULAS, BatchOptions, run_batch
 from .batch_cli import limit_entry, render
-from .inputs import read_json
+from .inputs import read_json, finite
 from .output_folder import check_writable, write_folder
 from .composition import target_ion_balance
 from .delivery_contracts import DeliveryError
@@ -93,7 +92,7 @@ def number_answer(answer, default, *, blank=False, low=0.0, high=None, positive=
     except ValueError:
         return None, f'  {answer!r} is not a number.'
     if (
-        not math.isfinite(value)
+        not finite(value)
         or value < low
         or (positive and value <= low)
         or (high is not None and value > high)
@@ -765,7 +764,7 @@ def _is_number(value):
     return (
         isinstance(value, (int, float))
         and not isinstance(value, bool)
-        and (isinstance(value, int) or math.isfinite(value))
+        and (isinstance(value, int) or finite(value))
     )
 
 

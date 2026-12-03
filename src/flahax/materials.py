@@ -18,7 +18,6 @@ parseable formula.
 
 import hashlib
 import json
-import math
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass, field
 from datetime import date
@@ -28,7 +27,7 @@ from typing import Any
 from .composition import ATOMIC, ATOMIC_CONVENTION, theoretical_assay
 from .delivery_contracts import DeliveryError
 from .float_sum import float_sum
-from .inputs import number
+from .inputs import number, finite
 from .nitrogen import NITROGEN_FORMS
 from .package_data import read_bytes
 
@@ -85,7 +84,7 @@ def _check(record: dict) -> None:
     if mass is not None and (
         isinstance(mass, bool)
         or not isinstance(mass, (int, float))
-        or not math.isfinite(mass)
+        or not finite(mass)
         or mass <= 0
     ):
         _invalid(identity_id, 'molecular_weight must be null or a finite positive number')
@@ -97,7 +96,7 @@ def _check(record: dict) -> None:
         if (
             isinstance(value, bool)
             or not isinstance(value, (int, float))
-            or not math.isfinite(value)
+            or not finite(value)
             or value <= 0
         ):
             _invalid(identity_id, 'ion_forms stoichiometry must be positive numbers')
@@ -411,7 +410,7 @@ def _components(raw: Any, composition: str, label: str) -> tuple:
         if (
             isinstance(fraction, bool)
             or not isinstance(fraction, (int, float))
-            or not math.isfinite(fraction)
+            or not finite(fraction)
             or not 0 < fraction <= 1
         ):
             raise DeliveryError(

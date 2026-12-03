@@ -22,7 +22,6 @@ speciation, saturation, EC, reagent demand).
 """
 
 from dataclasses import dataclass, replace
-import math
 from collections.abc import Mapping, Sequence
 
 from .aqueous_model import AqueousResult, chemistry, solve
@@ -30,6 +29,7 @@ from .calculated_ph import calculate_equilibrium_ph
 from .delivery_contracts import DeliveryError
 from .delivery_quantities import SolventBasis
 from .float_sum import float_sum
+from .inputs import finite
 from .product_conversion import NUTRIENT_BASES as NUTRIENT_BASES
 from .product_conversion import component_nutrient_masses
 from .root_finding import shrink_bracket
@@ -133,7 +133,7 @@ class BalancedWaterAnalysis:
         if (
             isinstance(fraction, bool)
             or not isinstance(fraction, (int, float))
-            or not math.isfinite(fraction)
+            or not finite(fraction)
             or not 0 < fraction <= 1
         ):
             raise DeliveryError('invalid_value', 'dilution fraction must be in (0, 1]')
@@ -219,7 +219,7 @@ def total_alkalinity(state):
         if (
             isinstance(amount, bool)
             or not isinstance(amount, (int, float))
-            or not math.isfinite(amount)
+            or not finite(amount)
             or amount < 0
         ):
             raise DeliveryError(
@@ -338,7 +338,7 @@ def balance_water_analysis(
         if (
             isinstance(value, bool)
             or not isinstance(value, (int, float))
-            or not math.isfinite(value)
+            or not finite(value)
             or value < 0
         ):
             raise DeliveryError(
@@ -347,7 +347,7 @@ def balance_water_analysis(
     if (
         isinstance(measured_ph, bool)
         or not isinstance(measured_ph, (int, float))
-        or not math.isfinite(measured_ph)
+        or not finite(measured_ph)
         or not 0 <= measured_ph <= 14
     ):
         raise DeliveryError('out_of_range', 'measured_ph must be finite in [0,14]')
@@ -367,7 +367,7 @@ def balance_water_analysis(
             name not in chemistry()['bases']
             or isinstance(limit, bool)
             or not isinstance(limit, (int, float))
-            or not math.isfinite(limit)
+            or not finite(limit)
             or limit <= 0
         ):
             raise DeliveryError(
@@ -392,7 +392,7 @@ def balance_water_analysis(
         if (
             isinstance(alkalinity_eq_per_kg, bool)
             or not isinstance(alkalinity_eq_per_kg, (int, float))
-            or not math.isfinite(alkalinity_eq_per_kg)
+            or not finite(alkalinity_eq_per_kg)
         ):
             raise DeliveryError(
                 'invalid_value', 'alkalinity_eq_per_kg must be finite (signed eq/kg water)'

@@ -10,11 +10,11 @@ ratio. ``once``: the grower gives the irrigation volume; nutrient stocks
 must fit their tanks, while reagent refills are allowed.
 """
 
-import math
 from collections.abc import Mapping
 from dataclasses import dataclass
 
 from .delivery_contracts import DeliveryError
+from .inputs import finite
 
 CONTAINERS = ('A', 'B', 'acid')
 MODES = ('fill', 'once')
@@ -38,7 +38,7 @@ def _positive(value, label):
     if (
         isinstance(value, bool)
         or not isinstance(value, (int, float))
-        or not math.isfinite(value)
+        or not finite(value)
         or value <= 0
     ):
         raise DeliveryError(

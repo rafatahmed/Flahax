@@ -9,6 +9,7 @@ from dataclasses import dataclass
 import math
 
 from .delivery_contracts import DeliveryError
+from .inputs import finite
 from .struvite import struvite_saturation_index
 
 
@@ -50,7 +51,7 @@ def calcium_sulfate_struvite_competition(
         ammonium_activity,
         phosphate_activity,
     )
-    if not all(math.isfinite(v) and v > 0 for v in values):
+    if not all(finite(v) and v > 0 for v in values):
         raise DeliveryError("out_of_range", "competition activities must be positive and finite")
     return CalciumSulfateStruviteCompetition(
         math.log10(calcium_activity * sulfate_activity) + 4.58,
@@ -76,7 +77,7 @@ def carbonate_competition(
         ammonium_activity,
         phosphate_activity,
     )
-    if not math.isfinite(carbonate_activity) or carbonate_activity <= 0:
+    if not finite(carbonate_activity) or carbonate_activity <= 0:
         raise DeliveryError("out_of_range", "carbonate activity must be positive and finite")
     return CarbonateCompetition(
         math.log10(calcium_activity * carbonate_activity) + 8.45, base.gypsum_si, base.struvite_si

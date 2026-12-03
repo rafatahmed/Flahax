@@ -19,12 +19,12 @@ again.
 """
 
 from dataclasses import dataclass, replace
-import math
 from collections.abc import Callable, Mapping, Sequence
 
 from .aqueous_model import AqueousResult, solve
 from .composition import ATOMIC
 from .float_sum import float_sum
+from .inputs import finite
 from .nitrogen import fitted_targets
 from .delivery_contracts import DeliveryError
 from .engine import (
@@ -182,7 +182,7 @@ def _positive(value, name):
     if (
         isinstance(value, bool)
         or not isinstance(value, (int, float))
-        or not math.isfinite(value)
+        or not finite(value)
         or value <= 0
     ):
         raise DeliveryError('invalid_value', f'{name} must be finite and positive')
@@ -221,7 +221,7 @@ def nutrient_salts(salts):
 def _ph_value(value, code):
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise DeliveryError(code, 'target_ph must be finite in [0,14]')
-    if not math.isfinite(value) or not 0 <= value <= 14:
+    if not finite(value) or not 0 <= value <= 14:
         raise DeliveryError('out_of_range', 'target_ph must be finite in [0,14]')
     return float(value)
 

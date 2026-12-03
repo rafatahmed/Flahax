@@ -19,6 +19,7 @@ from .ammonia import ammonia_speciation
 from .delivery_contracts import DeliveryError
 from .equilibrium import davies_gamma
 from .float_sum import float_sum
+from .inputs import finite
 from .phosphate_complexes import (
     LOG_BETA_CA_H2PO4,
     LOG_BETA_CA_HPO4,
@@ -61,7 +62,7 @@ class FertilizerTotals:
     def __post_init__(self) -> None:
         for name in self.__dataclass_fields__:
             value = getattr(self, name)
-            if not math.isfinite(value) or value < 0:
+            if not finite(value) or value < 0:
                 raise DeliveryError(
                     "out_of_range", f"{name} total must be finite and non-negative"
                 )
@@ -99,7 +100,7 @@ class NitricAcidTargetPlan:
 
 
 def _valid_ph(value: float) -> float:
-    if not math.isfinite(value) or not 0 <= value <= 14:
+    if not finite(value) or not 0 <= value <= 14:
         raise DeliveryError("out_of_range", "pH must be finite and in [0, 14]")
     return value
 

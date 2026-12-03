@@ -15,7 +15,6 @@ Nothing here reads a product name (decision 2026-10-22).
 from __future__ import annotations
 
 import json
-import math
 import re
 from collections.abc import Mapping
 from functools import lru_cache
@@ -24,6 +23,7 @@ from .catalogue_chemistry import PHREEQC_MINTEQ_V4, ProductChemistry
 from .composition import parse_formula
 from .delivery_contracts import DeliveryError
 from .float_sum import float_sum
+from .inputs import finite
 
 UNDEFINED = 'give its formula, its ions, or its analysis by nutrient form'
 
@@ -266,7 +266,7 @@ def _checked_ions(name: str, ions, agent: str | None = None) -> dict:
         if (
             isinstance(count, bool)
             or not isinstance(count, (int, float))
-            or not math.isfinite(count)
+            or not finite(count)
             or count <= 0
         ):
             raise DeliveryError(

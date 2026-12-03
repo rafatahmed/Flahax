@@ -11,12 +11,12 @@ never silently relaxed to accommodate nutrient-bearing acid additions.
 """
 
 from dataclasses import dataclass
-import math
 from collections.abc import Mapping, Sequence
 
 from .aqueous_model import solve
 from .delivery_contracts import DeliveryError
 from .delivery_quantities import rescore_with_reagent, MilligramsPerLitre
+from .inputs import finite
 from .nutrient_acceptance import assess_incidental
 from .ph_adjustment import reagent_dose
 from .requirement_fit import declared_error_percent, reagent_shift_exceeds
@@ -71,7 +71,7 @@ def _positive(value, name):
     if (
         isinstance(value, bool)
         or not isinstance(value, (int, float))
-        or not math.isfinite(value)
+        or not finite(value)
         or value <= 0
     ):
         raise DeliveryError('invalid_value', f'{name} must be finite and positive')
@@ -110,7 +110,7 @@ def plan_acid_options(
         if (
             isinstance(ph, bool)
             or not isinstance(ph, (int, float))
-            or not math.isfinite(ph)
+            or not finite(ph)
             or not 0 <= ph <= 14
         ):
             raise DeliveryError('out_of_range', 'pH must be finite in [0,14]')

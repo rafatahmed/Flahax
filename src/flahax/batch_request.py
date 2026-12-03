@@ -7,7 +7,6 @@ reagents and joint configuration, the remedies and the ranges. The commands
 ``flahax batch`` and ``flahax mix`` both call ``run_batch``."""
 
 from dataclasses import asdict, dataclass, field
-import math
 from pathlib import Path
 
 from .batch_summary import EquipmentCheck, summarize_batch
@@ -16,7 +15,7 @@ from .delivery_contracts import DeliveryError
 from .delivery_quantities import VolumeLitres
 from .engine import load_library
 from .fertilizer_workflow import plan_fertilizer_workflow
-from .inputs import number, read_json, text_without_controls
+from .inputs import number, read_json, text_without_controls, finite
 from .nitrogen import ammonium_allowance_preset
 from .nutrient_acceptance import TRACE_SODIUM_MG_PER_L
 from .ph_adjustment import REAGENTS
@@ -56,7 +55,7 @@ def acid_record(spec):
             'invalid_value',
             f'--acid {spec}: the acid must be one of {", ".join(ACID_FORMULAS.values())}',
         )
-    if not (0 < fraction <= 1 and math.isfinite(density) and density > 0):
+    if not (0 < fraction <= 1 and finite(density) and density > 0):
         raise DeliveryError(
             'invalid_value',
             f'--acid {spec}: the assay is a fraction in (0, 1] and the density in kg/L',
@@ -70,7 +69,7 @@ def acid_record(spec):
             raise DeliveryError(
                 'invalid_value', 'invalid declared reagent solvent fraction'
             ) from error
-        if not (math.isfinite(solvent) and 0 <= solvent <= 1 and fraction + solvent <= 1):
+        if not (finite(solvent) and 0 <= solvent <= 1 and fraction + solvent <= 1):
             raise DeliveryError(
                 'invalid_value', 'solvent and active fractions must fit in one gram'
             )
@@ -347,11 +346,7 @@ def _incidental_amounts(options, targets):
         else options.trace_sodium_mg_per_l
     )
     for name, value, high in (('ammonium allowance', percent, 100), ('trace sodium', trace, None)):
-        if (
-            isinstance(value, bool)
-            or not isinstance(value, (int, float))
-            or not math.isfinite(value)
-        ):
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not finite(value):
             raise DeliveryError('invalid_value', f'{name} must be a number')
         if value < 0 or (high is not None and value > high):
             raise DeliveryError('invalid_value', f'{name} is out of range')

@@ -14,6 +14,7 @@ from typing import Iterable, Mapping, Any
 from .delivery_contracts import DeliveryError
 from .delivery_quantities import FinalSolutionRecipe
 from .float_sum import float_sum
+from .inputs import finite
 from .ph_planning import PhPlan
 from .equilibrium_delivery import EquilibriumPhPlan
 from .pump_planning import PumpCommand
@@ -52,7 +53,7 @@ def _nonempty(value):
 
 
 def _number(value):
-    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and finite(value)
 
 
 def _check_ph_plan_record(ph_plan, volume, fail):
@@ -100,8 +101,8 @@ def _check_delivery_balance(recipe, stocks, ph_plan, commands, *, complete):
         # Preserve command-volume tolerance; product mass has no
         # absolute floor.
         return (
-            math.isfinite(actual)
-            and math.isfinite(expected)
+            finite(actual)
+            and finite(expected)
             and math.isclose(actual, expected, rel_tol=1e-9, abs_tol=absolute)
         )
 
@@ -149,13 +150,13 @@ def _check_delivery_balance(recipe, stocks, ph_plan, commands, *, complete):
         if not isinstance(channel, str) or not channel.strip() or channel in expected:
             fail('reagent needs a distinct nonempty channel')
         volume = ph_plan.reagent_volume_litres
-        if not math.isfinite(volume) or volume < 0:
+        if not finite(volume) or volume < 0:
             fail('reagent volume must be finite and non-negative')
         _check_ph_plan_record(ph_plan, volume, fail)
         if volume > 0:
             expected[channel] = volume
     total = float_sum(expected.values())
-    if not math.isfinite(total) or total >= recipe.final_volume.value:
+    if not finite(total) or total >= recipe.final_volume.value:
         fail('combined stocks and reagent must leave positive carrier volume')
     seen = set()
     for command in commands:

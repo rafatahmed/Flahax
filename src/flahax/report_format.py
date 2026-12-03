@@ -5,7 +5,8 @@
 """Number and text formatters shared by every grower report and sheet."""
 
 from html import escape
-import math
+
+from .inputs import finite
 
 
 DISPLAY_ZERO = 1e-9  # Existing display rounding only; never a solver or acceptance tolerance.
@@ -68,7 +69,7 @@ def number(value, digits=4):
     """
     if value is None:
         return 'Not available'
-    if not isinstance(value, (int, float)) or not math.isfinite(value):
+    if not isinstance(value, (int, float)) or not finite(value):
         return text(value)
     if abs(value) < DISPLAY_ZERO:
         value = 0.0  # floating-point noise such as 7e-15 mg/L
@@ -101,10 +102,7 @@ def bars(title, labels, series, unit):
     """
     colors = ['#116c73', '#879bb0', '#e3a128']
     values = [
-        v
-        for _, samples in series
-        for v in samples
-        if isinstance(v, (int, float)) and math.isfinite(v)
+        v for _, samples in series for v in samples if isinstance(v, (int, float)) and finite(v)
     ]
     maximum = max(values, default=0)
     maximum = maximum * 1.15 if maximum > 0 else 1
@@ -145,7 +143,7 @@ def bars(title, labels, series, unit):
             svg.append(f'<text x="12" y="{y + 14 + j * 17}">{text(line)}</text>')
         for j, (_, samples) in enumerate(series):
             value = samples[row]
-            if not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0:
+            if not isinstance(value, (int, float)) or not finite(value) or value < 0:
                 continue
             size = width * value / maximum
             by = y + j * 21

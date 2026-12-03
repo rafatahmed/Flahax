@@ -15,13 +15,13 @@ products are pre-filled materials.
 from __future__ import annotations
 
 from dataclasses import dataclass
-import math
 from typing import Mapping
 
 from .catalogue_chemistry import ProductChemistry, chemistry_for_product
 from .composition import product_name_collision
 from .delivery_contracts import DeliveryError
 from .float_sum import float_sum
+from .inputs import finite
 from .label_reconciliation import chemistry_elements
 from .material_chemistry import chemistry_ions, material_chemistry, unstated_amounts
 
@@ -58,7 +58,7 @@ class ProductAnalyticalTotals:
 
 
 def _finite_dose(value: float) -> float:
-    if not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0:
+    if not isinstance(value, (int, float)) or not finite(value) or value < 0:
         raise DeliveryError(
             "out_of_range", "product dose must be finite and non-negative g/kg water"
         )

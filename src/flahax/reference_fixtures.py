@@ -15,11 +15,11 @@ from __future__ import annotations
 
 import hashlib
 import json
-import math
 from pathlib import Path
 from typing import Any, Mapping
 
 from .delivery_contracts import DeliveryError
+from .inputs import finite
 
 
 FIXTURE_SCHEMA_VERSION = "1"
@@ -28,10 +28,7 @@ FIXTURE_SCHEMA_VERSION = "1"
 def _finite_number(value):
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return False
-    try:
-        return math.isfinite(value)
-    except OverflowError:
-        return False
+    return finite(value)
 
 
 def _validate_expected(expected):
@@ -108,7 +105,7 @@ def assert_reference_result(fixture: Mapping[str, Any], actual: Mapping[str, Any
             found = float(actual[name])
         except (TypeError, ValueError, OverflowError) as exc:
             raise AssertionError(f"reference result {name} is not numeric") from exc
-        if not math.isfinite(found) or abs(found - wanted) > tolerance:
+        if not finite(found) or abs(found - wanted) > tolerance:
             raise AssertionError(
                 f"reference result {name} is {found!r}; expected {wanted!r} ± {tolerance:g}"
             )

@@ -56,6 +56,9 @@ Development checkout: 0.7.2.dev0. Default recipes and statuses can differ from 0
 - The release workflow tests, builds and uploads the one commit its tag resolved to, and a half-uploaded PyPI release can be completed by re-running the publish job (#418, #424, #431). Every CI job has a time limit and installs hash-checked lock files; Dependabot watches them (#425, #432).
 - The Calmag PHREEQC record and the brand archive no longer name a maintainer's home folder, and new captures record the database by file name (#436). Local run folders are ignored by Git, and agent notes stay out of the source distribution (#435).
 - `plan_stocks` drops a placement as soon as it breaks a separation, so more products or tanks no longer end in `stock_search_limit` while a valid layout exists. The chosen layout is unchanged; `assignments_evaluated` and `max_assignments` now count only layouts that keep the separations and use every tank of the count (#420).
+- `flahax ratio` and `workflow` refuse more than 2 kg of water per litre, as water files do: `water_mass_kg` 10000 for 10 L turned a failing saturation check into `passed`. `SolventBasis` refuses it too. A smaller mistake is not detected (#481)
+- An integer too large for a float is refused by name in ratio requests, product ions (also `flahax batch --products`) and the other input checks, instead of an `OverflowError` traceback (#482)
+- `flahax ratio` refuses product names and `water.analysis_id` that carry control or hidden characters, and an unknown nutrient key is shown escaped, so a file cannot rewrite the terminal (#483)
 
 ## [0.7.1] - 2026-11-28
 

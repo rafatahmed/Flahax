@@ -10,11 +10,11 @@ The inner mass-action model and phase policy are identical to the
 fixed-pH solver.
 """
 
-import math
 from collections.abc import Mapping, Sequence
 
 from .aqueous_model import solve
 from .delivery_contracts import DeliveryError
+from .inputs import finite
 
 
 def calculate_equilibrium_ph(
@@ -45,7 +45,7 @@ def calculate_equilibrium_ph(
     if (
         isinstance(residual_charge, bool)
         or not isinstance(residual_charge, (int, float))
-        or not math.isfinite(residual_charge)
+        or not finite(residual_charge)
     ):
         raise DeliveryError('invalid_value', 'residual_charge must be finite (signed eq/kg water)')
     if isinstance(phases, (str, bytes)) or not isinstance(phases, Sequence):
@@ -57,7 +57,7 @@ def calculate_equilibrium_ph(
         if (
             isinstance(value, bool)
             or not isinstance(value, (int, float))
-            or not math.isfinite(value)
+            or not finite(value)
             or value < 0
         ):
             raise DeliveryError(

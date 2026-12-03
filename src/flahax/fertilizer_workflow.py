@@ -17,6 +17,7 @@ from .composition import InputError, product_name_collision, validate_profile, v
 from .delivery_contracts import DeliveryError
 from .delivery_quantities import SolventBasis, VolumeLitres, final_solution_recipe
 from .engine import recommend, gap_for, load_library
+from .inputs import finite
 from .measured_water import (
     BalancedWaterAnalysis,
     balance_water_analysis,
@@ -105,7 +106,7 @@ def _positive(value, name):
     if (
         isinstance(value, bool)
         or not isinstance(value, (int, float))
-        or not math.isfinite(value)
+        or not finite(value)
         or value <= 0
     ):
         raise DeliveryError('invalid_value', f'{name} must be finite and positive')
