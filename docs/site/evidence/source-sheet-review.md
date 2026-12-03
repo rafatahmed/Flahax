@@ -28,6 +28,11 @@ from Git tracking and from the source distribution under the same policy as
 the other four files; earlier Git history and the already-uploaded 0.3.0
 sdist still contain it. No finding in this review depends on it.
 
+Checked 2026-12-03 (#415): of the release tags, only `v0.3.0` holds the guide.
+`main` and the tags that Zenodo archives (`v0.6.0`, `v0.7.0`, `v0.7.1`) do not.
+Deleting the 0.3.0 source distribution from PyPI (deletion, not a yank) is
+still to be done in the PyPI web interface, and Git history is unchanged.
+
 ## Findings and use
 
 | Source | Useful evidence | Boundary / action |

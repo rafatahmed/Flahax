@@ -258,7 +258,12 @@ def execute(exe, db, folder, name, text):
         capture_output=True,
         timeout=90,
     )
-    (folder / f'{name}.screen').write_bytes(run.stdout + run.stderr)
+    # PHREEQC echoes the database path it was given, which names the user's home folder.
+    # The record keeps only the file name (#436).
+    given, recorded = os.fsencode(str(db)), b'reference/' + os.fsencode(Path(db).name)
+    (folder / f'{name}.screen').write_bytes((run.stdout + run.stderr).replace(given, recorded))
+    written = folder / f'{name}.out'
+    written.write_bytes(written.read_bytes().replace(given, recorded))
     output = (folder / f'{name}.out').read_text(errors='replace')
     screen = (run.stdout + run.stderr).decode(errors='replace')
     if run.returncode or 'ERROR:' in output or 'ERROR:' in screen:
