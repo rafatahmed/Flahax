@@ -178,22 +178,26 @@ dispositions this factor as an explicit model assumption, not a proven physical
 bound. Species-specific coefficients require separate source, unit and domain
 qualification before adoption; no coefficient is changed here.
 
-**What sets the width of the range.** On the 13 packaged formulas (reverse-osmosis water, 10,000 L,
-1:100, pH 5.8) the range is 2.5 to 6.0 % of the EC. Most of the width came from phosphate, not
-from the species without a coefficient. Phosphate has a fitted coefficient, but the recipes' ionic
-strength (0.0155 to 0.0349 mol/kg) is above the fit's limit (0.0140), so H2PO4- and HPO4-2
-are bounded; they set 77 to 87 % of the width. The bound was 80 per charge, the sulfate value;
-it is now their own limiting conductivity, an upper limit at any ionic strength (CRC Handbook of
-Chemistry and Physics, "Ionic Conductivity and Diffusion at Infinite Dilution"). That narrowed every
-packaged formula's range by 41 to 46 %; for the packaged cucumber from 2.243 to 2.389 down
-to 2.243 to 2.325 mS/cm.
+**What sets the width of the range.** On the 13 packaged formulas (reverse-osmosis water,
+10,000 L, 1:100, pH 5.8) the range is 2.6 to 6.0 % of its low end. Most of the width came from
+phosphate, not from the species without a coefficient. Phosphate has a fitted coefficient, but
+the recipes' ionic strength (0.0155 to 0.0324 mol/kg) is above the fit's limit (0.0140), so
+H2PO4- and HPO4-2 are bounded. The bound was 80 per charge, the sulfate value, and under it they
+set 77 to 88 % of the width; it is now their own limiting conductivity, an upper limit at any
+ionic strength (CRC Handbook of Chemistry and Physics, "Ionic Conductivity and Diffusion at
+Infinite Dilution"). That narrowed every packaged formula's range by 40 to 46 %; for the packaged
+cucumber from 2.243 to 2.389 down to 2.243 to 2.325 mS/cm.
 
 The rest stays bounded at 80 per charge, for a stated reason: ion pairs (MgH2PO4+, NH4SO4-, CaNO3+,
 CaH2PO4+ and the like) and the EDTA complexes have no measured conductivity in any source the
-model uses, and together they add 0.02 to 0.08 mS/cm to a range. A coefficient estimated without
+model uses, and together they add 0.01 to 0.05 mS/cm to a range. A coefficient estimated without
 a measurement would make the range look tighter than the evidence allows. The low end still counts
 no phosphate at all, so a measured EC is expected nearer the high end of a range than the low one.
 Narrowing the range further needs measured phosphate conductivity above ionic strength 0.014.
+
+These figures are computed from the formulas' totals recorded in
+`tests/fixtures/conductivity/packaged_formula_totals.json`; rerun
+`tests/capture_conductivity_totals.py` after a formula or the chemistry changes.
 
 Assay charge residual: it is reported in `assay_charge_residual` (the percent over the
 declared-form absolute equivalents for catalogue and plan inputs, over the speciated absolute
@@ -248,6 +252,8 @@ print(result.status, result.reason)
 print(round(low, 4), round(high, 4))
 print(result.ec25_ms_cm)
 ```
+
+Output:
 
 ```text
 range None

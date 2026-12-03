@@ -309,9 +309,8 @@ to its band maximum.
 
 - The ends are corner cases (every product at its minimum, or every product at
   its maximum), not statistical bounds.
-- A non-proportional grade (nutrients that do not move together) can leave an
-  end charge-unbalanced; the residual is reported with that end and does not change its EC
-  status.
+- A charge residual that remains at an end is reported with that end and does not
+  change its EC status.
 - Each end's `audit['materials']` shows the nominal provenance; `audit['band_end']`
   tells which end it is.
 - An end where any dosed product has an open band end (a shipped product has
@@ -358,15 +357,15 @@ print(band["note"])
 Output:
 
 ```text
-minimum estimated 0.6892812265428483 6.515030771493912 minimum
-nominal estimated 0.6924419215785783 8.454879373311996 None
-maximum estimated 0.6957751961226507 8.77560493350029 maximum
+minimum estimated 0.6891996081969496 6.99853852391243 minimum
+nominal estimated 0.6916889540055282 6.998538702726364 None
+maximum estimated 0.694137737723238 6.998538821935654 maximum
 Band ends are corner cases (every product at its minimum, or every product at its maximum), not statistical bounds.
 ```
 
-In unbuffered pure water the pH follows the assay charge residual, so the small
-residual differences between the ends move pH strongly (6.52, 8.45 and 8.78
-here). This is not a buffered-solution prediction.
+All three ends stay near pH 7.00. A grade's assay is converted through its identity's ions,
+and a surplus those ions cannot balance (here the potassium above what the nitrate pairs
+with) is not converted into the chemistry, so no end carries an assay charge residual. This is not a buffered-solution prediction.
 
 ## Check material contributions before fitting
 

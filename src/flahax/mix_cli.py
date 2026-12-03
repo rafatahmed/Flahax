@@ -986,7 +986,7 @@ def saved_line(store, name):
     """
     return (
         f'Saved the answers as {store.path("sessions", name)}; next time: flahax mix '
-        f'sessions/{name}'
+        f'sessions/{slug(name)}'
     )
 
 

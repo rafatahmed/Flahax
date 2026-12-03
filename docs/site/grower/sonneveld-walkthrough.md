@@ -139,6 +139,8 @@ measurement of the finished batch.
 
 Screen 6. Read the notes and scroll for the remaining qualifications. Passing the
 declared preparation checks does not validate the mixture: the status is calculation complete and the preparation is not verified.
+The modeled EC range in this capture is from an earlier revision; the current upper bound is
+2.149525 mS/cm, because phosphate beyond its fit is now bounded at its limiting conductivity.
 ```
 
 In this capture, the concentration-basis note says **Uncertainty: not supplied**.

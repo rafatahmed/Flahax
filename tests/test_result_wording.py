@@ -169,6 +169,19 @@ class MatrixLinesTests(unittest.TestCase):
             line, 'Target fit: review required - S is 41 % below target; Ca range unmet'
         )
 
+    def test_sentences_in_a_cell_join_without_a_stray_full_stop(self):
+        matrix = assemble(
+            [
+                finding('preparation', 'not_verified', 'solubility_not_checked', 'A: one.'),
+                finding('preparation', 'not_verified', 'solubility_not_checked', 'B: two.'),
+                finding('target_fit', 'requires_review', 'target_missed', 'C three.'),
+                finding('target_fit', 'requires_review', 'range_unmet', 'D four.'),
+            ]
+        )
+        lines = matrix_lines({'matrix': matrix})
+        self.assertIn('Preparation: not verified - A: one; B: two.', lines)
+        self.assertIn('Target fit: review required - C three; D four.', lines)
+
 
 class MatrixToneTests(unittest.TestCase):
     def test_the_tone_follows_the_worst_state_that_asks_for_attention(self):

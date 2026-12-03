@@ -9,6 +9,7 @@ wizard.
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -47,6 +48,16 @@ class ReviewTerm(IdleTerm):
 
 
 class SonneveldTuiTests(unittest.TestCase):
+    def assert_pages_quote_ec_range(self, computed):
+        site = Path(__file__).resolve().parents[1] / 'docs/site'
+        page = (site / 'agronomist/sonneveld-appendix-i.md').read_text(encoding='utf-8')
+        quoted = re.search(r'Estimated EC at 25 °C \| ([\d.]+)–([\d.]+) mS/cm', page).groups()
+        walkthrough = (site / 'grower/sonneveld-walkthrough.md').read_text(encoding='utf-8')
+        current = re.search(r'current upper bound is\s+([\d.]+) mS/cm', walkthrough)
+        self.assertIsNotNone(current, 'the older capture must state the current bound')
+        for text, value in zip((*quoted, current.group(1)), (*computed, computed[1])):
+            self.assertAlmostEqual(float(text), value, delta=1e-6)
+
     def test_public_appendix_i_import_and_replay_across_processes(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -170,6 +181,7 @@ class SonneveldTuiTests(unittest.TestCase):
             self.assertLess(rounded['nutrient_bounds_mg_l']['Na'][1], 8.55)
             self.assertAlmostEqual(rounded['nutrient_bounds_mg_l']['Na'][1], 8.499246, places=6)
             self.assertTrue(rounded['ph_within_tolerance'])
+            self.assert_pages_quote_ec_range(rounded['ec25_range_ms_cm'])
             saved = store.load('sessions', 'appendix-i')
             self.assertEqual(set(saved), {'sonneveld_batch', 'selected_candidate', 'saved_state'})
             self.assertEqual(saved['saved_state']['schema_version'], 1)

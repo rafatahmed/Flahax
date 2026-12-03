@@ -56,6 +56,7 @@ from .engine import load_library
 from .inputs import read_json
 from .output_folder import check_writable, write_folder
 from .planning_cli import serializable
+from .report_format import display_residue
 from .report_html import render_batch_sheet, render_report
 from .result_wording import reagent_amount
 from .sonneveld import design_targets
@@ -178,6 +179,14 @@ def build(args):
         )
     )
     return render(summary), summary
+
+
+def listed_product(product):
+    """A tank product's name, saying when its quantity is only a
+    numerical residue, as the sheets do.
+    """
+    residue = display_residue(product['gramsPerBatch'])
+    return product['name'] + (' (numerical residue)' if residue else '')
 
 
 def main(argv=None):
@@ -400,7 +409,7 @@ def main(argv=None):
         return 1
     print(f'FlahaX {__version__}: {summary["title"]} - {summary["status"].replace("_", " ")}')
     for tank in summary['tanks']['tanks']:
-        print(f'  Tank {tank["name"]}: ' + ', '.join(p['name'] for p in tank['products']))
+        print(f'  Tank {tank["name"]}: ' + ', '.join(map(listed_product, tank['products'])))
     selected = summary['ph'] and summary['ph']['selected']
     if summary['ph'] and summary['ph'].get('direction') == 'none':
         print('  pH: already within target tolerance; no reagent needed')
