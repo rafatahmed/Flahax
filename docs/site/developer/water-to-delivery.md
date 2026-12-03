@@ -51,7 +51,8 @@ library = {p['name']: p for p in load_library()['salts']}
 result = plan_fertilizer_workflow(
     [library['Calcium Nitrate (ag grade)']],
     targets={'Ca': 104, 'N_NO3': 84 * 14.4 / 19, 'N_NH4': 0},
-    water={'Ca': 20}, target_ph=6.5,
+    water={'Ca': 20},
+    target_ph=6.5,
 )
 assert result.nutrient_gap['Ca'] == 84
 # N_NH4 0 is no ammonium requirement and no maximum: calcium nitrate stays eligible, and its

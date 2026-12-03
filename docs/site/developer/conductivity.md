@@ -241,8 +241,8 @@ from flahax import calculate_ec_from_totals
 
 m = 1 / 136.09
 result = calculate_ec_from_totals(
-    {"K+": m, "PO4-3": m}, solution_id="kh2po4-1g",
-    ph_mode="calculated", phase_policy="dissolved")
+    {"K+": m, "PO4-3": m}, solution_id="kh2po4-1g", ph_mode="calculated", phase_policy="dissolved"
+)
 low, high = result.ec25_range_ms_cm
 print(result.status, result.reason)
 print(round(low, 4), round(high, 4))
@@ -259,9 +259,12 @@ None
 from flahax import calculate_ec_from_totals
 
 result = calculate_ec_from_totals(
-    {"K+": 0.01, "Cl-": 0.01}, solution_id="kcl-0.01",
-    ph_mode="calculated", phase_policy="dissolved")
-print(result.status, round(result.ec25_ms_cm, 4))   # estimated 1.4235
+    {"K+": 0.01, "Cl-": 0.01},
+    solution_id="kcl-0.01",
+    ph_mode="calculated",
+    phase_policy="dissolved",
+)
+print(result.status, round(result.ec25_ms_cm, 4))  # estimated 1.4235
 print(result.qualifier)
 ```
 

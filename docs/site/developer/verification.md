@@ -190,27 +190,44 @@ The result records full input inventories, reagent provenance, selected phases, 
 ### Runnable synthetic example
 
 ```python
-from flahax import (load_library, final_solution_recipe, VolumeLitres,
-                    plan_equilibrium_delivery)
+from flahax import load_library, final_solution_recipe, VolumeLitres, plan_equilibrium_delivery
 
 products = {p['name']: p for p in load_library()['salts']}
 doses = {'Potassium Carbonate': 0.01, 'Potassium Sulfate': 0.02}  # g/kg water
-recipe = final_solution_recipe({'feasible': True, 'salts': [
-    {'id': products[name]['id'], 'name': name, 'gramsPerLitre': dose * 95 / 100}
-    for name, dose in doses.items()
-]}, VolumeLitres(100))
+recipe = final_solution_recipe(
+    {
+        'feasible': True,
+        'salts': [
+            {'id': products[name]['id'], 'name': name, 'gramsPerLitre': dose * 95 / 100}
+            for name, dose in doses.items()
+        ],
+    },
+    VolumeLitres(100),
+)
 
 plan = plan_equilibrium_delivery(
-    recipe, water_mass_kg=95,
+    recipe,
+    water_mass_kg=95,
     # Fully specified synthetic electrolyte; not a real-site water prescription.
     water_totals={'Na+': 0.002, 'Cl-': 0.0020776451648549022},
-    water_analysis_id='synthetic-example-v1', initial_ph=7.4, target_ph=6,
+    water_analysis_id='synthetic-example-v1',
+    initial_ph=7.4,
+    target_ph=6,
     reagent_channel_id='acid',
-    reagent={'schemaVersion': '0.1', 'id': 'nitric', 'source': 'synthetic-example',
-             'revision': '1', 'recordedAt': '2026-09-27T00:00:00Z',
-             'name': 'Nitric acid', 'kind': 'acid', 'chemicalFormula': 'HNO3',
-             'elements': {'N_NO3': 13.8}, 'densityKgPerL': 1.4},
-    maximum_reagent_volume=VolumeLitres(0.1), targets={'K': 13.9},
+    reagent={
+        'schemaVersion': '0.1',
+        'id': 'nitric',
+        'source': 'synthetic-example',
+        'revision': '1',
+        'recordedAt': '2026-09-27T00:00:00Z',
+        'name': 'Nitric acid',
+        'kind': 'acid',
+        'chemicalFormula': 'HNO3',
+        'elements': {'N_NO3': 13.8},
+        'densityKgPerL': 1.4,
+    },
+    maximum_reagent_volume=VolumeLitres(0.1),
+    targets={'K': 13.9},
     maximum_nutrient_error_percent=1,
 )
 print(plan.reagent_volume_litres, plan.nutrient_contribution, plan.warnings)

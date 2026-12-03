@@ -101,7 +101,7 @@ def reagent_dose(totals, initial_ph, target_ph, formula, *, phases=(), initial=N
     if g_low < -1e-12:
         raise DeliveryError(
             'wrong_reagent_direction',
-            f'target requires the opposite reagent to {formula} ' 'under this phase policy',
+            f'target requires the opposite reagent to {formula} under this phase policy',
         )
     low, high = 0.0, 1e-6
     for _ in range(32):

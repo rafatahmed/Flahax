@@ -61,7 +61,7 @@ def prepare_stocks(
     if set(tank_litres) != set(CONTAINERS):
         raise DeliveryError(
             'invalid_value',
-            f'tank_litres must have exactly the keys {CONTAINERS}, ' f'got {tuple(tank_litres)}',
+            f'tank_litres must have exactly the keys {CONTAINERS}, got {tuple(tank_litres)}',
         )
     capacity = {name: _positive(tank_litres[name], f'{name} capacity') for name in CONTAINERS}
     ratio = _positive(ratio, 'injection ratio')

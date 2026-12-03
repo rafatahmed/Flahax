@@ -110,8 +110,11 @@ from flahax import load_library
 
 payload = {'salts': load_library()['salts'], 'targets': {'K': 100}, 'water': {}}
 run = subprocess.run(
-    [sys.executable, '-m', 'flahax'], input=json.dumps(payload),
-    text=True, capture_output=True, check=True,
+    [sys.executable, '-m', 'flahax'],
+    input=json.dumps(payload),
+    text=True,
+    capture_output=True,
+    check=True,
 )
 answer = json.loads(run.stdout)
 assert 'feasible' in answer
@@ -209,20 +212,38 @@ from flahax import load_library, final_solution_recipe, VolumeLitres, plan_equil
 
 products = {p['name']: p for p in load_library()['salts']}
 doses = {'Potassium Carbonate': 0.01, 'Potassium Sulfate': 0.02}
-recipe = final_solution_recipe({'feasible': True, 'salts': [
-    {'id': products[name]['id'], 'name': name, 'gramsPerLitre': dose * 95 / 100}
-    for name, dose in doses.items()
-]}, VolumeLitres(100))
+recipe = final_solution_recipe(
+    {
+        'feasible': True,
+        'salts': [
+            {'id': products[name]['id'], 'name': name, 'gramsPerLitre': dose * 95 / 100}
+            for name, dose in doses.items()
+        ],
+    },
+    VolumeLitres(100),
+)
 plan = plan_equilibrium_delivery(
-    recipe, water_mass_kg=95,
+    recipe,
+    water_mass_kg=95,
     water_totals={'Na+': 0.002, 'Cl-': 0.0020776451648549022},
-    water_analysis_id='synthetic-example-v1', initial_ph=7.4, target_ph=6,
+    water_analysis_id='synthetic-example-v1',
+    initial_ph=7.4,
+    target_ph=6,
     reagent_channel_id='acid',
-    reagent={'schemaVersion': '0.1', 'id': 'nitric', 'source': 'synthetic-example',
-             'revision': '1', 'recordedAt': '2026-09-27T00:00:00Z',
-             'name': 'Nitric acid', 'kind': 'acid', 'chemicalFormula': 'HNO3',
-             'elements': {'N_NO3': 13.8}, 'densityKgPerL': 1.4},
-    maximum_reagent_volume=VolumeLitres(0.1), targets={'K': 13.9},
+    reagent={
+        'schemaVersion': '0.1',
+        'id': 'nitric',
+        'source': 'synthetic-example',
+        'revision': '1',
+        'recordedAt': '2026-09-27T00:00:00Z',
+        'name': 'Nitric acid',
+        'kind': 'acid',
+        'chemicalFormula': 'HNO3',
+        'elements': {'N_NO3': 13.8},
+        'densityKgPerL': 1.4,
+    },
+    maximum_reagent_volume=VolumeLitres(0.1),
+    targets={'K': 13.9},
     maximum_nutrient_error_percent=1,
 )
 assert plan.post_mix_measurement_required
@@ -560,7 +581,9 @@ from flahax import load_library, plan_fertilizer_workflow, VolumeLitres
 workflow = plan_fertilizer_workflow(
     load_library()['salts'],
     {'N_NO3': 128, 'P': 58, 'K': 211, 'Ca': 104, 'Mg': 40, 'S': 54},
-    {'Ca': 20}, 6.5, final_volume=VolumeLitres(100),
+    {'Ca': 20},
+    6.5,
+    final_volume=VolumeLitres(100),
 )
 assert workflow.nutrient_gap['Ca'] == 84
 assert workflow.stages['chemistry'].status == 'needs_input'
@@ -600,7 +623,9 @@ from flahax import load_library, recommend
 library = load_library()
 pepper = next(f for f in library['formulas'] if f['name'] == 'Pepper (Howard Resh)')
 result = recommend(library['salts'], pepper['targets'], max_ammonium_fraction=0.10)
-assert abs(result['targetIonBalance']['imbalancePercent']) < 2   # the stored targets are balanced within 2%
+assert (
+    abs(result['targetIonBalance']['imbalancePercent']) < 2
+)  # the stored targets are balanced within 2%
 assert result['ammoniumLimit'] is None  # the explicit 18 mg/L NH4 target takes precedence
 assert not result['limitViolations']
 assert {miss['reason'] for miss in result['unmetTargets']} == {'conflicting_targets'}
@@ -645,16 +670,23 @@ from flahax import balance_water_analysis, calculate_equilibrium_ph
 
 # Published Qatar well (Shomar et al. 2024, Table S1, station 104), mol/kg water.
 # CO3-2 is total inorganic carbon (38.75 mg/L as C).
-well = {'Na+': 680 / 22.98977e3, 'K+': 44.2 / 39.0983e3, 'Ca+2': 244 / 40.078e3,
-        'Mg+2': 100.8 / 24.305e3, 'Cl-': 1280.4 / 35.45e3, 'SO4-2': 723.3 / 96.06e3,
-        'NO3-': 15.38 / 62.004e3, 'CO3-2': 38.75 / 12.011e3}
+well = {
+    'Na+': 680 / 22.98977e3,
+    'K+': 44.2 / 39.0983e3,
+    'Ca+2': 244 / 40.078e3,
+    'Mg+2': 100.8 / 24.305e3,
+    'Cl-': 1280.4 / 35.45e3,
+    'SO4-2': 723.3 / 96.06e3,
+    'NO3-': 15.38 / 62.004e3,
+    'CO3-2': 38.75 / 12.011e3,
+}
 raw = calculate_equilibrium_ph(well, carbon_boundary='closed', phases=[])
-assert raw.ph < 4.5                      # charge balance alone: far from the measured 7.8
+assert raw.ph < 4.5  # charge balance alone: far from the measured 7.8
 
 balanced = balance_water_analysis(well, measured_ph=7.8)
 assert balanced.state.ph == 7.8
-assert abs(balanced.imbalance_percent + 3.52) < .01
-assert balanced.balance_ion is None and balanced.totals == well   # no ion is adjusted
+assert abs(balanced.imbalance_percent + 3.52) < 0.01
+assert balanced.balance_ion is None and balanced.totals == well  # no ion is adjusted
 print(f'{balanced.imbalance_percent:.2f}% imbalance, used as measured')
 ```
 
@@ -703,10 +735,14 @@ return `not_supported`; a null EC is unavailable, not zero conductivity.
 from flahax import size_injection_requirements
 
 sizing = size_injection_requirements(
-    equipment_type='dosatron', active_area_m2=2000, gross_depth_mm=5,
+    equipment_type='dosatron',
+    active_area_m2=2000,
+    gross_depth_mm=5,
     duration_hours=2,
-    channels={name: {'final_litres_per_stock_litre': 100,
-                     'available_stock_litres': 100} for name in ('A', 'B')},
+    channels={
+        name: {'final_litres_per_stock_litre': 100, 'available_stock_litres': 100}
+        for name in ('A', 'B')
+    },
 )
 assert sizing['final_volume_litres'] == 10000
 assert sizing['carrier_water_litres'] == 9800
