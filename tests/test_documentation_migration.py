@@ -9,6 +9,7 @@ explicit.
 import contextlib
 from datetime import date
 import io
+import math
 import os
 from pathlib import Path
 import re
@@ -22,31 +23,55 @@ ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / 'docs/site'
 
 
+NUMBER = re.compile(r'-?\d+(?:\.\d+)?(?:[eE]-?\d+)?')
+QUOTED_OUTPUT = re.compile(r'\s*Output:\s*```text\n(.*?)```', re.S)
+
+
 class DocumentationMigrationTests(unittest.TestCase):
+    def assert_quoted_output(self, quoted, printed):
+        """The same text, with numbers equal to the platforms' last
+        digits.
+        """
+        quoted, printed = quoted.strip(), printed.strip()
+        self.assertEqual(NUMBER.sub('#', quoted), NUMBER.sub('#', printed))
+        for expected, actual in zip(NUMBER.findall(quoted), NUMBER.findall(printed)):
+            self.assertTrue(
+                math.isclose(float(expected), float(actual), rel_tol=1e-9, abs_tol=1e-12),
+                f'quoted {expected}, printed {actual}',
+            )
+
     def test_current_site_python_examples(self):
         """Every current executable fence runs independently without
         caller globals.
         """
-        count = 0
+        count = quoted = 0
         for page in sorted(SITE.rglob('*.md')):
             if any(part in page.parts for part in ('_static', 'audit', 'evidence')):
                 continue  # Historical records are not current tutorials.
-            blocks = re.findall(r'```python\n(.*?)```', page.read_text(encoding='utf-8'), re.S)
-            for index, block in enumerate(blocks, 1):
+            text = page.read_text(encoding='utf-8')
+            blocks = re.finditer(r'```python\n(.*?)```', text, re.S)
+            for index, found in enumerate(blocks, 1):
+                block = found.group(1)
+                output = QUOTED_OUTPUT.match(text, found.end())
                 count += 1
                 with self.subTest(page=page.relative_to(SITE), example=index):
                     with tempfile.TemporaryDirectory() as tmp:
                         previous = Path.cwd()
                         try:
                             os.chdir(tmp)
-                            with contextlib.redirect_stdout(io.StringIO()):
+                            printed = io.StringIO()
+                            with contextlib.redirect_stdout(printed):
                                 exec(
                                     compile(block, f'{page}:{index}', 'exec'),
                                     {'__name__': '__documentation_example__'},
                                 )
                         finally:
                             os.chdir(previous)
+                    if output:
+                        quoted += 1
+                        self.assert_quoted_output(output.group(1), printed.getvalue())
         self.assertGreater(count, 0, 'the current site must include executable examples')
+        self.assertGreaterEqual(quoted, 3, 'quoted output blocks must be compared')
 
     def test_manual_current_version_is_not_historical_release(self):
         text = (ROOT / 'src/flahax/data/USER_GUIDE.md').read_text(encoding='utf-8')

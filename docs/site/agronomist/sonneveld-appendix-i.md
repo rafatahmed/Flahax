@@ -251,7 +251,7 @@ the calculation is complete, not that the mixture is physically validated.
 | Sodium reserve | Upper bound 8.499246 mg/L < 8.55 mg/L reserved ceiling; about 0.050754 mg/L remaining margin |
 | Nominal modeled pH | 5.499143 |
 | Sampled pH interval | 5.498093–5.500191, inside 5.498–5.502; minimum margin only about 0.000093 pH units |
-| Estimated EC at 25 °C | 2.090793–2.200912 mS/cm, numerically the same units as dS/m; a composition-based estimate, not measured EC or an uncertainty interval |
+| Estimated EC at 25 °C | 2.090793–2.149525 mS/cm, numerically the same units as dS/m; a composition-based estimate, not measured EC or an uncertainty interval |
 | Nominal saturation | No readily forming phase risk flags; information retained for goethite, hydroxylapatite and MnHPO4 |
 | Physical qualification | Still open: product assays, stock preparation/stability, dispensing accuracy, final volume and measured finished-batch pH, EC and nutrients |
 

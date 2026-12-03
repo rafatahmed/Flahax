@@ -176,6 +176,14 @@ def missed_rows(summary):
     ]
 
 
+def _joined(findings):
+    """The findings' distinct messages as one line: a sentence's full stop
+    is dropped where another message follows.
+    """
+    messages = list(dict.fromkeys(f['message'] for f in findings))
+    return '; '.join([*(m.removesuffix('.') for m in messages[:-1]), messages[-1]])
+
+
 def matrix_rows(summary):
     """The status matrix as (line, tone) pairs: one per recipe cell that has
     findings and always the preparation verdict; empty without a matrix.
@@ -188,12 +196,12 @@ def matrix_rows(summary):
         entry = matrix['cells'][cell]
         if entry['findings']:
             word = _CELL_WORDS[entry['state']]
-            messages = '; '.join(dict.fromkeys(f['message'] for f in entry['findings']))
+            messages = _joined(entry['findings'])
             rows.append((f'{label}: {word} - {messages}', _TONES[entry['state']]))
     prep = matrix['preparation']
     line = f'Preparation: {PREPARATION_WORDS[prep["state"]]}'
     if prep['findings']:
-        line += ' - ' + '; '.join(dict.fromkeys(f['message'] for f in prep['findings']))
+        line += ' - ' + _joined(prep['findings'])
     if (summary.get('tanks') or {}).get('available_tanks_declared') is False and (
         'assumed' not in line
     ):
