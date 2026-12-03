@@ -38,7 +38,10 @@ The other jobs install from hashed lock files in `.github/requirements/` (`lint`
 `coverage`, `docs`), then FlahaX itself with `--no-deps --no-build-isolation`. Regenerate a lock
 with `uv pip compile --universal --generate-hashes --python-version <3.11 for lint and test,
 3.13 for coverage and docs> <name>.in -o <name>.txt` from inside that folder. Keep the `build==`
-pin the same in `requirements-release.in` and in those `.in` files. A clean
+pin the same in `requirements-release.in` and in those `.in` files. Dependabot watches this
+folder only, opens one grouped pull request and edits the source pins, not the locks: recompile
+the locks on that branch, or `test_release_workflow` refuses it (#454). Read the Docs installs
+`docs/site/requirements.txt`, so check its build too. A clean
 `python tools/verify_distribution.py` still builds in an isolated environment, as a user of the
 sdist would.
 

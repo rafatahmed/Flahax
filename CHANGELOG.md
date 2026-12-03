@@ -29,6 +29,7 @@ Development checkout: 0.7.2.dev0. Default recipes and statuses can differ from 0
 - A pH plan that cannot be made is a model-basis review, and a precipitation risk makes chemical stability review; `blocked` now reads "not usable as planned" and `ready` "calculation complete, not physically validated" (#369).
 - Explaining missed targets reads each product's inventory once instead of once per target and product, so a recipe with missed targets calculates about twice as fast (Lettuce General with well water: 5.3 s to 2.7 s); recipes, explanations and statuses are unchanged (#412).
 - The pH search solves its exact charge sensitivity with integer arithmetic and differentiates each distinct equilibrium once, so a batch on reverse-osmosis water calculates 2 to 3 times faster (Tomato Howard Resh 11.1 s to 5.0 s); every gradient, recipe and status is bit for bit unchanged (#411, #414).
+- Documentation and benchmark tooling: myst-parser 5.2.0, furo 2025.12.19, sphinx-design 0.8.0, numpy 2.5.5 and matplotlib 3.11.2, with the hashed CI locks recompiled; a test refuses a lock that misses a source pin, and Dependabot opens one grouped change (#454).
 
 ### Fixed
 
