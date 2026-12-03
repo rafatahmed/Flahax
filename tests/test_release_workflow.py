@@ -214,13 +214,35 @@ class LockFileTests(unittest.TestCase):
     def test_dependabot_cannot_rewrite_a_lock(self):
         # #458: it regenerated them without setuptools. It reads .txt and .in, not .lock.
         folder = ROOT / '.github' / 'requirements'
-        self.assertEqual(sorted(p.name for p in folder.glob('*.txt')), [])
+        for text_file in folder.glob('*.txt'):
+            text = text_file.read_text(encoding='utf-8')
+            with self.subTest(text_file.name):
+                # What Dependabot takes for a compiled lock: a source's name, or its own.
+                self.assertFalse(text_file.with_suffix('.in').exists())
+                self.assertNotIn('--output-file', text)
+                self.assertNotIn('--hash', text)
         for source in folder.glob('*.in'):
             lock = source.with_suffix('.lock').read_text(encoding='utf-8')
             with self.subTest(source.name):
                 self.assertIn(f'{source.name} -o {source.stem}.lock', lock)
                 if 'setuptools' in source.read_text(encoding='utf-8'):
                     self.assertRegex(lock, r'(?m)^setuptools==')
+
+    def test_dependabot_is_handed_the_included_requirement_files(self):
+        # #462: it passes an included .txt file on only when the watched folder itself holds
+        # a .txt file, and one whose lines are not requirements, comments or includes is dropped.
+        folder = ROOT / '.github' / 'requirements'
+        included = [
+            line
+            for source in folder.glob('*.in')
+            for line in source.read_text(encoding='utf-8').splitlines()
+            if line.startswith('-r ') and line.endswith('.txt')
+        ]
+        self.assertTrue(included)
+        anchor = folder / 'dependabot-anchor.txt'
+        self.assertTrue(anchor.is_file())
+        for line in anchor.read_text(encoding='utf-8').splitlines():
+            self.assertTrue(not line.strip() or line.startswith('#'), line)
 
     def test_ci_installs_only_the_locks_from_that_folder(self):
         for path in sorted(WORKFLOWS.glob('*.yml')):

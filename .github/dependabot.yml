@@ -11,6 +11,7 @@ updates:
   # The .in files here include the docs, benchmark and report pins, so this one entry
   # covers them. The locks are named .lock so Dependabot leaves them alone: it rewrote .txt
   # locks without setuptools (#458). Recompile them on its branch: a test refuses a stale one.
+  # dependabot-anchor.txt there lets it read the included .txt files (#462).
   - package-ecosystem: pip
     directory: /.github/requirements
     schedule:

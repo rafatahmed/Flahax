@@ -41,7 +41,9 @@ with `uv pip compile --universal --generate-hashes --python-version <3.11 for li
 pin the same in `requirements-release.in` and in those `.in` files. Dependabot watches this
 folder only and opens one grouped pull request (ruff separately, sphinx 9 held back for #456).
 The locks end in `.lock` so that it edits only the source pins: it rewrote `.txt` locks without
-`setuptools` (#458). Recompile the locks on that branch, or `test_release_workflow` refuses it
+`setuptools` (#458). It passes the included `.txt` sources on to its updater only when the
+folder itself holds a `.txt` file, so keep the comment-only `dependabot-anchor.txt` there
+(#462). Recompile the locks on that branch, or `test_release_workflow` refuses it
 (#454). Read the Docs installs
 `docs/site/requirements.txt`, so check its build too. A clean
 `python tools/verify_distribution.py` still builds in an isolated environment, as a user of the
