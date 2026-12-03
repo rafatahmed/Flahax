@@ -363,10 +363,9 @@ maximum estimated 0.694137737723238 6.998538821935654 maximum
 Band ends are corner cases (every product at its minimum, or every product at its maximum), not statistical bounds.
 ```
 
-All three ends stay near pH 7.00. A grade's assay is converted through its identity's
-ions, and a surplus those ions cannot balance (here the potassium above what the
-nitrate pairs with) is not converted into the chemistry (decision G5), so no end
-carries an assay charge residual. This is not a buffered-solution prediction.
+All three ends stay near pH 7.00. A grade's assay is converted through its identity's ions,
+and a surplus those ions cannot balance (here the potassium above what the nitrate pairs
+with) is not converted into the chemistry, so no end carries an assay charge residual. This is not a buffered-solution prediction.
 
 ## Check material contributions before fitting
 
