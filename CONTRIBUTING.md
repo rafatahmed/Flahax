@@ -248,14 +248,15 @@ accepts coverage. A failed prerequisite makes the gate fail explicitly.
 
 Current CI does not validate macOS.
 
-Python 3.13 on native Linux and Windows records a clean candidate, all
+Python 3.14 on native Linux and Windows records a clean candidate, all
 tracked input hashes, Python/platform and workflow run/attempt before measurement.
 Support-test dependencies are installed explicitly. After tests, the input hashes
 are checked again and the test outcome, raw branch data and JSON report are sealed
 into a checksum bundle. These hashes detect changed artifacts; they are not a
 signature or protection against a malicious workflow.
 
-Linux and Windows each use six balanced coverage shards. Each
+Linux and Windows each use four balanced coverage shards, measured through
+`sys.monitoring` (`COVERAGE_CORE=sysmon`). Each
 shard runs three isolated test processes. Class/module fixtures remain intact; every unique discovered case is
 retained, including its full subtest matrix. Scheduling weights are hints, not
 selection rules. Each shard records the complete test inventory and assigned IDs;
@@ -264,7 +265,7 @@ once on each platform. The serial `ci_coverage run` command remains supported as
 a single partition. `python -m tools.ci_parallel --output build/unit-tests` runs
 the complete suite in parallel locally.
 
-Compatibility suites use two shards for Python 3.11, 3.12 and 3.14. Python 3.13
+Compatibility suites use three shards for Python 3.11, 3.12 and 3.13. Python 3.14
 reuses its complete native Linux coverage suite instead of executing it twice. The
 required `test (3.x)` checks validate those shards against an independently
 discovered inventory; failed or incomplete evidence cannot produce a green check.
