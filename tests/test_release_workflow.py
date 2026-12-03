@@ -43,6 +43,17 @@ def index(files):
     return opener
 
 
+def source_pins(path):
+    """Every exact pin of a requirement file and of the files it includes."""
+    for line in path.read_text(encoding='utf-8').splitlines():
+        line = line.split('#')[0].strip()
+        if line.startswith('-r '):
+            yield from source_pins((path.parent / line[3:].strip()).resolve())
+        elif '==' in line:
+            name, version = line.split('==')
+            yield name.strip().lower(), version.strip()
+
+
 def missing(url, timeout):
     raise urllib.error.HTTPError(url, 404, 'not found', None, io.BytesIO())
 
@@ -184,10 +195,39 @@ class WorkflowTests(unittest.TestCase):
         self.assertLess(prune, upload)
         self.assertEqual(steps[upload]['if'], "steps.pending.outputs.upload == 'true'")
 
-    def test_dependabot_watches_every_pinned_requirement_folder(self):
+    def test_dependabot_proposes_one_change_for_each_bump(self):
         text = (ROOT / '.github' / 'dependabot.yml').read_text(encoding='utf-8')
-        for folder in ('/tools/release', '/.github/requirements', '/docs/site', '/benchmarks'):
+        for folder in ('/tools/release', '/.github/requirements'):
             self.assertRegex(text, rf'package-ecosystem: pip\s+directory: {folder}\s')
+        # The .in files include these, so watching them too opened every bump twice (#454).
+        for folder in ('/docs/site', '/benchmarks'):
+            self.assertNotIn(f'directory: {folder}', text)
+        self.assertRegex(text, r'directory: /\.github/requirements\s[\s\S]*?groups:')
+
+
+class LockFileTests(unittest.TestCase):
+    """#454: CI installs only the locks, so a source pin the lock lacks is never tested."""
+
+    def test_each_lock_pins_what_its_sources_name(self):
+        folder = ROOT / '.github' / 'requirements'
+        sources = sorted(folder.glob('*.in'))
+        self.assertEqual([p.stem for p in sources], ['coverage', 'docs', 'lint', 'test'])
+        for source in sources:
+            lock = source.with_suffix('.txt').read_text(encoding='utf-8').lower()
+            pins = list(source_pins(source))
+            self.assertTrue(pins)
+            for name, version in pins:
+                if '>' in version:
+                    continue
+                with self.subTest(f'{source.name}: {name}=={version}'):
+                    self.assertRegex(lock, rf'(?m)^{re.escape(name)}=={re.escape(version)}[ ;]')
+
+    def test_the_benchmark_matrix_uses_the_benchmark_pins(self):
+        matrix = json.loads((ROOT / 'asv.conf.json').read_text(encoding='utf-8'))['matrix']
+        pins = dict(source_pins(ROOT / 'benchmarks' / 'requirements.txt'))
+        for name, versions in matrix.items():
+            with self.subTest(name):
+                self.assertEqual(versions, [pins[name]])
 
 
 if __name__ == '__main__':
