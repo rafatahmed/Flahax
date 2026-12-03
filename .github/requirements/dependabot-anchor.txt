@@ -1,0 +1,3 @@
+# Keep this file, and keep it without pins. Dependabot hands the .txt files that the .in
+# files here include (docs, benchmarks, report tooling) to its updater only when this
+# folder holds a .txt file of its own (#462). Nothing installs it.
