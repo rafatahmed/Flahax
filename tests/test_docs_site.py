@@ -9,6 +9,7 @@ private material.
 from pathlib import Path
 import importlib.util
 import json
+import os
 import re
 import tempfile
 import unittest
@@ -139,6 +140,8 @@ class DocsSiteTests(unittest.TestCase):
     def test_built_site_has_audit_data(self):
         built = ROOT / 'build' / 'docs-html'
         if not built.exists():
+            if os.environ.get('FLAHAX_REQUIRE_BUILT_DOCS') == '1':
+                self.fail('build/docs-html was required but has not been built')
             self.skipTest('build/docs-html has not been built')
         for name in ('bench_ec.csv', 'materials-audit.csv'):
             with self.subTest(name=name):

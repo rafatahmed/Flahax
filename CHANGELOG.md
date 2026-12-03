@@ -59,6 +59,7 @@ Development checkout: 0.7.2.dev0. Default recipes and statuses can differ from 0
 - `flahax ratio` and `workflow` refuse more than 2 kg of water per litre, as water files do: `water_mass_kg` 10000 for 10 L turned a failing saturation check into `passed`. `SolventBasis` refuses it too. A smaller mistake is not detected (#481)
 - An integer too large for a float is refused by name in ratio requests, product ions (also `flahax batch --products`) and the other input checks, instead of an `OverflowError` traceback (#482)
 - `flahax ratio` refuses product names and `water.analysis_id` that carry control or hidden characters, and an unknown nutrient key is shown escaped, so a file cannot rewrite the terminal (#483)
+- Tests now fail if a check on stock, volume, batch pH or stability records is deleted, or if a failed or missing check reports `passed`, and CI checks that the built documentation carries the audit data (#485, #486, #487, #488).
 
 ## [0.7.1] - 2026-11-28
 

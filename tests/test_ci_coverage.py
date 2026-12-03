@@ -506,6 +506,12 @@ class WorkflowEnforcementTests(unittest.TestCase):
         )
         self.assertNotIn('run-id', download['with'])
         self.assertNotIn('merge-multiple', download['with'])
+        docs = workflow['jobs']['docs']['steps']
+        built = next(i for i, s in enumerate(docs) if 'build/docs-html' in s.get('run', ''))
+        checked = next(
+            s for s in docs[built + 1 :] if 'test_built_site_has_audit_data' in s.get('run', '')
+        )
+        self.assertEqual(checked['env']['FLAHAX_REQUIRE_BUILT_DOCS'], '1')
         test = workflow['jobs']['test']
         self.assertIn("format('test ({0})'", test['name'])
         self.assertEqual(set(test['needs']), {'compatibility', 'native-coverage'})
