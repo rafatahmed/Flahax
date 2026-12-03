@@ -91,7 +91,7 @@ class ScorecardNoticeTests(unittest.TestCase):
             7,
             7,
             {"passed": 21, "attempted": 21},
-            "0 timing workloads have no " "completed measurement.",
+            "0 timing workloads have no completed measurement.",
             0,
             self.MANUAL,
         )

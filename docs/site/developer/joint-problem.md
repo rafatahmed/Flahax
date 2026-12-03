@@ -73,10 +73,15 @@ solids occur. Model-domain and phase-policy acceptance must be evaluated separat
 from flahax import JointProblem, JointSource
 
 problem = JointProblem(
-    fertilizers=(), reagent=JointSource("none", {}, {}),
-    targets={"K": 0}, water={}, water_components={},
-    final_volume_litres=100, solvent_mass_kg=100,
-    target_ph=7, reference_charge_mol_per_kg=0,
+    fertilizers=(),
+    reagent=JointSource("none", {}, {}),
+    targets={"K": 0},
+    water={},
+    water_components={},
+    final_volume_litres=100,
+    solvent_mass_kg=100,
+    target_ph=7,
+    reference_charge_mol_per_kg=0,
     maximum_reagent_mass_g=0,
 )
 result = problem.evaluate({}, 0)

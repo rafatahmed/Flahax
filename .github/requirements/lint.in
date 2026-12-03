@@ -1,2 +1,2 @@
 # Lint tool of the style job (#432).
-ruff==0.8.4
+ruff==0.17.6

@@ -41,8 +41,10 @@ the same basis; laboratory mg/L remains unchanged for nutrient acceptance.
 from flahax import SolventBasis
 
 basis = SolventBasis.from_water_ledger(
-    1.0, source_water_kg=0.9,
-    reagent_carrier_water_kg=0.04, dissolved_hydrate_water_kg=0.02,
+    1.0,
+    source_water_kg=0.9,
+    reagent_carrier_water_kg=0.04,
+    dissolved_hydrate_water_kg=0.02,
 )
 assert abs(basis.water_mass_kg - 0.96) < 1e-12
 ```

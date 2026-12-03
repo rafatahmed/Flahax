@@ -651,8 +651,7 @@ def declared_ions_check(grade: Grade) -> DeclaredCheck:
             False,
             None,
             None,
-            'the label states micronutrients but not whether they are '
-            'chelated (chelating_agent)',
+            'the label states micronutrients but not whether they are chelated (chelating_agent)',
         )
     if grade.chelating_agent in ('DTPA', 'o,o-EDDHA') and any(
         declared.get(k, 0) > 0 for k in ('Mn', 'Zn', 'Cu')

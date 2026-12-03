@@ -22,13 +22,13 @@ from .requirement_fit import met
 ACTIONS = {
     'no_source': 'Supply available nutrient-source records and re-evaluate the bundle.',
     'water_exceeds_target': (
-        'Supply treated-water analysis; ' 'fertilizer cannot subtract water nutrients.'
+        'Supply treated-water analysis; fertilizer cannot subtract water nutrients.'
     ),
     'target_above_maximum': (
-        'Resolve the conflicting target and ' 'maximum explicitly; never relax them silently.'
+        'Resolve the conflicting target and maximum explicitly; never relax them silently.'
     ),
     'prohibited_by_zero_requirement': (
-        'Supply a product without this ' 'component; preserve the zero requirement.'
+        'Supply a product without this component; preserve the zero requirement.'
     ),
 }
 
@@ -77,8 +77,7 @@ def unresolved_requirements(workflow, request=None):
                 status='blocked',
                 evidence=deepcopy(row),
                 next_action=(
-                    'Evaluate lower-contribution products '
-                    'or treated water; preserve the maximum.'
+                    'Evaluate lower-contribution products or treated water; preserve the maximum.'
                 ),
             )
         )

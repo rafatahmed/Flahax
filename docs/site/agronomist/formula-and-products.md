@@ -229,20 +229,38 @@ A data-sheet grade (stated as K2O) and a lot certificate, resolved and used in
 ```python
 from flahax import make_grade, make_lot, resolve_material, nutrient_band
 
-doc = {"supplier": "Example Fertilisers Ltd", "title": "Potassium nitrate TDS rev 3",
-       "issued": "2026-03-01", "entered": "2026-10-19"}
-grade = make_grade({
-    "grade_id": "example-kno3-tds", "identity_id": "idn-potassium-nitrate",
-    "supplier": "Example Fertilisers Ltd", "product": "KNO3 crystal", "document": doc,
-    "analysis": {"N_NO3": {"minimum": 13.5, "typical": 13.85, "maximum": 13.9},
-                 "K2O": {"minimum": 45.5, "typical": 46.6, "maximum": 46.8}},
-})
-lot = make_lot({
-    "lot_id": "L-2026-0412", "grade_id": "example-kno3-tds",
-    "document": {"supplier": "Example Fertilisers Ltd", "title": "CoA lot L-2026-0412",
-                 "issued": "2026-09-30", "entered": "2026-10-19"},
-    "measured": {"N_NO3": 13.85},
-})
+doc = {
+    "supplier": "Example Fertilisers Ltd",
+    "title": "Potassium nitrate TDS rev 3",
+    "issued": "2026-03-01",
+    "entered": "2026-10-19",
+}
+grade = make_grade(
+    {
+        "grade_id": "example-kno3-tds",
+        "identity_id": "idn-potassium-nitrate",
+        "supplier": "Example Fertilisers Ltd",
+        "product": "KNO3 crystal",
+        "document": doc,
+        "analysis": {
+            "N_NO3": {"minimum": 13.5, "typical": 13.85, "maximum": 13.9},
+            "K2O": {"minimum": 45.5, "typical": 46.6, "maximum": 46.8},
+        },
+    }
+)
+lot = make_lot(
+    {
+        "lot_id": "L-2026-0412",
+        "grade_id": "example-kno3-tds",
+        "document": {
+            "supplier": "Example Fertilisers Ltd",
+            "title": "CoA lot L-2026-0412",
+            "issued": "2026-09-30",
+            "entered": "2026-10-19",
+        },
+        "measured": {"N_NO3": 13.85},
+    }
+)
 material = resolve_material("Potassium Nitrate", grade=grade, lot=lot)
 print("basis:", material.basis)
 print("flags:", material.flags)
@@ -303,19 +321,34 @@ to its band maximum.
 from flahax import make_grade, resolve_material, calculate_irrigation_ec_band
 from flahax.irrigation_ec import DeclaredPureWater
 
-doc = {"supplier": "Example Fertilisers Ltd", "title": "Potassium nitrate TDS rev 3",
-       "issued": "2026-03-01", "entered": "2026-10-19"}
-grade = make_grade({
-    "grade_id": "example-kno3-tds", "identity_id": "idn-potassium-nitrate",
-    "supplier": "Example Fertilisers Ltd", "product": "KNO3 crystal", "document": doc,
-    "analysis": {"N_NO3": {"minimum": 13.8, "typical": 13.85, "maximum": 13.9},
-                 "K2O": {"minimum": 46.4, "typical": 46.6, "maximum": 46.8}},
-})
+doc = {
+    "supplier": "Example Fertilisers Ltd",
+    "title": "Potassium nitrate TDS rev 3",
+    "issued": "2026-03-01",
+    "entered": "2026-10-19",
+}
+grade = make_grade(
+    {
+        "grade_id": "example-kno3-tds",
+        "identity_id": "idn-potassium-nitrate",
+        "supplier": "Example Fertilisers Ltd",
+        "product": "KNO3 crystal",
+        "document": doc,
+        "analysis": {
+            "N_NO3": {"minimum": 13.8, "typical": 13.85, "maximum": 13.9},
+            "K2O": {"minimum": 46.4, "typical": 46.6, "maximum": 46.8},
+        },
+    }
+)
 material = resolve_material("Potassium Nitrate", grade=grade)
 band = calculate_irrigation_ec_band(
-    {"Potassium Nitrate": 0.5}, materials={"Potassium Nitrate": material},
-    recipe_id="band-example", water=DeclaredPureWater("ro-1"),
-    ph_mode="calculated", phase_policy="dissolved")
+    {"Potassium Nitrate": 0.5},
+    materials={"Potassium Nitrate": material},
+    recipe_id="band-example",
+    water=DeclaredPureWater("ro-1"),
+    ph_mode="calculated",
+    phase_policy="dissolved",
+)
 for end in ("minimum", "nominal", "maximum"):
     r = band[end]
     print(end, r.status, r.ec25_ms_cm, r.ph, r.audit.get("band_end"))

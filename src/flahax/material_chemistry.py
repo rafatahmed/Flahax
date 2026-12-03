@@ -261,7 +261,7 @@ def _checked_ions(name: str, ions, agent: str | None = None) -> dict:
         if ion not in ION_TABLE and ion not in COMPLEXES:
             raise DeliveryError(
                 'invalid_composition',
-                f'{name}: unknown ion {ion!r} (known: ' f'{", ".join([*ION_TABLE, *COMPLEXES])})',
+                f'{name}: unknown ion {ion!r} (known: {", ".join([*ION_TABLE, *COMPLEXES])})',
             )
         if (
             isinstance(count, bool)

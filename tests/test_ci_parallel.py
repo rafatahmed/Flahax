@@ -100,8 +100,7 @@ class ParallelRunnerTests(unittest.TestCase):
             )
             config = root / 'coverage.ini'
             config.write_text(
-                '[run]\nbranch = true\nparallel = true\npatch = subprocess\n'
-                f'source = {folder}\n',
+                f'[run]\nbranch = true\nparallel = true\npatch = subprocess\nsource = {folder}\n',
                 encoding='utf-8',
             )
             data_file = root / '.coverage'

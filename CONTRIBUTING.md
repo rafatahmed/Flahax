@@ -56,13 +56,13 @@ a development tool, never a runtime dependency. A green Ruff check establishes
 the configured rules, not complete PEP 8 compliance.
 
 ```bash
-python -m pip install ruff==0.8.4
+python -m pip install ruff==0.17.6
 ruff check .
 ruff format --check .
 ```
 
 Use `ruff format .` to apply formatting before review. Keep Ruff pinned to
-0.8.4, matching CI. Its formatter preserves the local quote style; PEP 8 does
+0.17.6, matching CI. Its formatter preserves the local quote style; PEP 8 does
 not require single or double quotes for ordinary strings.
 
 ### Layout, prose and preserved text

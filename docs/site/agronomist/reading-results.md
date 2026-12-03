@@ -145,21 +145,45 @@ rule.
 ## From Python
 
 ```python
-from flahax import (VolumeLitres, catalogue_ph_reagents, load_library, plan_fertilizer_workflow,
-                    render_batch_sheet, render_report, summarize_batch)
+from flahax import (
+    VolumeLitres,
+    catalogue_ph_reagents,
+    load_library,
+    plan_fertilizer_workflow,
+    render_batch_sheet,
+    render_report,
+    summarize_batch,
+)
 
 library = load_library()
 products = library['salts']
 targets = next(f['targets'] for f in library['formulas'] if f['name'] == 'Tomato (Howard Resh)')
-nitric = dict(id='my-nitric', name='Nitric acid 60%', source='supplier certificate', revision='1',
-              recordedAt='2026-10-22T00:00:00Z', chemicalFormula='HNO3', massFraction=.60, densityKgPerL=1.37)
+nitric = dict(
+    id='my-nitric',
+    name='Nitric acid 60%',
+    source='supplier certificate',
+    revision='1',
+    recordedAt='2026-10-22T00:00:00Z',
+    chemicalFormula='HNO3',
+    massFraction=0.60,
+    densityKgPerL=1.37,
+)
 workflow = plan_fertilizer_workflow(
-    products, targets, {}, 5.8, final_volume=VolumeLitres(1000),
-    equilibrium=dict(water_totals={}, water_mass_kg=1000, water_analysis_id='RO',
-                     temperature_c=25, phases=[]),
-    ph_adjustment=dict(products=[nitric] + catalogue_ph_reagents(), maximum_reagent_volume_litres=5))
+    products,
+    targets,
+    {},
+    5.8,
+    final_volume=VolumeLitres(1000),
+    equilibrium=dict(
+        water_totals={}, water_mass_kg=1000, water_analysis_id='RO', temperature_c=25, phases=[]
+    ),
+    ph_adjustment=dict(
+        products=[nitric] + catalogue_ph_reagents(), maximum_reagent_volume_litres=5
+    ),
+)
 summary = summarize_batch(workflow, products, title='Tomato', water_label='RO water')
 from pathlib import Path
+
 Path('report.html').write_text(render_report(summary), encoding='utf-8')
 Path('batch-sheet.html').write_text(render_batch_sheet(summary), encoding='utf-8')
 ```
