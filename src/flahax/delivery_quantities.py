@@ -29,6 +29,8 @@ def _value(raw: Any, label: str, *, minimum: float | None = None, strict: bool =
         value = float(raw)
     except (TypeError, ValueError) as exc:
         raise DeliveryError("invalid_type", f"{label} must be a number") from exc
+    except OverflowError as exc:  # an integer too large for a float (#477)
+        raise DeliveryError("invalid_value", f"{label} must be finite") from exc
     if not math.isfinite(value):
         raise DeliveryError("invalid_value", f"{label} must be finite")
     if minimum is not None and (value <= minimum if strict else value < minimum):

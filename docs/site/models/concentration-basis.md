@@ -32,7 +32,9 @@ requested batch volume. The fixed final inventory includes reagent carrier water
 and water released by dissolved hydrates. It is not just the starting water charge;
 do not add those contributions twice. Revise the inventory when changing material
 or preparation conditions. Dissolution and volume contraction are not predicted.
-Incomplete, conflicting and nonpositive bases are rejected. Detection limits use
+Incomplete, conflicting and nonpositive bases are rejected, as is a water file that
+declares more than 2 kg of water per litre: a litre of solution weighs less, so such a value is
+a unit mistake (grams for kilograms, or kg/m3 for kg/L). A smaller mistake is not detected. Detection limits use
 the same basis; laboratory mg/L remains unchanged for nutrient acceptance.
 
 ## Account for source, reagent and hydrate water

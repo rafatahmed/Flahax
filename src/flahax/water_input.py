@@ -9,9 +9,10 @@ import difflib
 import math
 from pathlib import Path
 
+from .composition import MAX_MG_PER_L
 from .delivery_contracts import DeliveryError
 from .delivery_quantities import SolventBasis
-from .inputs import number, read_json
+from .inputs import number, read_json, text_without_controls
 from .measured_water import balance_water_analysis
 from .product_conversion import MOLAR_MASS
 
@@ -47,6 +48,10 @@ def _mg(key, value, what='water value'):
         raise DeliveryError('invalid_value', f'{what} {key} = {value!r} is not a number of mg/L')
     try:
         amount = float(value)
+    except OverflowError:  # an integer too large for a float (#477)
+        raise DeliveryError(
+            'invalid_value', f'{what} {key} is too large to be a number of mg/L'
+        ) from None
     except ValueError:
         raise DeliveryError(
             'invalid_value', f'{what} {key} = {value!r} is not a number of mg/L'
@@ -54,6 +59,50 @@ def _mg(key, value, what='water value'):
     if not math.isfinite(amount) or amount < 0:
         raise DeliveryError('invalid_value', f'{what} {key} = {value!r} must be zero or more mg/L')
     return amount
+
+
+def _detection_limits(data):
+    """The ``below_detection`` object, empty when absent or null; each limit a concentration a
+    litre of solution can hold (#479).
+    """
+    below = data.get('below_detection')
+    if below is None:
+        return {}
+    if not isinstance(below, dict) or set(below) - set(WATER_KEYS):
+        raise DeliveryError(
+            'unknown_field', '"below_detection" maps water keys to detection limits in mg/L'
+        )
+    for key, value in below.items():
+        limit = _mg(key, value, 'detection limit')
+        if limit > MAX_MG_PER_L:
+            raise DeliveryError(
+                'invalid_value',
+                f'detection limit {key} = {limit:g} mg/L is more than a litre of solution '
+                'can hold',
+            )
+    return below
+
+
+def _check_measured_ph(value):
+    try:
+        finite = (
+            not isinstance(value, bool)
+            and isinstance(value, (int, float))
+            and math.isfinite(value)
+        )
+    except OverflowError:  # an integer too large for a float (#477)
+        raise DeliveryError('invalid_value', '"measured_ph" is too large to be a pH') from None
+    if not finite:
+        raise DeliveryError('invalid_value', f'"measured_ph" = {value!r} is not a finite number')
+
+
+def _check_id(value):
+    """The water's name: printed on the sheets, so a non-empty string without hidden
+    characters (#478).
+    """
+    if not isinstance(value, str) or not value.strip():
+        raise DeliveryError('invalid_value', 'water "id" must be a name, a non-empty string')
+    return text_without_controls(value, 'water "id"')
 
 
 def water_basis(data):
@@ -88,9 +137,18 @@ def water_basis(data):
             data['final_volume_litres'], data['density_kg_per_litre'], data['nonwater_mass_kg']
         )
         source = 'declared final solution density minus complete nonwater mass'
+    per_litre = basis.water_mass_kg / basis.final_volume_litres
+    heaviest = MAX_MG_PER_L / 1e6  # kg: the weight a litre of any solution stays under
+    if per_litre > heaviest:
+        raise DeliveryError(
+            'out_of_range',
+            f'the water file declares {per_litre:g} kg of water per litre; a litre of solution '
+            f'weighs less than {heaviest:g} kg: enter water_mass_kg in kg and '
+            'density_kg_per_litre in kg/L',
+        )
     return basis, {
         'status': 'declared',
-        'water_kg_per_litre': basis.water_mass_kg / basis.final_volume_litres,
+        'water_kg_per_litre': per_litre,
         'uncertainty': 'not supplied; not inferred from input precision',
         'note': source,
     }
@@ -154,19 +212,9 @@ def read_water(spec):
             'unknown_field',
             'unsupported water fields: ' + ', '.join(hints) + '; use ' + ', '.join(sorted(known)),
         )
-    below = data.get('below_detection') or {}
-    if not isinstance(below, dict) or set(below) - set(WATER_KEYS):
-        raise DeliveryError(
-            'unknown_field', '"below_detection" maps water keys to detection limits in mg/L'
-        )
-    if (
-        isinstance(data['measured_ph'], bool)
-        or not isinstance(data['measured_ph'], (int, float))
-        or not math.isfinite(data['measured_ph'])
-    ):
-        raise DeliveryError(
-            'invalid_value', f'"measured_ph" = {data["measured_ph"]!r} is not a finite number'
-        )
+    below = _detection_limits(data)
+    _check_measured_ph(data['measured_ph'])
+    analysis_id = _check_id(data.get('id', Path(spec).stem))
     solvent, basis_audit = water_basis(data)
     alkalinity = data.get('alkalinity_meq_per_litre')
     if 'alkalinity_below_detection_meq_per_litre' in data:
@@ -188,7 +236,6 @@ def read_water(spec):
     # Nutrients straight from the laboratory analysis; the workflow
     # balances it for chemistry only.
     nutrients = {key: float(mg) for key, mg in data['mg_per_litre'].items() if key != 'HCO3'}
-    analysis_id = str(data.get('id', Path(spec).stem))
     label = f'{analysis_id}: laboratory analysis, measured pH {data["measured_ph"]}'
     config = dict(
         water_totals=totals,

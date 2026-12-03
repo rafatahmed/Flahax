@@ -130,11 +130,12 @@ def read_stdin_json():
 
 
 def text_without_controls(value, label):
-    """``value`` when it carries no control or invisible-format character, else a
-    ``DeliveryError`` that does not repeat it. A name is printed on the terminal and sheets, and
-    an escape sequence in it could rewrite what the grower reads (#430).
+    """``value`` when it carries no control, invisible-format or unpaired surrogate character,
+    else a ``DeliveryError`` that does not repeat it. A name is printed on the terminal and
+    sheets, and an escape sequence in it could rewrite what the grower reads (#430); a surrogate
+    cannot be written to them at all (#478).
     """
-    if any(unicodedata.category(char) in ('Cc', 'Cf') for char in value):
+    if any(unicodedata.category(char) in ('Cc', 'Cf', 'Cs') for char in value):
         raise DeliveryError('invalid_value', f'{label} has a control character')
     return value
 
