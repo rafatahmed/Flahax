@@ -10,12 +10,13 @@ pushing a tag.
 | Gate | Job | Effect |
 |---|---|---|
 | Release tag is exactly `v<version in pyproject.toml>` | `guard` | A mismatch fails the run; nothing is built |
-| Version is not already on PyPI | `guard` | An existing version is skipped with a notice, never re-uploaded |
+| Version is not already complete on PyPI | `guard` | A complete version is skipped with a notice; a half-uploaded one runs the whole workflow again |
+| The tag is resolved to one commit | `guard` | Every later job checks out that commit, and `build` asserts it, so a tag moved during the run changes nothing |
 | Full test suite and clean wheel/sdist installs on Python 3.11, 3.12, 3.13 and 3.14 | `test` | Runs on the tagged commit |
 | Pinned live PHREEQC replay | `phreeqc-live` | Hash-pinned PHREEQC 3.8.6 on Windows |
 | One build, `twine check --strict`, exactly one wheel and one sdist | `build` | Build tools installed from `tools/release/requirements-release.txt` with `--require-hashes`, built without isolation; artifact SHA-256 values appear in the run summary |
 | Maintainer approval | `publish` | The `pypi` environment requires a reviewer and accepts only `v*` tags |
-| Upload | `publish` | PyPI Trusted Publishing (OIDC). No API token is stored in GitHub |
+| Upload | `publish` | PyPI Trusted Publishing (OIDC). No API token is stored in GitHub. Files PyPI already holds with the same SHA-256 are left out; a published file that differs stops the release |
 
 ## Build-tool pinning
 
@@ -33,9 +34,20 @@ uv pip compile --universal --generate-hashes --python-version 3.11 \
   tools/release/requirements-release.in -o tools/release/requirements-release.txt
 ```
 
-Raise the `build==` pins in `test.yml` and `publish.yml` in the same pull request; a test fails if
-they disagree. A clean `python tools/verify_distribution.py` still builds in an isolated
-environment, as a user of the sdist would.
+The other jobs install from hashed lock files in `.github/requirements/` (`lint`, `test`,
+`coverage`, `docs`), then FlahaX itself with `--no-deps --no-build-isolation`. Regenerate a lock
+with `uv pip compile --universal --generate-hashes --python-version <3.11 for lint and test,
+3.13 for coverage and docs> <name>.in -o <name>.txt` from inside that folder. Keep the `build==`
+pin the same in `requirements-release.in` and in those `.in` files. A clean
+`python tools/verify_distribution.py` still builds in an isolated environment, as a user of the
+sdist would.
+
+## Completing a half-finished upload
+
+If the upload fails after one of the two files, re-run the **failed `publish` job of the same
+run**: it reuses the built artifacts, skips the file PyPI already holds and uploads the other.
+A new run rebuilds; if a rebuilt file differs from the one on PyPI, the job stops and the missing
+file must be uploaded by hand from the original run's artifacts (see the fallback below).
 
 ## Recovering validation after an upstream outage
 
@@ -71,9 +83,14 @@ that check or substitute a prior PR's successful gate for main's result.
    Without it, the `publish` job fails after approval and nothing is uploaded.
 2. **`pypi` environment** (GitHub): required reviewer `rafatahmed`;
    deployment restricted to tags matching `v*`.
-3. **Branch protection on `main`**: changes arrive by pull request, and the
+   One maintainer reviews their own releases, so "prevent self-review" stays off and the
+   administrator bypass remains: this is a recorded single-maintainer trade-off. Turn
+   self-review prevention on when a second reviewer exists.
+3. **Tag ruleset** (GitHub, recommended): protect `v*` tags against deletion and force updates,
+   so a published release tag cannot be moved.
+4. **Branch protection on `main`**: changes arrive by pull request, and the
    `Test` workflow's checks must pass before merging.
-4. **Zenodo DOI** (maintainer, on zenodo.org; approved 2026-10-23). Sign in to
+5. **Zenodo DOI** (maintainer, on zenodo.org; approved 2026-10-23). Sign in to
    [Zenodo](https://zenodo.org/) with GitHub, open
    [GitHub settings](https://zenodo.org/account/settings/github/) and switch
    on `rafatahmed/Flahax`. From then on every published GitHub Release is

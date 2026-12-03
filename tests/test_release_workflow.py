@@ -1,0 +1,194 @@
+# SPDX-FileCopyrightText: 2026 Flaha. Created by Rafat A. Al Khashan.
+# SPDX-License-Identifier: Apache-2.0
+# Disclaimer: planning software provided without warranty (Apache-2.0, section 7);
+# its results are calculations, not dosing instructions.
+"""The release builds the commit it tested, a half-finished upload can be completed, and
+CI jobs are bounded and install reviewed files.
+
+Audit 2026-12-02, issues #418, #424, #425, #431 and #432.
+"""
+
+import contextlib
+import hashlib
+import importlib.util
+import io
+import json
+from pathlib import Path
+import re
+import runpy
+import tempfile
+import unittest
+from unittest import mock
+import urllib.error
+
+from tools.release import pending_uploads
+
+ROOT = Path(__file__).resolve().parents[1]
+WORKFLOWS = ROOT / '.github' / 'workflows'
+VERSION = '1.2.3'
+WHEEL, SDIST = f'flahax-{VERSION}-py3-none-any.whl', f'flahax-{VERSION}.tar.gz'
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def index(files):
+    """A fake PyPI opener answering with these name -> sha256 files."""
+
+    def opener(url, timeout):
+        body = {'urls': [{'filename': n, 'digests': {'sha256': d}} for n, d in files.items()]}
+        return contextlib.closing(io.BytesIO(json.dumps(body).encode()))
+
+    return opener
+
+
+def missing(url, timeout):
+    raise urllib.error.HTTPError(url, 404, 'not found', None, io.BytesIO())
+
+
+class PendingUploadTests(unittest.TestCase):
+    """#424: an upload that failed between the two files burned the version."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        self.dist = self.root / 'dist'
+        self.dist.mkdir()
+        (self.dist / WHEEL).write_bytes(b'wheel')
+        (self.dist / SDIST).write_bytes(b'sdist')
+        self.output = self.root / 'out'
+
+    def run_main(self, command, opener):
+        argv = [command, '--version', VERSION, '--output', str(self.output)]
+        if command == 'prune':
+            argv += ['--dist', str(self.dist)]
+        with contextlib.redirect_stdout(io.StringIO()):
+            pending_uploads.main(argv, opener=opener)
+        return self.output.read_text()
+
+    def test_the_script_runs_as_a_command(self):
+        script = str(ROOT / 'tools' / 'release' / 'pending_uploads.py')
+        with (
+            mock.patch('sys.argv', [script, '--help']),
+            contextlib.redirect_stdout(io.StringIO()),
+            self.assertRaises(SystemExit) as stop,
+        ):
+            runpy.run_path(script, run_name='__main__')
+        self.assertEqual(stop.exception.code, 0)
+
+    def test_a_new_version_is_published_whole(self):
+        self.assertEqual(self.run_main('guard', missing), 'publish=true\n')
+
+    def test_a_complete_version_is_not_published_again(self):
+        both = index({WHEEL: 'a', SDIST: 'b'})
+        self.assertEqual(self.run_main('guard', both), 'publish=false\n')
+
+    def test_a_half_published_version_is_published_again(self):
+        self.assertEqual(self.run_main('guard', index({WHEEL: 'a'})), 'publish=true\n')
+
+    def test_only_the_missing_file_is_left_to_upload(self):
+        text = self.run_main('prune', index({WHEEL: digest(b'wheel')}))
+        self.assertEqual(text, 'upload=true\n')
+        self.assertEqual([p.name for p in self.dist.iterdir()], [SDIST])
+
+    def test_nothing_is_uploaded_when_every_file_is_already_there(self):
+        both = index({WHEEL: digest(b'wheel'), SDIST: digest(b'sdist')})
+        self.assertEqual(self.run_main('prune', both), 'upload=false\n')
+        self.assertEqual(list(self.dist.iterdir()), [])
+
+    def test_a_published_file_that_differs_from_the_build_stops_the_release(self):
+        with self.assertRaises(SystemExit) as stop:
+            self.run_main('prune', index({WHEEL: digest(b'another build')}))
+        self.assertIn(WHEEL, str(stop.exception))
+        self.assertEqual(len(list(self.dist.iterdir())), 2)
+
+    def test_an_index_failure_other_than_not_found_is_not_read_as_new(self):
+        def broken(url, timeout):
+            raise urllib.error.HTTPError(url, 503, 'unavailable', None, io.BytesIO())
+
+        with self.assertRaises(urllib.error.HTTPError):
+            self.run_main('guard', broken)
+
+
+@unittest.skipUnless(importlib.util.find_spec('yaml'), 'YAML tooling unavailable')
+class WorkflowTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import yaml
+
+        cls.workflows = {
+            path.name: yaml.load(path.read_text(encoding='utf-8'), Loader=yaml.BaseLoader)
+            for path in sorted(WORKFLOWS.glob('*.yml'))
+        }
+
+    def jobs(self):
+        for name, workflow in self.workflows.items():
+            for key, job in workflow['jobs'].items():
+                yield f'{name}:{key}', job
+
+    def steps(self):
+        for name, job in self.jobs():
+            for step in job['steps']:
+                yield name, step
+
+    def test_every_job_has_a_timeout(self):
+        for name, job in self.jobs():
+            with self.subTest(name):
+                self.assertTrue(job.get('timeout-minutes', '').isdigit())
+
+    def test_every_action_is_pinned_to_a_full_commit(self):
+        for name, step in self.steps():
+            if 'uses' in step:
+                with self.subTest(f'{name}:{step["uses"]}'):
+                    self.assertRegex(step['uses'], r'@[0-9a-f]{40}$')
+
+    def test_every_install_is_hash_checked_or_installs_only_this_project(self):
+        for name, step in self.steps():
+            for line in step.get('run', '').splitlines():
+                if 'pip install' not in line:
+                    continue
+                with self.subTest(f'{name}:{line.strip()}'):
+                    hashed = re.search(
+                        r'pip install --require-hashes -r (\S+\.txt)$', line.strip()
+                    )
+                    local = re.search(
+                        r'pip install --no-deps --no-build-isolation (-e )?\.$', line.strip()
+                    )
+                    self.assertTrue(hashed or local)
+                    if hashed:
+                        lock = (ROOT / hashed.group(1)).read_text(encoding='utf-8')
+                        self.assertIn('--hash=sha256:', lock)
+
+    def test_the_release_tests_and_builds_the_commit_the_guard_resolved(self):
+        jobs = self.workflows['publish.yml']['jobs']
+        self.assertEqual(jobs['guard']['outputs']['sha'], '${{ steps.check.outputs.sha }}')
+        resolve = next(s for s in jobs['guard']['steps'] if s.get('id') == 'check')
+        self.assertIn('git rev-parse HEAD', resolve['run'])
+        for key in ('test', 'phreeqc-live', 'build', 'publish'):
+            checkout = next(
+                s for s in jobs[key]['steps'] if s.get('uses', '').startswith('actions/checkout@')
+            )
+            with self.subTest(key):
+                self.assertEqual(checkout['with']['ref'], '${{ needs.guard.outputs.sha }}')
+        self.assertTrue(
+            any('git rev-parse HEAD' in s.get('run', '') for s in jobs['build']['steps'])
+        )
+
+    def test_the_publish_job_uploads_only_what_is_missing(self):
+        steps = self.workflows['publish.yml']['jobs']['publish']['steps']
+        names = [s.get('uses', s.get('run', '')) for s in steps]
+        prune = next(i for i, text in enumerate(names) if 'pending_uploads.py prune' in text)
+        upload = next(i for i, text in enumerate(names) if 'gh-action-pypi-publish' in text)
+        self.assertLess(prune, upload)
+        self.assertEqual(steps[upload]['if'], "steps.pending.outputs.upload == 'true'")
+
+    def test_dependabot_watches_every_pinned_requirement_folder(self):
+        text = (ROOT / '.github' / 'dependabot.yml').read_text(encoding='utf-8')
+        for folder in ('/tools/release', '/.github/requirements', '/docs/site', '/benchmarks'):
+            self.assertRegex(text, rf'package-ecosystem: pip\s+directory: {folder}\s')
+
+
+if __name__ == '__main__':
+    unittest.main()

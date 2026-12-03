@@ -1,0 +1,3 @@
+# The documentation job; Read the Docs reads docs/site/requirements.txt (#432).
+setuptools>=77.0.3
+-r ../../docs/site/requirements.txt
