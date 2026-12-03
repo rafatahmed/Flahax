@@ -8,10 +8,9 @@ preparation.
 
 import hashlib
 import json
-import math
 from datetime import datetime, timezone
 
-from .inputs import number
+from .inputs import number, finite
 from .stock_evidence import check_record, required_text, within_bound
 
 
@@ -189,7 +188,7 @@ def check_batch_ph(recipe, evidence, fingerprint, vessel_id, other_ids):
             measurement.get("additional_uncertainty_ph"), "additional_uncertainty_ph"
         )
         total_error = bias + calibration_error + batch_error
-        if not math.isfinite(total_error):
+        if not finite(total_error):
             raise ValueError("Combined pH uncertainty must be finite")
         lower, upper = reading - total_error, reading + total_error
         check.update(

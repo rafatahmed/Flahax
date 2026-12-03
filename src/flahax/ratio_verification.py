@@ -12,6 +12,7 @@ from .aqueous_model import solve
 from .composition import ATOMIC, parse_formula
 from .delivery_contracts import DeliveryError
 from .float_sum import float_sum
+from .inputs import finite
 from .root_finding import shrink_bracket
 
 PHASE_ALIASES = {
@@ -40,8 +41,7 @@ def verification_options(ph, ph_range, selected_phases, mass_decimals):
     if not isinstance(ph_range, (list, tuple)) or len(ph_range) != 2:
         raise DeliveryError("invalid_ph_range", "ph_range requires two pH values")
     if any(
-        isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v)
-        for v in ph_range
+        isinstance(v, bool) or not isinstance(v, (int, float)) or not finite(v) for v in ph_range
     ):
         raise DeliveryError("invalid_ph_range", "pH endpoints must be finite numbers")
     low, high = ph_range
@@ -180,7 +180,7 @@ def verify_rounded_recipe(
             result["charge_residuals_mol_kg"].append(state.charge_balance)
             for phase in phases:
                 value = state.saturation_indices.get(phase)
-                if value is None or not math.isfinite(value):
+                if value is None or not finite(value):
                     raise DeliveryError("phase_unavailable", f"Missing finite SI for {phase}")
                 previous = result["phase_maxima"].get(phase)
                 if previous is None or value > previous["si"]:

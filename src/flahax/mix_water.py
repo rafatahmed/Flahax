@@ -11,9 +11,8 @@ zero, ``<DL`` = below the detection limit DL (as printed, e.g.
 printed; FlahaX converts.
 """
 
-import math
-
 from .float_sum import float_sum
+from .inputs import finite
 from .product_conversion import MOLAR_MASS
 from .water_input import HCO3_MOLAR_MASS
 
@@ -91,7 +90,7 @@ def lab_entry(answer):
         return None, None
     below = answer.startswith('<')
     value = float(answer[1:] if below else answer)
-    if not math.isfinite(value) or value < 0 or (below and value == 0):
+    if not finite(value) or value < 0 or (below and value == 0):
         raise ValueError(answer)
     return (None, value) if below else (value, None)
 

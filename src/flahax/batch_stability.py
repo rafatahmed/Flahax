@@ -9,12 +9,11 @@ assessment.
 import copy
 import hashlib
 import json
-import math
 from datetime import datetime, timezone
 
 from .composition import ATOMIC
 from .ph_evidence import check_batch_ph
-from .inputs import number
+from .inputs import number, finite
 from .stock_evidence import required_text, within_bound
 
 
@@ -49,7 +48,7 @@ def _interval(record):
         number(record.get("value"), "value"),
         number(record.get("absolute_uncertainty"), "absolute_uncertainty"),
     )
-    if not math.isfinite(value + error):
+    if not finite(value + error):
         raise ValueError("Measurement interval must be finite")
     return max(0.0, value - error), value + error
 
@@ -118,7 +117,7 @@ def assess_batch_stability(recipe, evidence):
             or len(hours) < 2
             or hours[0] != 0
             or any(
-                isinstance(h, bool) or not isinstance(h, (int, float)) or not math.isfinite(h)
+                isinstance(h, bool) or not isinstance(h, (int, float)) or not finite(h)
                 for h in hours
             )
             or any(b <= a for a, b in zip(hours, hours[1:]))
@@ -236,7 +235,7 @@ def assess_batch_stability(recipe, evidence):
             ):
                 concentration = _interval(row[key])
                 mass[element] = [concentration[0] * volume[0], concentration[1] * volume[1]]
-                if not all(math.isfinite(v) for v in mass[element]):
+                if not all(finite(v) for v in mass[element]):
                     raise ValueError("Dissolved nutrient mass interval must be finite")
             check = {
                 "observation_id": identity,

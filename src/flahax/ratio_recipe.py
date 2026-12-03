@@ -9,6 +9,7 @@ pH reagents.
 from .aqueous_model import solve
 from .composition import ATOMIC, parse_formula
 from .delivery_contracts import DeliveryError
+from .delivery_quantities import SolventBasis
 from .float_sum import float_sum
 from .inputs import number
 from .root_finding import shrink_bracket
@@ -197,6 +198,7 @@ def plan_ratio_recipe(
     strength = number(counted_mmol_l, "counted_mmol_l", positive=True, code=RATIO_INPUT)
     volume = number(volume_litres, "volume_litres", positive=True, code=RATIO_INPUT)
     water_mass = number(water_mass_kg, "water_mass_kg", positive=True, code=RATIO_INPUT)
+    SolventBasis(volume, water_mass)  # refuses a mass the volume cannot hold (#481)
     from .ratio_water import account_water
 
     water_report = account_water(water, volume, water_mass)

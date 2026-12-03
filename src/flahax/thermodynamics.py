@@ -18,6 +18,7 @@ import math
 from typing import Mapping
 
 from .delivery_contracts import DeliveryError
+from .inputs import finite
 
 
 @dataclass(frozen=True, slots=True)
@@ -51,12 +52,12 @@ class MineralPhase:
                 value = float(coefficient)
             except (TypeError, ValueError) as exc:
                 raise DeliveryError("invalid_type", "phase coefficients must be numeric") from exc
-            if not math.isfinite(value) or value == 0:
+            if not finite(value) or value == 0:
                 raise DeliveryError(
                     "invalid_value", "phase coefficients must be finite and non-zero"
                 )
             clean[species] = value
-        if not math.isfinite(float(self.log_k)) or not math.isfinite(float(self.temperature_c)):
+        if not finite(float(self.log_k)) or not finite(float(self.temperature_c)):
             raise DeliveryError("invalid_value", "phase log_k and temperature_c must be finite")
         object.__setattr__(self, "name", self.name.strip())
         object.__setattr__(self, "database", self.database.strip())
@@ -81,7 +82,7 @@ def phase_saturation_index(phase: MineralPhase, activities: Mapping[str, float])
             activity = float(activities[species])
         except (TypeError, ValueError) as exc:
             raise DeliveryError("invalid_type", f"activity for {species} must be numeric") from exc
-        if not math.isfinite(activity) or activity <= 0:
+        if not finite(activity) or activity <= 0:
             raise DeliveryError(
                 "out_of_range", f"activity for {species} must be finite and greater than 0"
             )

@@ -12,6 +12,7 @@ from typing import Any, Mapping
 
 from .delivery_contracts import DeliveryError, validate_pump_calibration
 from .delivery_quantities import DurationMinutes, FlowLitresPerMinute, VolumeLitres
+from .inputs import finite
 
 
 @dataclass(frozen=True, slots=True)
@@ -50,7 +51,7 @@ def plan_pump_command(
     ):
         if isinstance(value, bool) or not isinstance(value, (int, float)):
             raise DeliveryError('invalid_type', f'{label} must be a number')
-        if not math.isfinite(value) or value < 0:
+        if not finite(value) or value < 0:
             raise DeliveryError('out_of_range', f'{label} must be finite and non-negative')
     item = validate_pump_calibration(calibration)
     reference = datetime.now(timezone.utc) if as_of is None else as_of

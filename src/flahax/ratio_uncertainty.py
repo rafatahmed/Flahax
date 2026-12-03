@@ -11,6 +11,7 @@ from .aqueous_model import solve
 from .composition import ATOMIC, parse_formula
 from .delivery_contracts import DeliveryError
 from .float_sum import float_sum
+from .inputs import finite
 from .ratio_verification import BASIS, ELEMENTS, VALENCES
 from .ratio_products import LABELS
 from .product_conversion import MOLAR_MASS
@@ -40,7 +41,7 @@ def validate_uncertainty(options, volume, *, stock_mode=False):
         if (
             isinstance(value, bool)
             or not isinstance(value, (int, float))
-            or not math.isfinite(value)
+            or not finite(value)
             or value < 0
         ):
             raise DeliveryError("invalid_uncertainty", f"{key} must be finite and nonnegative")
@@ -49,8 +50,7 @@ def validate_uncertainty(options, volume, *, stock_mode=False):
         not isinstance(purity, (list, tuple))
         or len(purity) != 2
         or any(
-            isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v)
-            for v in purity
+            isinstance(v, bool) or not isinstance(v, (int, float)) or not finite(v) for v in purity
         )
         or not 0 < purity[0] <= purity[1] <= 1
     ):
@@ -60,7 +60,7 @@ def validate_uncertainty(options, volume, *, stock_mode=False):
     if (
         isinstance(volume, bool)
         or not isinstance(volume, (int, float))
-        or not math.isfinite(volume)
+        or not finite(volume)
         or volume <= options["volume_error_litres"]
     ):
         raise DeliveryError("invalid_uncertainty", "Volume must stay positive under uncertainty")
@@ -208,7 +208,7 @@ def verify_uncertainty(recipe, options, *, effective_bounds=None):
                     charges.append(state.charge_balance)
                     for phase in nominal["selected_phases"]:
                         si = state.saturation_indices.get(phase)
-                        if si is None or not math.isfinite(si):
+                        if si is None or not finite(si):
                             raise DeliveryError(
                                 "phase_unavailable", f"Missing finite SI for {phase}"
                             )

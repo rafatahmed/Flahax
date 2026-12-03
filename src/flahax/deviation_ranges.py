@@ -15,10 +15,10 @@ the search by them). The numerical criterion for being on a bound is the one use
 target, ``requirement_fit.RELATIVE_TOLERANCE``.
 """
 
-import math
 from collections.abc import Mapping
 
 from .delivery_contracts import DeliveryError
+from .inputs import finite
 from .requirement_fit import RELATIVE_TOLERANCE
 
 MODES = ('assess', 'require')
@@ -31,7 +31,7 @@ def _amount(value, label):
     if (
         isinstance(value, bool)
         or not isinstance(value, (int, float))
-        or not math.isfinite(value)
+        or not finite(value)
         or value < 0
     ):
         raise DeliveryError('invalid_value', f'{label} must be a finite number of at least 0')

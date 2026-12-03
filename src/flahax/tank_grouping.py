@@ -14,10 +14,10 @@ their own channel.
 """
 
 from dataclasses import dataclass
-import math
 
 from .delivery_contracts import DELIVERY_SCHEMA_VERSION, DeliveryError, validate_compatibility_rule
 from .engine import PH_REAGENT
+from .inputs import finite
 
 SOURCE = (
     'Yara, Fertilizantes para fertirrigación, p. 65 mixing compatibility table and p. 63 '
@@ -229,7 +229,7 @@ def group_tanks(salts, products, *, rules=(), max_tanks=None, max_search_nodes=1
         if (
             isinstance(dose, bool)
             or not isinstance(dose, (int, float))
-            or not math.isfinite(dose)
+            or not finite(dose)
             or dose < 0
         ):
             raise DeliveryError('invalid_value', 'recipe dose must be finite and nonnegative')

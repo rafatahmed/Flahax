@@ -8,12 +8,13 @@ equipment performance.
 
 from copy import deepcopy
 from collections.abc import Mapping
-from math import fsum, isclose, isfinite
+from math import fsum, isclose
 
 from .canonical_result import digest
 from .composition import InputError, validate_profile
 from .delivery_contracts import DeliveryError
 from .float_sum import float_sum
+from .inputs import finite
 from .nutrient_acceptance import assess_incidental, assessed_limits
 from .product_conversion import material_inventory
 from .requirement_fit import met
@@ -395,7 +396,7 @@ def _joint_start_retry(option, request, workflow, expanded, seen):
     doses = result.get('fertilizerDoses')
     reagent = result.get('reagentDose')
     if not isinstance(doses, Mapping) or not all(
-        type(dose) in (int, float) and isfinite(dose) and dose >= 0
+        type(dose) in (int, float) and finite(dose) and dose >= 0
         for dose in (*doses.values(), reagent)
     ):
         return None

@@ -13,7 +13,8 @@ candidate or a plan.
 """
 
 from collections.abc import Mapping
-import math
+
+from .inputs import finite
 
 # Numerical comparison guard, not a kinetic or agronomic allowance.
 SI_THRESHOLD = 1e-7
@@ -44,7 +45,7 @@ def assess_saturation(state):
     """
     risk, information = [], []
     for phase, si in sorted(state.saturation_indices.items(), key=lambda item: item[0]):
-        if not _is_real_number(si) or not math.isfinite(si) or si <= SI_THRESHOLD:
+        if not _is_real_number(si) or not finite(si) or si <= SI_THRESHOLD:
             continue
         if phase in RISK_PHASES:
             risk.append((phase, si))
@@ -53,7 +54,7 @@ def assess_saturation(state):
     solids = {
         phase: amount
         for phase, amount in state.precipitated.items()
-        if _is_real_number(amount) and math.isfinite(amount) and amount > 0
+        if _is_real_number(amount) and finite(amount) and amount > 0
     }
     risk += [(phase, 0.0) for phase in solids if phase not in dict(risk)]
     totals = getattr(state, 'totals', None)

@@ -8,9 +8,9 @@ cases.
 
 from __future__ import annotations
 from dataclasses import dataclass
-import math
 
 from .delivery_contracts import DeliveryError
+from .inputs import finite
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,6 +39,6 @@ def phase_allocation(phase: str, initial_moles: float, final_moles: float) -> Ph
     """
     if not isinstance(phase, str) or not phase.strip():
         raise DeliveryError("invalid_value", "phase is required")
-    if not all(math.isfinite(v) and v >= 0 for v in (initial_moles, final_moles)):
+    if not all(finite(v) and v >= 0 for v in (initial_moles, final_moles)):
         raise DeliveryError("out_of_range", "phase moles must be finite and non-negative")
     return PhaseAllocation(phase, initial_moles, final_moles, initial_moles - final_moles)

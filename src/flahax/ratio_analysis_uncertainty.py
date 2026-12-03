@@ -14,6 +14,7 @@ import random
 from .aqueous_model import solve
 from .delivery_contracts import DeliveryError
 from .float_sum import float_sum
+from .inputs import finite
 from .product_conversion import MOLAR_MASS
 from .ratio_products import LABELS, VALENCES, reconstruct_products
 from .ratio_water import BASIS, account_water
@@ -62,14 +63,14 @@ def validate_analysis_uncertainty(options, volume, products, water):
         "physical_preparation",
     }:
         v = options[key]
-        if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or v < 0:
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or not finite(v) or v < 0:
             raise DeliveryError(
                 "invalid_analysis_uncertainty", f"{key} must be finite and nonnegative"
             )
     if (
         isinstance(volume, bool)
         or not isinstance(volume, (int, float))
-        or not math.isfinite(volume)
+        or not finite(volume)
         or volume <= 0
     ):
         raise DeliveryError(
@@ -127,7 +128,7 @@ def validate_analysis_uncertainty(options, volume, products, water):
                 not isinstance(pair, (list, tuple))
                 or len(pair) != 2
                 or any(
-                    isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v)
+                    isinstance(v, bool) or not isinstance(v, (int, float)) or not finite(v)
                     for v in pair
                 )
                 or not 0 < pair[0] <= pair[1] <= 1
@@ -140,7 +141,7 @@ def validate_analysis_uncertainty(options, volume, products, water):
         if (
             isinstance(measured_ph, bool)
             or not isinstance(measured_ph, (int, float))
-            or not math.isfinite(measured_ph)
+            or not finite(measured_ph)
             or not options["water_ph_error"] <= measured_ph <= 14 - options["water_ph_error"]
         ):
             raise DeliveryError(
@@ -602,7 +603,7 @@ def verify_analysis_uncertainty(recipe, options):
                 charges.append(state.charge_balance - reference)
                 for phase in nominal["selected_phases"]:
                     si = state.saturation_indices.get(phase)
-                    if si is None or not math.isfinite(si):
+                    if si is None or not finite(si):
                         raise DeliveryError("phase_unavailable", f"Missing finite SI for {phase}")
                     if (
                         phase not in result["phase_maxima"]

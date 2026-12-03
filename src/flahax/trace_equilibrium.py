@@ -14,10 +14,10 @@ It is a 25 C, Davies-domain calculation (``I <= 0.1 mol/kgw``).
 from __future__ import annotations
 
 from dataclasses import dataclass
-import math
 from typing import Mapping
 
 from .delivery_contracts import DeliveryError
+from .inputs import finite
 
 
 # molar masses, g mol-1; used only to convert the declared elemental
@@ -42,7 +42,7 @@ LOG_K_BORIC_ACID = -9.24
 
 def _nonnegative(**values: float) -> None:
     for name, value in values.items():
-        if not math.isfinite(value) or value < 0:
+        if not finite(value) or value < 0:
             raise DeliveryError("out_of_range", f"{name} must be finite and non-negative")
 
 
@@ -115,9 +115,9 @@ class TraceEquilibrium:
 
 
 def _valid_ph_and_i(ph: float, ionic_strength: float) -> None:
-    if not math.isfinite(ph) or not 0 <= ph <= 14:
+    if not finite(ph) or not 0 <= ph <= 14:
         raise DeliveryError("out_of_range", "pH must be finite and in [0, 14]")
-    if not math.isfinite(ionic_strength) or not 0 <= ionic_strength <= 0.1:
+    if not finite(ionic_strength) or not 0 <= ionic_strength <= 0.1:
         raise DeliveryError(
             "activity_model_out_of_range", "trace model requires 0 <= I <= 0.1 mol/kgw"
         )

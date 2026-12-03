@@ -7,13 +7,13 @@ allocation.
 """
 
 from copy import deepcopy
-import math
 
 from .aqueous_model import solve
 from .composition import validate_profile, InputError
 from .delivery_contracts import DeliveryError
 from .engine import nnls
 from .float_sum import float_sum
+from .inputs import finite, text_without_controls
 from .nutrient_acceptance import assess_incidental
 from .product_conversion import material_inventory, component_nutrient_masses, MOLAR_MASS
 from .ratio_water import BASIS, NUTRIENTS
@@ -38,7 +38,7 @@ def validate_limits(limits):
 
 def _checked_profile(values, name):
     if not isinstance(values, dict) or any(
-        isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v)
+        isinstance(v, bool) or not isinstance(v, (int, float)) or not finite(v)
         for v in values.values()
     ):
         raise DeliveryError("invalid_ratio_input", f"{name} requires finite numeric values")
@@ -98,6 +98,7 @@ def product_sources(products):
             or not product["name"].strip()
         ):
             raise DeliveryError("invalid_ratio_products", "Every product requires a nonempty name")
+        text_without_controls(product["name"], "product name")
         if product["name"] in names:
             raise DeliveryError("invalid_ratio_products", "Product names must be unique")
         names.add(product["name"])
@@ -110,7 +111,7 @@ def product_sources(products):
         if (
             isinstance(solvent, bool)
             or not isinstance(solvent, (int, float))
-            or not math.isfinite(solvent)
+            or not finite(solvent)
             or not 0 <= solvent <= 1
         ):
             raise DeliveryError(

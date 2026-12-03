@@ -8,10 +8,10 @@ intervals.
 
 from copy import deepcopy
 import itertools
-import math
 
 from .delivery_contracts import DeliveryError
 from .float_sum import float_sum
+from .inputs import finite
 from .ratio_water import BASIS, account_water
 from .product_conversion import MOLAR_MASS, component_nutrient_masses
 
@@ -48,7 +48,7 @@ def validate_physical(options, sources, water):
             not isinstance(pair, (list, tuple))
             or len(pair) != 2
             or any(
-                isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v)
+                isinstance(v, bool) or not isinstance(v, (int, float)) or not finite(v)
                 for v in pair
             )
             or not 0 <= pair[0] <= pair[1]

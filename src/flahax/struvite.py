@@ -9,6 +9,7 @@ import math
 
 from .delivery_contracts import DeliveryError
 from .float_sum import float_sum
+from .inputs import finite
 
 LOG_K_STRUVITE_25C = -13.26
 
@@ -20,6 +21,6 @@ def struvite_saturation_index(
     activities.
     """
     values = (magnesium_activity, ammonium_activity, phosphate_activity)
-    if not all(math.isfinite(value) and value > 0 for value in values):
+    if not all(finite(value) and value > 0 for value in values):
         raise DeliveryError("out_of_range", "struvite activities must be positive and finite")
     return float_sum(math.log10(value) for value in values) - LOG_K_STRUVITE_25C

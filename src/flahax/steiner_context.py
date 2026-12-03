@@ -10,6 +10,7 @@ import copy
 import json
 import math
 from functools import lru_cache
+from .inputs import finite
 from .package_data import read_text
 
 
@@ -117,7 +118,7 @@ def recipe_historical_context(recipe):
         strengths.append(rounded['counted_mmol_l'])
     uncertainty = recipe.get('uncertainty_verification', {}).get('counted_mmol_l_range')
     if uncertainty is not None:
-        strengths.extend(v for v in uncertainty if math.isfinite(v))
+        strengths.extend(v for v in uncertainty if finite(v))
     return historical_context(
         strength_range=[min(strengths), max(strengths)],
         ph_range=rounded.get('ph_range', [recipe['target_ph'], recipe['target_ph']]),

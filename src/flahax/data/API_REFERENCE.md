@@ -588,7 +588,8 @@ carrier/hydrate water.
 Neither density nor volume alone determines solvent mass. A stated
 final inventory already includes water supplied by reagents and
 dissolved hydrates; never add it twice. These are accounting inputs,
-not independently verified measurements.
+not independently verified measurements. More water per litre than a
+litre of solution can weigh is refused (#476, #481).
 
 Record fields: `final_volume_litres`, `water_mass_kg`.
 

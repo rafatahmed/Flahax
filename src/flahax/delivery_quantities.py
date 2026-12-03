@@ -13,13 +13,20 @@ a caller after constraint checks have completed.
 from __future__ import annotations
 
 from dataclasses import dataclass
-import math
 from typing import Any, Mapping
 
-from .composition import IONS, InputError, assay_conflict, validate_profile, validate_targets
+from .composition import (
+    IONS,
+    MAX_MG_PER_L,
+    InputError,
+    assay_conflict,
+    validate_profile,
+    validate_targets,
+)
 from .delivery_contracts import DeliveryError
 from .engine import recipe_report, forward, score
 from .float_sum import float_sum
+from .inputs import finite
 
 
 def _value(raw: Any, label: str, *, minimum: float | None = None, strict: bool = False) -> float:
@@ -31,7 +38,7 @@ def _value(raw: Any, label: str, *, minimum: float | None = None, strict: bool =
         raise DeliveryError("invalid_type", f"{label} must be a number") from exc
     except OverflowError as exc:  # an integer too large for a float (#477)
         raise DeliveryError("invalid_value", f"{label} must be finite") from exc
-    if not math.isfinite(value):
+    if not finite(value):
         raise DeliveryError("invalid_value", f"{label} must be finite")
     if minimum is not None and (value <= minimum if strict else value < minimum):
         comparison = "greater than" if strict else "at least"
@@ -69,7 +76,8 @@ class SolventBasis:
     Neither density nor volume alone determines solvent mass. A stated
     final inventory already includes water supplied by reagents and
     dissolved hydrates; never add it twice. These are accounting inputs,
-    not independently verified measurements.
+    not independently verified measurements. More water per litre than a
+    litre of solution can weigh is refused (#476, #481).
     """
 
     final_volume_litres: float
@@ -79,6 +87,15 @@ class SolventBasis:
         for name in ('final_volume_litres', 'water_mass_kg'):
             object.__setattr__(
                 self, name, _value(getattr(self, name), name, minimum=0, strict=True)
+            )
+        per_litre = self.water_mass_kg / self.final_volume_litres
+        heaviest = MAX_MG_PER_L / 1e6  # kg: the weight a litre of any solution stays under
+        if per_litre > heaviest:
+            raise DeliveryError(
+                'out_of_range',
+                f'the solvent basis declares {per_litre:g} kg of water per litre; a litre of '
+                f'solution weighs less than {heaviest:g} kg: check that water_mass_kg is in kg '
+                '(and density_kg_per_litre in kg/L)',
             )
 
     @classmethod

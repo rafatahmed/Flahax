@@ -14,7 +14,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 import itertools
-import math
 from typing import Any, Iterable, Mapping
 
 from .delivery_contracts import (
@@ -23,6 +22,7 @@ from .delivery_contracts import (
     validate_solubility_limit,
 )
 from .float_sum import float_sum
+from .inputs import finite
 from .stock_solubility import qualify_single_product
 from .delivery_quantities import (
     FinalSolutionRecipe,
@@ -251,7 +251,7 @@ def _assess_mixture(tank, temperature, model):
     if any(
         isinstance(result.get(k), bool)
         or not isinstance(result.get(k), (int, float))
-        or not math.isfinite(result[k])
+        or not finite(result[k])
         for k in keys
     ):
         raise DeliveryError('invalid_mixture_result', 'model bounds must be finite numbers')

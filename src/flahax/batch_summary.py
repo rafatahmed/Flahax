@@ -7,7 +7,6 @@ record that every report, sheet and command line reads."""
 
 from copy import deepcopy
 from dataclasses import asdict
-import math
 
 from . import __version__
 from .canonical_result import result_statuses, seal_summary
@@ -19,6 +18,7 @@ from .fertilizer_workflow import (
     missed_message,
     unreviewed_reason,
 )
+from .inputs import finite
 from .irrigation_ec import QUALIFIER, calculate_ec_from_totals
 from .nutrient_acceptance import excused_rows, review_rows
 from .requirement_fit import RELATIVE_TOLERANCE, ZERO_TARGET_TOLERANCE_MG_PER_L, met
@@ -219,7 +219,7 @@ def _tank_capacities(values):
         if (
             isinstance(value, bool)
             or not isinstance(value, (int, float))
-            or not math.isfinite(value)
+            or not finite(value)
             or value <= 0
         ):
             raise DeliveryError(
@@ -759,7 +759,7 @@ def summarize_batch(
     if requested_ec_ms_cm is not None and (
         isinstance(requested_ec_ms_cm, bool)
         or not isinstance(requested_ec_ms_cm, (int, float))
-        or not math.isfinite(requested_ec_ms_cm)
+        or not finite(requested_ec_ms_cm)
         or requested_ec_ms_cm <= 0
     ):
         raise DeliveryError('invalid_value', 'requested_ec_ms_cm must be finite and positive')

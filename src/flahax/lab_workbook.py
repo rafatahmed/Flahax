@@ -20,6 +20,7 @@ from xml.etree import ElementTree as ET
 from zipfile import BadZipFile, ZipFile
 
 from .float_sum import float_sum
+from .inputs import finite
 
 NS = '{http://schemas.openxmlformats.org/spreadsheetml/2006/main}'
 REL = '{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id'
@@ -165,7 +166,7 @@ class _Book:
             reason = 'input must be a recorded value, not an Excel formula'
         elif value is None or value == '':
             reason = 'required input is blank'
-        elif kind == 'number' and (type(value) not in (int, float) or not math.isfinite(value)):
+        elif kind == 'number' and (type(value) not in (int, float) or not finite(value)):
             reason = 'a finite numeric cell is required'
         elif kind == 'text' and (not isinstance(value, str) or not value.strip()):
             reason = 'a nonempty text cell is required'

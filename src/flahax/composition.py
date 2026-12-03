@@ -177,6 +177,12 @@ class InputError(ValueError):
 MAX_MG_PER_L = 2_000_000.0
 
 
+def _shown(symbol) -> str:
+    """A caller's nutrient key for a message, escaped when it carries a hidden character (#483)."""
+    text = str(symbol)
+    return text if text.isprintable() else ascii(text)
+
+
 def _finite(value, bounded=True) -> float:
     if isinstance(value, bool):
         raise InputError(f"{value!r} is not a concentration")
@@ -212,7 +218,7 @@ def validate_profile(profile: dict, label: str, *, bounded: bool = True) -> dict
                 "a total-N figure is a target only, never water, a maximum or an assay."
             )
         if symbol not in IONS:
-            raise InputError(f"{label} has unknown ion {symbol}")
+            raise InputError(f"{label} has unknown ion {_shown(symbol)}")
         try:
             number = _finite(raw, bounded)
         except InputError as exc:
@@ -428,10 +434,10 @@ def _cleaned_assay(salt: dict) -> tuple[dict[str, float] | None, str | None]:
     cleaned: dict[str, float] = {}
     for symbol, raw in elements.items():
         if symbol not in IONS:
-            return None, f"{name} lists {symbol}, which is not a balance ion"
+            return None, f"{name} lists {_shown(symbol)}, which is not a balance ion"
         try:
             number = float(raw)
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, OverflowError):  # an integer too large for a float
             return None, f"{name} has a non-numeric {symbol} assay"
         if not math.isfinite(number) or number < 0 or number > 100:
             return None, f"{name} has an impossible {symbol} assay of {raw}"

@@ -12,6 +12,7 @@ import math
 from .canonical_result import digest
 from .composition import ATOMIC
 from .delivery_contracts import DeliveryError
+from .inputs import finite
 
 # Charge magnitudes on the paper's analytical basis. P represents H2PO4.
 CATIONS = {'N_NH4': 1, 'K': 1, 'Ca': 2, 'Mg': 2}
@@ -24,11 +25,7 @@ def _profile(values, label, *, signed=False, keys=NUTRIENTS):
     if not isinstance(values, dict) or not values.keys() <= keys:
         raise DeliveryError('invalid_value', f'{label} must map supported nutrients to mmol/L')
     for name, amount in values.items():
-        if (
-            type(amount) not in (int, float)
-            or not math.isfinite(amount)
-            or (not signed and amount < 0)
-        ):
+        if type(amount) not in (int, float) or not finite(amount) or (not signed and amount < 0):
             raise DeliveryError('invalid_value', f'{label}.{name} has an invalid concentration')
     return dict(values)
 
@@ -126,7 +123,7 @@ def design_targets(design, *, require_approval=False):
     b = _profile(design['adjustments_mmol_l'], 'adjustments_mmol_l', signed=True, keys=a.keys())
     minimum = _profile(design.get('minimum_mmol_l', {}), 'minimum_mmol_l', keys=a.keys())
     ec = design['irrigation_ec_ds_m']
-    if type(ec) not in (int, float) or not math.isfinite(ec) or ec <= 0:
+    if type(ec) not in (int, float) or not finite(ec) or ec <= 0:
         raise DeliveryError('invalid_value', 'The irrigation EC must be finite and positive')
 
     a_cations, a_anions = _charge(a, CATIONS), _charge(a, ANIONS)

@@ -785,8 +785,8 @@ sums disjoint source, reagent-carrier and dissolved-hydrate water. Final solvent
 includes these contributions already; do not count them twice.
 
 Water JSON accepts `final_volume_litres` with `water_mass_kg`, or with both
-`density_kg_per_litre` and `nonwater_mass_kg`. A file that declares more than 2 kg of
-water per litre is refused as a unit mistake. The fixed final ratio scales to the
+`density_kg_per_litre` and `nonwater_mass_kg`. More than 2 kg of water per litre, in a
+water file, `SolventBasis`, a ratio request or a workflow request, is refused as a unit mistake. The fixed final ratio scales to the
 batch volume. Legacy inputs report the 1 kg solvent/L assumption and unquantified
 uncertainty. Explicit inputs do not establish measurement uncertainty.
 

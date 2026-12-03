@@ -12,6 +12,7 @@ import math
 from .delivery_contracts import DeliveryError
 from .equilibrium import davies_gamma
 from .float_sum import float_sum
+from .inputs import finite
 from .phosphate import LOG_BETA_H2PO4_25C, LOG_BETA_H3PO4_25C, LOG_BETA_HPO4_25C
 
 
@@ -54,9 +55,9 @@ def hydroxyapatite_hpo4_activity_at_equilibrium(calcium_activity: float, ph: flo
     3HPO4-2 + H2O``. It is a thermodynamic boundary, not a
     precipitation-kinetics prediction.
     """
-    if not math.isfinite(calcium_activity) or calcium_activity <= 0:
+    if not finite(calcium_activity) or calcium_activity <= 0:
         raise DeliveryError("out_of_range", "calcium activity must be positive and finite")
-    if not math.isfinite(ph) or not 0 <= ph <= 14:
+    if not finite(ph) or not 0 <= ph <= 14:
         raise DeliveryError("out_of_range", "pH must be finite and in [0, 14]")
     log_hpo4 = (LOG_K_HYDROXYAPATITE_HPO4 - 5 * math.log10(calcium_activity) - 4 * ph) / 3
     return 10.0**log_hpo4
@@ -96,7 +97,7 @@ def calcium_magnesium_phosphate_speciation(
     other ligands.
     """
     values = (calcium_molal, magnesium_molal, phosphate_molal, sodium_molal, ph, ionic_strength)
-    if not all(math.isfinite(value) for value in values):
+    if not all(finite(value) for value in values):
         raise DeliveryError("invalid_value", "all complexation inputs must be finite")
     if min(calcium_molal, magnesium_molal, phosphate_molal, sodium_molal) <= 0:
         raise DeliveryError("out_of_range", "analytical totals must be positive")

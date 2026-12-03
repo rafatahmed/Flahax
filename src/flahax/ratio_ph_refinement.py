@@ -6,9 +6,8 @@
 extrema proofs.
 """
 
-import math
-
 from .delivery_contracts import DeliveryError
+from .inputs import finite
 
 LOCAL_PH_RESOLUTION = 1e-5
 MAX_ADDITIONAL_POINTS = 256
@@ -46,7 +45,7 @@ def refine_ph(solve_at, base_grid, phases, si_limit):
         state = solve_at(ph)
         for phase in phases:
             si = state.saturation_indices.get(phase)
-            if si is None or not math.isfinite(si):
+            if si is None or not finite(si):
                 raise DeliveryError("phase_unavailable", f"Missing finite SI for {phase}")
         states[ph] = state
 

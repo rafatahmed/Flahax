@@ -18,6 +18,7 @@ from dataclasses import dataclass
 import math
 
 from .delivery_contracts import DeliveryError
+from .inputs import finite
 
 
 DAVIES_A_25C = 0.509
@@ -98,7 +99,7 @@ def gypsum_reference_values(result: GypsumEquilibrium) -> dict[str, float]:
 
 def davies_gamma(charge: int, ionic_strength: float) -> float:
     """Activity coefficient from the Davies equation at 25 °C."""
-    if ionic_strength < 0 or not math.isfinite(ionic_strength):
+    if ionic_strength < 0 or not finite(ionic_strength):
         raise DeliveryError("out_of_range", "ionic strength must be finite and non-negative")
     if charge == 0:
         return 1.0
@@ -148,7 +149,7 @@ def solve_calcite_co2_equilibrium(
     reference-tested kernel rather than a general replacement for
     PHREEQC.
     """
-    if not math.isfinite(log_pco2):
+    if not finite(log_pco2):
         raise DeliveryError("invalid_value", "log_pco2 must be finite")
     if temperature_c != 25.0:
         raise DeliveryError(

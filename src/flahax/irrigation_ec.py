@@ -30,6 +30,7 @@ from .calculated_ph import calculate_equilibrium_ph
 from .delivery_contracts import DeliveryError
 from .equilibrium_delivery import EquilibriumPhPlan
 from .float_sum import float_sum
+from .inputs import finite
 from .materials import IDENTITIES_SHA256, ResolvedMaterial, material_audit_entry, resolve_material
 from .measured_water import BalancedWaterAnalysis
 from .product_conversion import catalogue_dose_contributions, catalogue_dose_totals
@@ -94,7 +95,7 @@ def ionic_molal_conductivity(
             'unknown_ion', f'no McCleskey 2012 Table 1 or supplementary coefficient for {ion!r}'
         )
     for name, v in (('ionic_strength', ionic_strength), ('temperature_c', temperature_c)):
-        if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or not finite(v):
             raise DeliveryError('invalid_value', f'{name} must be a finite number')
     if ionic_strength < 0:
         raise DeliveryError('invalid_value', 'ionic_strength must be >= 0')
@@ -214,7 +215,7 @@ def _charges():
 
 
 def _is_number(value):
-    return not isinstance(value, bool) and isinstance(value, (int, float)) and math.isfinite(value)
+    return not isinstance(value, bool) and isinstance(value, (int, float)) and finite(value)
 
 
 def _require_id(value, name):
