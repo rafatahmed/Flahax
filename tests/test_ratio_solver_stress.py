@@ -17,7 +17,7 @@ from tests.ratio_solver_stress_support import CHUNKS
 
 class StressModuleTests(unittest.TestCase):
     def test_every_stress_chunk_has_its_own_module(self):
-        # More cases need another module, so that no chunk grows past about two minutes.
+        # More cases need another module, so that no chunk grows past its six cases.
         self.assertEqual(CHUNKS, 5)
 
 

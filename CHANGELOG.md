@@ -31,6 +31,7 @@ Development checkout: 0.7.2.dev0. Default recipes and statuses can differ from 0
 - The pH search solves its exact charge sensitivity with integer arithmetic and differentiates each distinct equilibrium once, so a batch on reverse-osmosis water calculates 2 to 3 times faster (Tomato Howard Resh 11.1 s to 5.0 s); every gradient, recipe and status is bit for bit unchanged (#411, #414).
 - Documentation and benchmark tooling: myst-parser 5.2.0, furo 2025.12.19, sphinx-design 0.8.0, numpy 2.5.5 and matplotlib 3.11.2, with the hashed CI locks recompiled; a test refuses a lock that misses a source pin, and Dependabot opens one grouped change (#454).
 - The hashed CI locks are renamed to `.lock`, so Dependabot proposes source pins and cannot rewrite a lock without its build backend; ruff is proposed on its own and sphinx 9 is held back (#458).
+- CI shard weights are rebuilt from measured job logs with `tools/ci_weights.py` (Linux and Windows averaged), which evens out the shards; test docstrings no longer promise two minutes (#421).
 
 ### Fixed
 

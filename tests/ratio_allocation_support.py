@@ -4,8 +4,9 @@
 # its results are calculations, not dosing instructions.
 """N1 support: the independently witnessed allocation cases and the check that runs them.
 
-The matrix is spread over several test modules so that each runs in about two minutes or less:
-one module per heavy case (the five that take about two minutes each) and one for the rest.
+The matrix is spread over several test modules, one per slow case and one for the rest. Their
+measured times are in tools/ci_test_weights.json; a slow case can take several minutes under
+coverage.
 """
 
 from copy import deepcopy
