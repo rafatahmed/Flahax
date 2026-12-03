@@ -13,7 +13,7 @@ co-storage ban must come from a versioned compatibility-rule record.
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from itertools import product
+import itertools
 import math
 from typing import Any, Iterable, Mapping
 
@@ -155,16 +155,62 @@ def _limits_at_temperature(
     return usable
 
 
-def _compatible(groups: list[list[str]], rules: tuple[dict, ...]) -> bool:
-    for group in groups:
-        members = set(group)
-        for rule in rules:
-            # A "separate" rule with multiple listed products means no
-            # two of that group may be co-stored in the same
-            # concentrated tank.
-            if len(members.intersection(rule["productIds"])) >= 2:
-                return False
-    return True
+def _separated_pairs(ids: list[str], rules: tuple[dict, ...]) -> list[list[int]]:
+    """For each product, the earlier products that may not share its
+    tank.
+
+    A "separate" rule that lists several products means no two of them
+    may be co-stored in the same concentrated tank.
+    """
+    banned = [set(rule["productIds"]) for rule in rules]
+    return [
+        [
+            earlier
+            for earlier in range(index)
+            if ids[earlier] != ids[index]
+            and any(ids[earlier] in group and ids[index] in group for group in banned)
+        ]
+        for index in range(len(ids))
+    ]
+
+
+def _assignments(separated, count, steps, step_limit):
+    """Yield, in lexicographic order, each placement of the products into
+    ``count`` tanks that uses every tank and keeps the separations.
+
+    A product's placement is dropped, with everything below it, as soon
+    as it breaks a separation or leaves too few products for the unused
+    tanks. ``steps`` counts placements across calls; past
+    ``step_limit`` the search stops and the last value is None.
+    """
+    size = len(separated)
+    chosen = [-1] * size
+    held = [0] * count
+    unused = count
+    index = 0
+    while index >= 0:
+        tank = chosen[index]
+        if tank >= 0:
+            held[tank] -= 1
+            unused += not held[tank]
+        tank += 1
+        if tank == count:
+            chosen[index] = -1
+            index -= 1
+            continue
+        if next(steps) > step_limit:
+            break
+        chosen[index] = tank
+        unused -= not held[tank]
+        held[tank] += 1
+        if unused >= size - index or any(chosen[other] == tank for other in separated[index]):
+            continue
+        if index == size - 1:
+            yield tuple(chosen)
+        else:
+            index += 1
+    if index >= 0:
+        yield None  # stopped at the step limit
 
 
 def _assess_mixture(tank, temperature, model):
@@ -241,11 +287,14 @@ def plan_stocks(
     Stock concentration is ``final_g_per_litre * injection_ratio`` and
     each used tank holds ``final_volume / injection_ratio``. The planner
     chooses the first qualified assignment using the fewest tanks, then
-    tank-id order. Without a reviewed mixture model, return a structural
-    requires_review plan, never mixing approval. The callable receives
-    (StockTankPlan, temperature) and must report matched product IDs,
-    basis, source, review and domain bounds. Search evaluates
-    alternatives after mixture rejection; exhaustion is explicit.
+    tank-id order. Only assignments that keep the separations are
+    evaluated; ``max_assignments`` bounds how many, and bounds the
+    placements tried to that number times the product count. Without a
+    reviewed mixture model, return a structural requires_review plan,
+    never mixing approval. The callable receives (StockTankPlan,
+    temperature) and must report matched product IDs, basis, source,
+    review and domain bounds. Search evaluates alternatives after
+    mixture rejection; exhaustion is explicit.
     """
     if not isinstance(recipe, FinalSolutionRecipe):
         raise DeliveryError("invalid_type", "recipe must be a FinalSolutionRecipe value")
@@ -311,22 +360,22 @@ def plan_stocks(
 
     fallback = None
     evaluated = 0
-    for count in range(1, len(usable_tanks) + 1):
-        for assignment in product(range(count), repeat=len(prepared)):
-            evaluated += 1
-            if evaluated > max_assignments:
+    separated = _separated_pairs([salt.salt_id for salt, _, _ in prepared], rules)
+    # Dead ends spend placements without reaching a candidate, so they are
+    # bounded too: as many as ``max_assignments`` whole assignments hold.
+    steps, step_limit = itertools.count(1), max_assignments * len(prepared)
+    for count in range(1, min(len(usable_tanks), len(prepared)) + 1):
+        for assignment in _assignments(separated, count, steps, step_limit):
+            if assignment is None or evaluated == max_assignments:
                 if fallback is not None:
                     return replace(
-                        fallback, search_complete=False, assignments_evaluated=max_assignments
+                        fallback, search_complete=False, assignments_evaluated=evaluated
                     )
                 raise DeliveryError('stock_search_limit', 'assignment search budget exhausted')
-            if len(set(assignment)) != count:
-                continue
+            evaluated += 1
             groups = [[] for _ in range(count)]
             for index, tank_index in enumerate(assignment):
                 groups[tank_index].append(prepared[index])
-            if not _compatible([[s.salt_id for s, _, _ in g] for g in groups], rules):
-                continue
             built = tuple(
                 StockTankPlan(
                     usable_tanks[i],

@@ -46,6 +46,7 @@ Development checkout: 0.7.2.dev0. Default recipes and statuses can differ from 0
 - An output folder is checked before the calculation and written whole (temporary folder, then renamed), so a full or unwritable disk ends in a named error, never a traceback or partial folder (#419, #426). Saved items are flushed, retried if Windows holds them, not silently replaced by another session (#427, #433). Ratio output is byte-identical under any hash seed (#428).
 - The release workflow tests, builds and uploads the one commit its tag resolved to, and a half-uploaded PyPI release can be completed by re-running the publish job (#418, #424, #431). Every CI job has a time limit and installs hash-checked lock files; Dependabot watches them (#425, #432).
 - The Calmag PHREEQC record and the brand archive no longer name a maintainer's home folder, and new captures record the database by file name (#436). Local run folders are ignored by Git, and agent notes stay out of the source distribution (#435).
+- `plan_stocks` drops a placement as soon as it breaks a separation, so more products or tanks no longer end in `stock_search_limit` while a valid layout exists. The chosen layout is unchanged; `assignments_evaluated` and `max_assignments` now count only layouts that keep the separations and use every tank of the count (#420).
 
 ## [0.7.1] - 2026-11-28
 
