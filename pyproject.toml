@@ -58,7 +58,7 @@ where = ["src"]
 flahax = ["data/*.json", "data/*.md"]
 
 # Development style checks only (PEP 8, line length 99); not a runtime dependency.
-# Run: ruff format . && ruff check .   (ruff 0.8.4, pinned in CI)
+# Run: ruff format . && ruff check .   (ruff 0.17.6, pinned in CI)
 [tool.ruff]
 line-length = 99
 target-version = "py311"
