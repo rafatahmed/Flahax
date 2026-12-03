@@ -268,6 +268,77 @@ class StockEvidenceTests(unittest.TestCase):
         self.assertFalse(result["verified"])
         self.assertIsNone(result["recipe"])
 
+    def refused(self, change, message):
+        """The records after ``change``, with the pH reading bound to them again."""
+        evidence = records()
+        change(evidence)
+        evidence["batch_ph"]["measurement"]["preparation_fingerprint"] = preparation_fingerprint(
+            self.recipe, evidence
+        )
+        result = assess_stock_evidence(self.recipe, evidence)
+        self.assertFalse(result["verified"])
+        self.assertEqual(result["evidence_status"], "failed")
+        self.assertIn(message, [row.get("message") for row in result["failures"]])
+
+    def test_each_record_check_refuses_on_its_own(self):
+        def reuse_record_id(e):
+            e["final_volume"]["calibration"]["record_id"] = "assay-0"
+            e["final_volume"]["assignment"]["calibration_record_id"] = "assay-0"
+
+        def share_stock_id(e):
+            second = list(e["assignments"].values())[1]
+            for row in (second, e["assays"][1], e["calibrations"][1]):
+                row["stock_id"] = "stock-0"
+
+        def spare_record(e):
+            e["assays"].append(dict(e["assays"][0], record_id="spare"))
+
+        def read_in_another_vessel(e):
+            for key in ("assignment", "measurement"):
+                e["batch_ph"][key]["vessel_id"] = "other"
+
+        cases = (
+            (reuse_record_id, "Final-volume record ID duplicates another record"),
+            (share_stock_id, "Single-compound stocks require distinct stock IDs"),
+            (
+                spare_record,
+                "Every supplied record must be assigned and every reference must exist",
+            ),
+            (
+                lambda e: e["final_volume"].update(note="x"),
+                "Final volume requires assignment and calibration objects",
+            ),
+            (
+                lambda e: e["final_volume"]["assignment"].update(note="x"),
+                "Final-volume assignment requires vessel and calibration IDs",
+            ),
+            (
+                read_in_another_vessel,
+                "pH measurement vessel does not match final-volume assignment",
+            ),
+            (
+                lambda e: e["batch_ph"].update(note="x"),
+                "Batch pH requires assignment, calibration and measurement",
+            ),
+            (
+                lambda e: e["batch_ph"]["calibration"]["buffers"][0].update(note="x"),
+                "Each buffer requires reference and certified_ph at record temperature",
+            ),
+        )
+        for change, message in cases:
+            with self.subTest(message=message):
+                self.refused(change, message)
+
+    def test_failed_and_missing_records_report_those_statuses(self):
+        self.refused(
+            lambda e: e["assays"][0].update(measured_concentration_g_l=11),
+            "Measured assay interval exceeds the modeled concentration bounds",
+        )
+        result = assess_stock_evidence(self.recipe, None)
+        self.assertEqual(result["evidence_status"], "missing")
+        self.assertEqual(result["final_volume_check"], {"status": "missing"})
+        self.assertEqual(result["batch_ph_check"], {"status": "missing"})
+
     def test_blank_template_is_not_measurement_evidence(self):
         import json
         from pathlib import Path

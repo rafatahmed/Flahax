@@ -201,6 +201,43 @@ class BatchStabilityTests(unittest.TestCase):
                 assess_batch_stability(self.recipe, evidence)["status"], "invalid_evidence"
             )
 
+    def test_each_field_check_refuses_an_unknown_field_on_its_own(self):
+        cases = (
+            (
+                lambda e: e,
+                "Stability records require assignment, policy, protocol and observations",
+            ),
+            (lambda e: e["policy"], "Specify all five stability acceptance policy fields"),
+            (
+                lambda e: e["protocol"],
+                "A complete observation and material-accounting protocol is required",
+            ),
+            (
+                lambda e: e["observations"][1]["turbidity_ntu"],
+                "Each measurement requires value, bound and instrument/method provenance",
+            ),
+            (
+                lambda e: e["observations"][1],
+                "Observation fields must include all measurements and sample time",
+            ),
+        )
+        for place, message in cases:
+            with self.subTest(message=message):
+                evidence = copy.deepcopy(self.evidence)
+                place(evidence)["note"] = "x"
+                result = assess_batch_stability(self.recipe, evidence)
+                self.assertEqual(result["status"], "invalid_evidence")
+                self.assertFalse(result["stable"])
+                self.assertIn(message, [row.get("message") for row in result["failures"]])
+
+    def test_a_failed_observation_reports_failed(self):
+        self.evidence["observations"][1]["turbidity_ntu"]["value"] = 50
+        result = assess_batch_stability(self.recipe, self.evidence)
+        self.assertEqual(
+            [row["status"] for row in result["observation_checks"]],
+            ["passed", "failed", "passed", "passed"],
+        )
+
     def test_ph_drift_blocks_stability_even_if_clear_and_retained(self):
         self.evidence["observations"][2]["ph_measurement"]["indicated_ph"] = 6.4
         result = assess_batch_stability(self.recipe, self.evidence)

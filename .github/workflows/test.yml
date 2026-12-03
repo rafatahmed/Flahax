@@ -199,6 +199,10 @@ jobs:
           python -m pip install --no-deps --no-build-isolation .
       - name: Build documentation (warnings are errors)
         run: python -m sphinx -W --keep-going -b html docs/site build/docs-html
+      - name: Check the built documentation
+        env:
+          FLAHAX_REQUIRE_BUILT_DOCS: '1'
+        run: python -m unittest tests.test_docs_site.DocsSiteTests.test_built_site_has_audit_data -v
 
   coverage-gate:
     name: coverage-gate
