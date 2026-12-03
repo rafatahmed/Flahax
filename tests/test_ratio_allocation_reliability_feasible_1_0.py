@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Disclaimer: planning software provided without warranty (Apache-2.0, section 7);
 # its results are calculations, not dosing instructions.
-"""N1: the independently witnessed allocation case 'feasible_1.0' (about two minutes)."""
+"""N1: the independently witnessed allocation case 'feasible_1.0', a slow case."""
 
 import unittest
 

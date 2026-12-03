@@ -4,8 +4,8 @@
 # its results are calculations, not dosing instructions.
 """N3 support: the bounded supported-domain stress cases and the check that runs one.
 
-The 27 generated cases are spread over several test modules, six cases each (about two minutes),
-so that every module runs well within five minutes.
+The 27 generated cases are spread over several test modules, six cases each. Their measured
+times are in tools/ci_test_weights.json.
 """
 
 from flahax import plan_ratio_recipe

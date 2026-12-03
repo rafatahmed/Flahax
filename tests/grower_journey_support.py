@@ -183,8 +183,8 @@ def install_formula_tests(case_class, part):
     """Add one test per packaged formula in ``part`` (numbered from 1) of the catalogue.
 
     Formula ``i`` belongs to part ``i % CATALOGUE_PARTS + 1``, so a formula added later joins a
-    part without any module changing. The catalogue is checked in four modules so that each stays
-    near two minutes.
+    part without any module changing. The catalogue is checked in four modules to keep each one
+    short.
     """
 
     def install(index, name):

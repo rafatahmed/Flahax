@@ -3,7 +3,7 @@
 # Disclaimer: planning software provided without warranty (Apache-2.0, section 7);
 # its results are calculations, not dosing instructions.
 """N3 bounded supported-domain stress, chunk 1: each generated method runs one complete
-uncertainty-preserving recipe (about two minutes for the chunk).
+uncertainty-preserving recipe.
 """
 
 import unittest

@@ -6,9 +6,9 @@
 """Partition the complete unittest inventory without splitting shared
 fixtures.
 
-Weights are scheduling hints from Linux run 43774097468, not
-test-selection rules or performance guarantees. New tests receive a
-default weight and still execute.
+Weights are scheduling hints measured in CI and rebuilt with
+``tools/ci_weights.py``, not test-selection rules or performance
+guarantees. New tests receive a default weight and still execute.
 """
 
 from collections import defaultdict
@@ -20,6 +20,10 @@ import subprocess
 import sys
 import time
 import unittest
+
+
+# A class heavier than this many seconds, without class fixtures, is run test by test.
+SPLIT_ABOVE = 120
 
 
 def flatten(suite):
@@ -38,7 +42,7 @@ def partition(suite, weights, count):
         name = case.id().rsplit('.', 1)[0]
         if hasattr(module, 'setUpModule') or hasattr(module, 'tearDownModule'):
             name = cls.__module__
-        elif weights.get(name, 0) > 120 and (
+        elif weights.get(name, 0) > SPLIT_ABOVE and (
             cls.setUpClass.__func__ == unittest.TestCase.setUpClass.__func__
             and cls.tearDownClass.__func__ == unittest.TestCase.tearDownClass.__func__
         ):
