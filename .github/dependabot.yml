@@ -8,3 +8,15 @@ updates:
     directory: /tools/release
     schedule:
       interval: monthly
+  - package-ecosystem: pip
+    directory: /.github/requirements
+    schedule:
+      interval: monthly
+  - package-ecosystem: pip
+    directory: /docs/site
+    schedule:
+      interval: monthly
+  - package-ecosystem: pip
+    directory: /benchmarks
+    schedule:
+      interval: monthly

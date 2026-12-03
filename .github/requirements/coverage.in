@@ -1,0 +1,7 @@
+# Native coverage, coverage gate and benchmark jobs (#432).
+build==1.6.1
+coverage==7.17.0
+PyYAML==6.0.3
+setuptools>=77.0.3
+-r ../../benchmarks/requirements.txt
+-r ../../tools/requirements-benchmark-report.txt
