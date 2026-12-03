@@ -71,7 +71,7 @@ remain explicitly unqualified until their independent error analysis is reviewed
 
 ## Coverage evidence
 
-Use the pinned Coverage.py 7.17.0 development tool with the shared project
+Use the pinned Coverage.py 7.18.0 development tool with the shared project
 configuration. It measures branches, child Python processes, runtime modules,
 tools, examples, benchmarks and Sphinx configuration. Record source identity before
 collection and do not edit measured source until collection and reporting finish.
