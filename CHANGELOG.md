@@ -35,6 +35,10 @@ Development checkout: 0.7.2.dev0. Default recipes and statuses can differ from 0
 
 ### Fixed
 
+- A water file that declares more than 2 kg of water per litre (grams typed as kilograms, kg/m3 as kg/L) is refused; it could end `ready` with a conductivity hundreds of times too low and a wrong acid dose (#476)
+- A number too large for a float in a water file is refused by name instead of ending in a traceback (#477)
+- The water file `id` must be a non-empty string without control, hidden or unpaired surrogate characters; surrogates are also refused in product and reagent names (#478)
+- A `below_detection` that is not an object (such as `[]`, `0` or `false`) is refused instead of ignored, and so is a detection limit above 2,000,000 mg/L (#479)
 - The `flahax batch` tank list labels a product that is only a numerical residue, as the sheets do, instead of listing it like a product to weigh (#472)
 - The line printed after saving a mix session names the saved file in its replay command (`flahax mix sessions/tomato-ro-grower-s`), not the typed name, which could not be pasted when it held spaces or brackets (#473)
 - Recipe and preparation lines that join several sentences no longer print a full stop before the semicolon (#474)

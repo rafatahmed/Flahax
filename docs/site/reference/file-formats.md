@@ -30,10 +30,10 @@ Used by `flahax batch --water FILE`, saved by `flahax mix` under `waters/`.
 
 | Key | Meaning |
 |---|---|
-| `id` | A name for the analysis |
+| `id` | Optional: a name for the analysis, a non-empty string without control or hidden characters; the file name when absent |
 | `measured_ph` | The pH the laboratory measured |
 | `mg_per_litre` | mg/L of each element: `S` as S, `N_NO3` and `N_NH4` as N, `HCO3` as bicarbonate |
-| `below_detection` | Optional: detection limits in mg/L, for example `{"Mn": 0.01}` |
+| `below_detection` | Optional: an object of detection limits in mg/L, for example `{"Mn": 0.01}`; none above 2,000,000 |
 
 A value of 0 is a measured zero; an ion left out is not measured. `HCO3` is required with a
 measured pH (0 if none). The conversion factors from ions as printed (NO3, SO4, PO4, alkalinity as
