@@ -57,7 +57,7 @@ jobs:
           python -m pip install --no-deps --no-build-isolation -e .
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: ${{ matrix.python-version == '3.13' && 'coverage-evidence-ubuntu-latest-3.13-*' || format('compatibility-{0}-*', matrix.python-version) }}
+          pattern: ${{ matrix.python-version == '3.14' && 'coverage-evidence-ubuntu-latest-3.14-*' || format('compatibility-{0}-*', matrix.python-version) }}
           path: build/compatibility
       - name: Verify complete successful test inventory
         run: python -m tools.ci_coverage check-tests --candidate "$CANDIDATE_SHA" --inputs build/compatibility --output build/compatibility-verified
@@ -70,8 +70,8 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest]
-        python-version: ["3.11", "3.12", "3.14"]
-        shard: [0, 1]
+        python-version: ["3.11", "3.12", "3.13"]
+        shard: [0, 1, 2]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -84,7 +84,7 @@ jobs:
           python -m pip install --require-hashes -r .github/requirements/test.lock
           python -m pip install --no-deps --no-build-isolation -e .
       - name: Unit tests
-        run: python -m tools.ci_parallel --output build/unit-tests --workers 3 --shard-index ${{ matrix.shard }} --shard-count 2
+        run: python -m tools.ci_parallel --output build/unit-tests --workers 3 --shard-index ${{ matrix.shard }} --shard-count 3
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
@@ -101,7 +101,7 @@ jobs:
           path: build/distribution-verification.json
 
   native-coverage:
-    name: coverage (${{ matrix.os }}, 3.13, ${{ matrix.shard }})
+    name: coverage (${{ matrix.os }}, 3.14, ${{ matrix.shard }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     strategy:
@@ -109,14 +109,14 @@ jobs:
       matrix:
         # Current CI acceptance covers Linux and Windows; macOS is excluded (#256).
         os: [ubuntu-latest, windows-latest]
-        shard: [0, 1, 2, 3, 4, 5]
+        shard: [0, 1, 2, 3]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: "3.13"
+          python-version: "3.14"
       - name: Install package with coverage and support-test dependencies
         run: |
           python -m pip install --require-hashes -r .github/requirements/coverage.lock
@@ -125,10 +125,12 @@ jobs:
         shell: bash
         env:
           COVERAGE_FILE: build/coverage/.coverage
+          # Branch coverage through sys.monitoring, which needs Python 3.14 (#421).
+          COVERAGE_CORE: sysmon
         run: |
           python -m tools.ci_coverage record --candidate "$CANDIDATE_SHA" --output build/coverage
           set +e
-          python -m coverage run -m tools.ci_parallel --output build/coverage --shard-index ${{ matrix.shard }} --shard-count 6 --workers 3 2>&1 | tee build/coverage/tests.log
+          python -m coverage run -m tools.ci_parallel --output build/coverage --shard-index ${{ matrix.shard }} --shard-count 4 --workers 3 2>&1 | tee build/coverage/tests.log
           test_status=${PIPESTATUS[0]}
           set -e
           if [ ! -f build/coverage/tests.json ]; then
@@ -140,7 +142,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: coverage-evidence-${{ matrix.os }}-3.13-${{ matrix.shard }}
+          name: coverage-evidence-${{ matrix.os }}-3.14-${{ matrix.shard }}
           include-hidden-files: true
           if-no-files-found: error
           path: build/coverage/
@@ -150,7 +152,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && matrix.shard == 0
         with:
-          name: native-distribution-evidence-${{ matrix.os }}-3.13
+          name: native-distribution-evidence-${{ matrix.os }}-3.14
           path: build/distribution-verification.json
 
   phreeqc-live:
@@ -215,7 +217,7 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: "3.13"
+          python-version: "3.14"
       - name: Install exact coverage reporter
         run: |
           python -m pip install --require-hashes -r .github/requirements/coverage.lock

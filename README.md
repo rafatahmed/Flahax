@@ -229,7 +229,7 @@ with tables, charts, provenance and their limitations.
 - The automated test suite includes live replay of every catalogue product, phase and acid case
   against pinned PHREEQC 3.8.6 (USGS).
 - Hosted checks cover Python 3.11, 3.12, 3.13 and 3.14 on Linux, with native
-  coverage on Windows using Python 3.13. Linux compatibility jobs also verify
+  coverage on Linux and Windows using Python 3.14. Linux compatibility jobs also verify
   clean wheel and source installations; macOS is outside the current CI matrix.
 - Evidence is recorded per release in the
   [release evidence](https://github.com/rafatahmed/Flahax/blob/main/docs/release-evidence.md).
