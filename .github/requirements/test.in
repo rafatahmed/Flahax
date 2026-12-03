@@ -1,5 +1,5 @@
 # Compatibility, version and release test jobs: build tool, workflow parser and the
 # backend used to install FlahaX without build isolation (#432).
 build==1.6.1
-PyYAML==6.0.3
+PyYAML==6.0.4
 setuptools>=77.0.3
