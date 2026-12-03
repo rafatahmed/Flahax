@@ -9,12 +9,20 @@ updates:
     schedule:
       interval: monthly
   # The .in files here include the docs, benchmark and report pins, so this one entry
-  # covers them. Recompile the .txt locks on the same branch: a test refuses a stale lock.
+  # covers them. The locks are named .lock so Dependabot leaves them alone: it rewrote .txt
+  # locks without setuptools (#458). Recompile them on its branch: a test refuses a stale one.
   - package-ecosystem: pip
     directory: /.github/requirements
     schedule:
       interval: monthly
+    ignore:
+      # sphinx 9 fails the Read the Docs build (#456).
+      - dependency-name: sphinx
+        versions: [">=9"]
     groups:
       ci-python:
         patterns:
           - "*"
+        # A ruff release can reformat the tree, so it is proposed on its own.
+        exclude-patterns:
+          - ruff

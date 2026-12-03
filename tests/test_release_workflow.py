@@ -162,7 +162,7 @@ class WorkflowTests(unittest.TestCase):
                     continue
                 with self.subTest(f'{name}:{line.strip()}'):
                     hashed = re.search(
-                        r'pip install --require-hashes -r (\S+\.txt)$', line.strip()
+                        r'pip install --require-hashes -r (\S+\.(?:txt|lock))$', line.strip()
                     )
                     local = re.search(
                         r'pip install --no-deps --no-build-isolation (-e )?\.$', line.strip()
@@ -202,18 +202,40 @@ class WorkflowTests(unittest.TestCase):
         # The .in files include these, so watching them too opened every bump twice (#454).
         for folder in ('/docs/site', '/benchmarks'):
             self.assertNotIn(f'directory: {folder}', text)
-        self.assertRegex(text, r'directory: /\.github/requirements\s[\s\S]*?groups:')
+        entry = text[text.index('directory: /.github/requirements') :]
+        # sphinx 9 fails the Read the Docs build (#456); a ruff release reformats the tree.
+        self.assertRegex(entry, r'dependency-name: sphinx\s+versions: \[">=9"\]')
+        self.assertRegex(entry, r'groups:[\s\S]*exclude-patterns:\s+- ruff\s')
 
 
 class LockFileTests(unittest.TestCase):
     """#454: CI installs only the locks, so a source pin the lock lacks is never tested."""
+
+    def test_dependabot_cannot_rewrite_a_lock(self):
+        # #458: it regenerated them without setuptools. It reads .txt and .in, not .lock.
+        folder = ROOT / '.github' / 'requirements'
+        self.assertEqual(sorted(p.name for p in folder.glob('*.txt')), [])
+        for source in folder.glob('*.in'):
+            lock = source.with_suffix('.lock').read_text(encoding='utf-8')
+            with self.subTest(source.name):
+                self.assertIn(f'{source.name} -o {source.stem}.lock', lock)
+                if 'setuptools' in source.read_text(encoding='utf-8'):
+                    self.assertRegex(lock, r'(?m)^setuptools==')
+
+    def test_ci_installs_only_the_locks_from_that_folder(self):
+        for path in sorted(WORKFLOWS.glob('*.yml')):
+            text = path.read_text(encoding='utf-8')
+            for name in re.findall(r'\.github/requirements/(\S+)', text):
+                with self.subTest(f'{path.name}: {name}'):
+                    self.assertTrue(name.endswith('.lock'))
+                    self.assertTrue((ROOT / '.github' / 'requirements' / name).is_file())
 
     def test_each_lock_pins_what_its_sources_name(self):
         folder = ROOT / '.github' / 'requirements'
         sources = sorted(folder.glob('*.in'))
         self.assertEqual([p.stem for p in sources], ['coverage', 'docs', 'lint', 'test'])
         for source in sources:
-            lock = source.with_suffix('.txt').read_text(encoding='utf-8').lower()
+            lock = source.with_suffix('.lock').read_text(encoding='utf-8').lower()
             pins = list(source_pins(source))
             self.assertTrue(pins)
             for name, version in pins:
