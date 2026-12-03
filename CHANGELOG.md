@@ -11,6 +11,7 @@ Development checkout: 0.7.2.dev0. Default recipes and statuses can differ from 0
 
 ### Added
 
+- `flahax mix --plain` prints `Calculating the recipe, pH and tanks` before it calculates, instead of staying silent for several seconds (#495)
 - Calmag, a calcium magnesium nitrate, joins the packaged catalogue (30 products) from the Flaha Agri Tech analysis (CaO 16.7 %, MgO 6.0 %, total N 13.5 %); it does not close the calcium shortfalls of Strawberry Drip Irrigation or Tomato Stage 3, and ADR 0003 records why calcium chloride stays out (#367).
 - `summary['matrix']` reports a verdict per cell (target fit, chemical stability, model basis) with findings that name their code, and a separate preparation verdict (fits, not verified, does not fit); `summary['status']` is now the worst of the three cells and can be `ready` (#369).
 
@@ -35,6 +36,10 @@ Development checkout: 0.7.2.dev0. Default recipes and statuses can differ from 0
 
 ### Fixed
 
+- Saving a new item in the `flahax mix` store no longer leaves a hidden `.tmp` copy beside it (#490)
+- Stopping `flahax mix` after it saved the answers no longer says nothing was saved; a reagent review now also prints where the new answers are (#491)
+- `compare_measured_ec` compares a range prediction and says whether the measurement is inside the range; it refused every range, so `within_range` was always `None` (#492)
+- The irrigation EC functions refuse wrong types, a non-finite residual charge and a conductivity equation result that is negative or not finite, instead of a traceback or a silent value (#493)
 - A water file that declares more than 2 kg of water per litre (grams typed as kilograms, kg/m3 as kg/L) is refused; it could end `ready` with a conductivity hundreds of times too low and a wrong acid dose (#476)
 - A number too large for a float in a water file is refused by name instead of ending in a traceback (#477)
 - The water file `id` must be a non-empty string without control, hidden or unpaired surrogate characters; surrogates are also refused in product and reagent names (#478)

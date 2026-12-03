@@ -12,6 +12,7 @@ import os
 from pathlib import Path
 import re
 import tempfile
+import threading
 import time
 import unittest
 from unittest import mock
@@ -453,6 +454,27 @@ class ReagentReviewTuiTests(unittest.TestCase):
             self.assertIsNone(summary['ph']['selected'])
             self.assertIn('none was offered: add a base', summary['ph']['message'])
 
+    def test_a_stop_after_the_review_names_the_saved_answers(self):
+        from tests.mix_cli_support import GOOD_SESSION
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            store = Store(root / 'home')
+            store.save('sessions', 'old', dict(GOOD_SESSION))
+            term = IdleTerm(['DOWN', 'DOWN', 'ENTER', 'ENTER'] + entry('none') + entry('reviewed'))
+            with mock.patch('flahax.mix_tui.calculate', side_effect=KeyboardInterrupt):
+                code, lines = run_tui(
+                    store,
+                    'old',
+                    str(root / 'out'),
+                    term_factory=lambda: term,
+                    review_availability=True,
+                )
+            self.assertEqual(code, 1)
+            self.assertTrue(lines[0].startswith('Saved the answers as '), lines)
+            self.assertIn('flahax mix sessions/reviewed', lines[0])
+            self.assertEqual(lines[1:], ['Stopped.'])
+
 
 class RunTuiTests(unittest.TestCase):
     """The whole ``flahax mix`` run on the full screen, against the line
@@ -530,6 +552,16 @@ class RunTuiTests(unittest.TestCase):
         self.assertTrue(term.exited)
         self.assertEqual((code, lines), (1, ['Stopped; nothing saved.']))
         self.assertFalse((self.root / 'stopped-home').exists())
+
+    def test_quitting_during_the_calculation_keeps_and_names_the_saved_answers(self):
+        done = threading.Event()
+        self.addCleanup(done.set)
+        with mock.patch('flahax.mix_tui.run_batch', side_effect=lambda options: done.wait(60)):
+            term, code, lines = self.run_tui(FIELD_TEST_KEYS + ['ESC', 'y'], 'quit-home')
+        self.assertEqual(code, 1)
+        self.assertTrue(lines[0].startswith('Saved the answers as '), lines)
+        self.assertEqual(lines[1:], ['Stopped.'])
+        self.assertIn('Quit now? The sheets will not be written. Y/N', '\n'.join(term.frames[-1]))
 
     def test_run_tui_restores_on_error(self):
         with mock.patch('flahax.mix_tui.run_batch', side_effect=DeliveryError('x', 'boom')):

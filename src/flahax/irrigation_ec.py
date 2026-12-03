@@ -86,7 +86,9 @@ def ionic_molal_conductivity(
     other temperature raises temperature_outside_reference. Strength
     above the recorded phosphate fit maximum raises
     ionic_strength_outside_phosphate_fit. Zero remains available for the
-    fitted infinite-dilution coefficient.
+    fitted infinite-dilution coefficient. A strength or temperature where
+    the fitted equation gives a negative or non-finite value raises
+    invalid_value.
     """
     row = _load()['ions'].get(ion) if isinstance(ion, str) else None
     extra = _supplementary().get(ion) if isinstance(ion, str) and row is None else None
@@ -117,7 +119,14 @@ def ionic_molal_conductivity(
     def poly(c):
         return c[0] * t * t + c[1] * t + c[2]
 
-    return poly(row['lambda0']) - poly(row['A']) * root / (1 + row['B'] * root)
+    value = poly(row['lambda0']) - poly(row['A']) * root / (1 + row['B'] * root)
+    if not finite(value) or value < 0:
+        raise DeliveryError(
+            'invalid_value',
+            f'the fitted equation gives no physical conductivity for {ion!r} at ionic strength '
+            f'{ionic_strength!r} and {temperature_c!r} C',
+        )
+    return value
 
 
 QUALIFIER = (
@@ -251,7 +260,11 @@ def _validate_request(
             )
     else:
         raise DeliveryError('invalid_ph_input', "ph_mode must be 'calculated' or 'supplied'")
-    if isinstance(phases, (str, bytes)) or not isinstance(phases, Sequence):
+    if (
+        isinstance(phases, (str, bytes))
+        or not isinstance(phases, Sequence)
+        or not all(isinstance(phase, str) for phase in phases)
+    ):
         raise DeliveryError('invalid_phase_policy', 'phases must be a sequence of phase names')
     phases = tuple(phases)
     if not (
@@ -534,7 +547,11 @@ def calculate_ec_from_totals(
         assay_residual_eq=assay_charge_residual_eq_per_kgw,
         assay_residual_percent=assay_charge_residual_percent,
     )
-    inputs = {**dict(audit_inputs or {}), 'solution_id': solution_id}
+    if not _is_number(residual_charge_eq_per_kgw):
+        raise DeliveryError('invalid_value', 'residual_charge must be finite (signed eq/kg water)')
+    if audit_inputs is not None and not isinstance(audit_inputs, Mapping):
+        raise DeliveryError('invalid_audit_inputs', 'audit_inputs must be a mapping')
+    inputs = {**(audit_inputs or {}), 'solution_id': solution_id}
     common = dict(
         ph_mode=ph_mode,
         phase_policy=phase_policy,
@@ -719,6 +736,11 @@ def calculate_irrigation_ec(
             'incomplete_water_analysis', 'supply a balanced complete analysis or DeclaredPureWater'
         )
     _validate_doses(doses_g_per_kg_water)
+    if reagent_additions_molal is not None and not isinstance(reagent_additions_molal, Mapping):
+        raise DeliveryError(
+            'invalid_value',
+            'reagent_additions_molal must be a mapping of base name to mol/kg water',
+        )
     additions = dict(reagent_additions_molal or {})
     if bool(additions) != (reagent_id is not None):
         raise DeliveryError(
@@ -994,17 +1016,22 @@ def compare_measured_ec(
     measured_ec25_ms_cm: float,
     meter_reference_temperature_c: float,
 ) -> dict:
-    """EXPERIMENTAL post-mix comparison: the difference and range
+    """EXPERIMENTAL post-mix comparison: the difference or range
     membership, no verdict or tolerance.
 
-    ``ec25_range_ms_cm`` is the prediction's range and ``within_range``
-    is True when the measurement lies inside it (both ends inclusive),
-    False when outside, and None when the prediction is not bounded (it
-    has no range). It is a fact, not a pass/fail.
+    An 'estimated' prediction gives the difference from its single value;
+    ``ec25_range_ms_cm`` and ``within_range`` are None. A 'range'
+    prediction has no single value, so the predicted value and both
+    differences are None; ``ec25_range_ms_cm`` is its range and
+    ``within_range`` is True when the measurement lies inside it (both
+    ends inclusive). Neither is a pass/fail. A 'not_supported'
+    prediction raises incomplete_prediction.
     """
-    if prediction.status != 'estimated':
+    if not isinstance(prediction, IrrigationECResult):
+        raise DeliveryError('invalid_value', 'prediction must be an IrrigationECResult')
+    if prediction.status not in ('estimated', 'range'):
         raise DeliveryError(
-            'incomplete_prediction', 'only an estimated prediction can be compared'
+            'incomplete_prediction', 'only an estimated or range prediction can be compared'
         )
     if not _is_number(meter_reference_temperature_c) or meter_reference_temperature_c != 25:
         raise DeliveryError(
@@ -1014,8 +1041,8 @@ def compare_measured_ec(
         raise DeliveryError(
             'invalid_value', 'measured_ec25_ms_cm must be a finite non-negative number'
         )
-    predicted = prediction.ec25_ms_cm
-    difference = measured_ec25_ms_cm - predicted
+    predicted = prediction.ec25_ms_cm  # None for a range: there is no midpoint
+    difference = None if predicted is None else measured_ec25_ms_cm - predicted
     ec_range = prediction.ec25_range_ms_cm if prediction.bounded else None
     within = None if ec_range is None else ec_range[0] <= measured_ec25_ms_cm <= ec_range[1]
     return {

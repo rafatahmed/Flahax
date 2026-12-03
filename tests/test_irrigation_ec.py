@@ -6,6 +6,7 @@
 
 import hashlib
 import json
+import math
 from importlib.resources import files
 from pathlib import Path
 import unittest
@@ -839,19 +840,33 @@ class ComparisonTests(unittest.TestCase):
         self.assertEqual(c['audit'], p.audit)
         self.assertIsNot(c['audit'], p.audit)
 
-    def test_compare_incomplete_coverage_is_refused(self):
+    def test_a_range_prediction_is_compared_by_membership(self):  # 492
         p = calculate_ec_from_totals(
             {'K+': 1 / 136.09, 'PO4-3': 1 / 136.09},
             solution_id='kh2po4',
             ph_mode='calculated',
             phase_policy='dissolved',
         )
-        for measured in (0.0, 0.738, 0.80):
-            with self.subTest(measured=measured), self.assertRaises(DeliveryError) as error:
-                compare_measured_ec(
+        self.assertEqual(p.status, 'range')
+        low, high = p.ec25_range_ms_cm
+        for measured, within in (
+            (math.nextafter(low, -math.inf), False),
+            (low, True),
+            (high, True),
+            (math.nextafter(high, math.inf), False),
+        ):
+            with self.subTest(measured=measured):
+                c = compare_measured_ec(
                     p, measured_ec25_ms_cm=measured, meter_reference_temperature_c=25
                 )
-            self.assertEqual(error.exception.code, 'incomplete_prediction')
+                self.assertIs(c['within_range'], within)
+                self.assertEqual(c['ec25_range_ms_cm'], (low, high))
+                for key in (
+                    'predicted_ec25_ms_cm',
+                    'difference_ms_cm',
+                    'relative_difference_percent',
+                ):
+                    self.assertIsNone(c[key], key)  # no midpoint
 
     def test_compare_unbounded_has_none_within_range(self):
         p = calculate_ec_from_totals(
@@ -864,11 +879,6 @@ class ComparisonTests(unittest.TestCase):
         self.assertIsNone(c['within_range'])
         self.assertIsNone(c['ec25_range_ms_cm'])
 
-    # M2a O2 bound: the K+/PO4-3 totals used here are now a bounded
-    # estimate, so the partial prediction is an unrecorded-counterions
-    # case (KCl at supplied pH 4).
-    PARTIAL = dict(solution_id='kcl-ph4', ph_mode='supplied', ph=4.0, phase_policy='dissolved')
-
     def test_refusals(self):  # Review Focus 5
         p = calculate_ec_from_totals(
             {'K+': 0.01, 'Cl-': 0.01},
@@ -876,44 +886,127 @@ class ComparisonTests(unittest.TestCase):
             ph_mode='calculated',
             phase_policy='dissolved',
         )
-        partial = calculate_ec_from_totals(
-            {'K+': 0.01, 'Cl-': 0.01}, **self.PARTIAL
-        )  # M2a O2 bound
-        self.assertEqual(partial.status, 'range')
-        cases = [
-            (partial, 1.0, 25),
-            (p, 1.0, 20),
-            (p, -1.0, 25),
-            (p, float('nan'), 25),
-            (p, True, 25),
-        ]
-        for pred, measured, ref in cases:
-            with self.subTest(measured=measured, ref=ref), self.assertRaises(DeliveryError):
-                compare_measured_ec(
-                    pred, measured_ec25_ms_cm=measured, meter_reference_temperature_c=ref
-                )
-
-    def test_refusal_codes(self):
-        p = calculate_ec_from_totals(
+        unsupported = calculate_ec_from_totals(
             {'K+': 0.01, 'Cl-': 0.01},
-            solution_id='kcl',
+            solution_id='kcl-20c',
             ph_mode='calculated',
             phase_policy='dissolved',
+            temperature_c=20,
         )
-        partial = calculate_ec_from_totals(
-            {'K+': 0.01, 'Cl-': 0.01}, **self.PARTIAL
-        )  # M2a O2 bound
-        for pred, measured, ref, code in [
-            (partial, 1.0, 25, 'incomplete_prediction'),
+        self.assertEqual(unsupported.status, 'not_supported')
+        for prediction, measured, reference, code in [
+            (unsupported, 1.0, 25, 'incomplete_prediction'),
+            (None, 1.0, 25, 'invalid_value'),  # 493
+            (p.audit, 1.0, 25, 'invalid_value'),
             (p, 1.0, 20, 'temperature_reference_mismatch'),
             (p, -1.0, 25, 'invalid_value'),
+            (p, float('nan'), 25, 'invalid_value'),
             (p, True, 25, 'invalid_value'),
         ]:
-            with self.assertRaises(DeliveryError) as c:
-                compare_measured_ec(
-                    pred, measured_ec25_ms_cm=measured, meter_reference_temperature_c=ref
+            with self.subTest(measured=measured, reference=reference, code=code):
+                with self.assertRaises(DeliveryError) as c:
+                    compare_measured_ec(
+                        prediction,
+                        measured_ec25_ms_cm=measured,
+                        meter_reference_temperature_c=reference,
+                    )
+                self.assertEqual(c.exception.code, code)
+
+
+class InputRefusalTests(unittest.TestCase):  # 493, 494
+    def refused(self, code, message, call):
+        with self.assertRaises(DeliveryError) as c:
+            call()
+        self.assertEqual((c.exception.code, str(c.exception)), (code, message))
+
+    def totals(self, **kw):
+        kw = {'ph_mode': 'calculated', 'phase_policy': 'dissolved', **kw}
+        return calculate_ec_from_totals({'K+': 0.01, 'Cl-': 0.01}, solution_id='t', **kw)
+
+    def doses(self, doses, **kw):
+        kw = {'ph_mode': 'calculated', 'phase_policy': 'dissolved', **kw}
+        return calculate_irrigation_ec(doses, recipe_id='r', water=PURE, **kw)
+
+    def test_audit_inputs_must_be_a_mapping(self):
+        for bad in ([1], 'abc', 5, []):
+            with self.subTest(bad=bad):
+                self.refused(
+                    'invalid_audit_inputs',
+                    'audit_inputs must be a mapping',
+                    lambda: self.totals(audit_inputs=bad),
                 )
-            self.assertEqual(c.exception.code, code)
+
+    def test_reagent_additions_must_be_a_mapping(self):
+        for bad in ([1], 'abc', 5, []):
+            with self.subTest(bad=bad):
+                self.refused(
+                    'invalid_value',
+                    'reagent_additions_molal must be a mapping of base name to mol/kg water',
+                    lambda: self.doses(
+                        {'Potassium Nitrate': 1.0}, reagent_additions_molal=bad, reagent_id='a'
+                    ),
+                )
+
+    def test_phases_must_be_a_sequence_of_names(self):
+        for bad in (5, 'Calcite', [1], [['Calcite']]):
+            with self.subTest(bad=bad):
+                self.refused(
+                    'invalid_phase_policy',
+                    'phases must be a sequence of phase names',
+                    lambda: self.totals(phase_policy='equilibrated', phases=bad),
+                )
+
+    def test_a_residual_charge_is_checked_when_the_ph_is_supplied(self):
+        for bad in (float('nan'), 'x', True):
+            with self.subTest(bad=bad):
+                self.refused(
+                    'invalid_value',
+                    'residual_charge must be finite (signed eq/kg water)',
+                    lambda: self.totals(
+                        ph_mode='supplied', ph=6.0, residual_charge_eq_per_kgw=bad
+                    ),
+                )
+
+    def test_the_conductivity_equation_never_returns_a_nonphysical_value(self):
+        for ion, strength, temperature in (
+            ('K+', 0.01, 1e200),
+            ('K+', 0.01, -300.0),
+            ('NO3-', 6.0, 25.0),
+        ):
+            with self.subTest(ion=ion, temperature=temperature):
+                with self.assertRaises(DeliveryError) as c:
+                    ionic_molal_conductivity(ion, strength, temperature)
+                self.assertEqual(c.exception.code, 'invalid_value')
+                self.assertIn('no physical conductivity', str(c.exception))
+
+    def test_a_supplied_ph_outside_the_scale_is_refused(self):
+        for bad in (-0.1, 14.1, None, float('nan')):
+            with self.subTest(bad=bad):
+                self.refused(
+                    'invalid_ph_input',
+                    "ph_mode='supplied' needs a finite pH in [0, 14]",
+                    lambda: self.totals(ph_mode='supplied', ph=bad),
+                )
+
+    def test_a_negative_or_non_finite_dose_is_refused(self):
+        for bad in (-1.0, float('nan'), float('inf'), True, 'x'):
+            with self.subTest(bad=bad):
+                self.refused(
+                    'invalid_value',
+                    "dose for 'Potassium Nitrate' must be a finite number >= 0",
+                    lambda: self.doses({'Potassium Nitrate': bad}),
+                )
+
+    def test_a_reagent_addition_acts_as_added_acid(self):
+        plain = self.doses({'Potassium Nitrate': 1.0})
+        dosed = self.doses(
+            {'Potassium Nitrate': 1.0},
+            reagent_additions_molal={'NO3-': 0.001},
+            reagent_id='nitric',
+        )
+        self.assertAlmostEqual(plain.ph, 7.0, delta=0.2)
+        self.assertAlmostEqual(dosed.ph, 3.0, delta=0.2)  # 1 mmol/kg of strong acid
+        self.assertGreater(dosed.ec25_ms_cm, plain.ec25_ms_cm + 0.35)
 
 
 class BandChemistryTests(unittest.TestCase):

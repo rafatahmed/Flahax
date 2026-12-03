@@ -214,6 +214,16 @@ class SavedItemTests(Folder):
         store.save('waters', 'well', {'mg_per_litre': {'Ca': 40}, 'measured_ph': 7.0})
         store.save('waters', 'well', {'mg_per_litre': {'Ca': 41}, 'measured_ph': 7.0})
         self.assertEqual(store.load('waters', 'well')['mg_per_litre']['Ca'], 41)
+        self.assertEqual(
+            [p.name for p in (self.root / 'home' / 'waters').iterdir()], ['well.json']
+        )  # no temporary copy is left behind (#490)
+
+    def test_a_temporary_copy_that_cannot_be_removed_does_not_fail_the_save(self):
+        store = self.store()
+        store.claim('waters', 'well')
+        with mock.patch.object(Path, 'unlink', side_effect=PermissionError(13, 'in use')):
+            store.save('waters', 'well', {'mg_per_litre': {'Ca': 40}, 'measured_ph': 7.0})
+        self.assertEqual(store.load('waters', 'well')['mg_per_litre']['Ca'], 40)
 
     def test_an_unclaimed_name_still_replaces(self):
         store = self.store()

@@ -10,6 +10,7 @@ import io
 from pathlib import Path
 import tempfile
 import unittest
+from unittest import mock
 
 from flahax.batch_request import BatchOptions, acid_record, run_batch
 from flahax.batch_cli import main as batch
@@ -224,6 +225,24 @@ class MixAvailabilityTests(unittest.TestCase):
             self.assertEqual(answers.answers, [])
             result = json.loads((root / 'out' / 'summary.json').read_text())
             self.assertEqual(result['ph']['candidates'], [])
+
+    def test_a_stop_after_a_reagent_review_names_the_saved_answers(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root, lines = Path(folder), []
+            store = Store(root / 'home')
+            store.save('sessions', 'old', dict(GOOD_SESSION))
+            with mock.patch('flahax.mix_cli.run_batch', side_effect=KeyboardInterrupt):
+                code = mix(
+                    ['sessions/old', '--review-reagents', '--plain'],
+                    store=store,
+                    ask=Script(['3', '1', 'none', 'reviewed']),
+                    say=lines.append,
+                )
+            self.assertEqual(code, 1)
+            self.assertTrue(lines[-3].startswith('Saved the answers as '), lines[-3:])
+            self.assertIn('flahax mix sessions/reviewed', lines[-3])
+            self.assertEqual(lines[-1], 'Stopped.')
+            self.assertEqual(store.list('sessions'), ['old', 'reviewed'])
 
     def test_review_option_requires_a_saved_session(self):
         with tempfile.TemporaryDirectory() as folder:
