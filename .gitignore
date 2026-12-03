@@ -69,3 +69,8 @@ docs/sources/*.pdf
 
 # Internal design specs and plans (local only)
 docs/superpowers/
+
+# Local run records, audit notes and scratch work
+/outputs/
+/work/
+/.warroom/

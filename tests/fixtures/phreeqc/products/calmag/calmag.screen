@@ -2,7 +2,7 @@ Input file: calmag.pqi
 
 Output file: calmag.out
 
-Database file: C:\Users\rafat\AppData\Local\Temp\flahax-evidence-j3r4p17r\minteq-flahax.dat
+Database file: reference/minteq-flahax.dat
 
               █▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀█
               ║                                            ║
@@ -19,4 +19,4 @@ Database file: C:\Users\rafat\AppData\Local\Temp\flahax-evidence-j3r4p17r\minteq
 
 Initializing...                                                                 
 
-End of Run after 0.035 Seconds.
+End of Run after 0.057 Seconds.
