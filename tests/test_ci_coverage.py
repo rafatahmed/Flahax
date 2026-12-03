@@ -126,7 +126,7 @@ for index, system in enumerate(('Linux', 'Windows')):
         )
         for system in ci.PLATFORMS:
             path = inputs / system
-            ci.write(path / 'manifest.json', dict(current, platform=system, python='3.13.9'))
+            ci.write(path / 'manifest.json', dict(current, platform=system, python='3.14.9'))
             ci.write(
                 path / 'tests.json',
                 dict(
@@ -192,7 +192,7 @@ for index, system in enumerate(('Linux', 'Windows')):
             ('manifest.json', 'inputs', {}, 'stale'),
             ('manifest.json', 'files', {}, 'stale'),
             ('manifest.json', 'configuration_sha256', 'bad', 'stale'),
-            ('manifest.json', 'python', '3.14.0', 'interpreter'),
+            ('manifest.json', 'python', '3.13.0', 'interpreter'),
             ('manifest.json', 'platform', 'Windows', 'platform'),
             ('manifest.json', 'platform', 'CYGWIN_NT', 'platform'),
             ('tests.json', 'passed', False, 'test shard'),
@@ -262,7 +262,7 @@ for index, system in enumerate(('Linux', 'Windows')):
             path = root / 'recorded'
             with patch.object(ci, 'identity', return_value=copy.deepcopy(current)):
                 with (
-                    patch.object(ci.sys, 'version_info', (3, 13)),
+                    patch.object(ci.sys, 'version_info', (3, 14)),
                     patch.object(ci.platform, 'system', return_value='Linux'),
                 ):
                     ci.record(root, path, current['source_revision'])
@@ -273,9 +273,9 @@ for index, system in enumerate(('Linux', 'Windows')):
                         ci.record(root, root / 'invalid', current['source_revision'])
                 with (
                     patch.object(ci.platform, 'system', return_value='Linux'),
-                    patch.object(ci.sys, 'version_info', (3, 14)),
+                    patch.object(ci.sys, 'version_info', (3, 13)),
                 ):
-                    with self.assertRaisesRegex(ValueError, '3.13'):
+                    with self.assertRaisesRegex(ValueError, '3.14'):
                         ci.record(root, root / 'wrong-version', current['source_revision'])
                 raw = inputs / 'Linux/.coverage'
                 (path / '.coverage.test').write_bytes(raw.read_bytes())
@@ -515,20 +515,25 @@ class WorkflowEnforcementTests(unittest.TestCase):
         download = next(
             s for s in test['steps'] if s.get('uses', '').startswith('actions/download-artifact@')
         )
-        self.assertIn('coverage-evidence-ubuntu-latest-3.13-*', download['with']['pattern'])
+        # One version takes its suite result from the coverage shards; the others run plain.
+        self.assertEqual(
+            download['with']['pattern'],
+            "${{ matrix.python-version == '3.14' && 'coverage-evidence-ubuntu-latest-3.14-*' "
+            "|| format('compatibility-{0}-*', matrix.python-version) }}",
+        )
         self.assertTrue(any('ci_coverage check-tests' in s.get('run', '') for s in test['steps']))
         compatibility = workflow['jobs']['compatibility']
-        self.assertEqual(compatibility['strategy']['matrix']['shard'], ['0', '1'])
+        compatible = compatibility['strategy']['matrix']['shard']
+        self.assertEqual(compatible, ['0', '1', '2'])
         self.assertEqual(
-            compatibility['strategy']['matrix']['python-version'], ['3.11', '3.12', '3.14']
+            compatibility['strategy']['matrix']['python-version'], ['3.11', '3.12', '3.13']
         )
-        self.assertIn(
-            'tools.ci_parallel',
-            next(s['run'] for s in compatibility['steps'] if s.get('name') == 'Unit tests'),
-        )
+        unit = next(s['run'] for s in compatibility['steps'] if s.get('name') == 'Unit tests')
+        self.assertIn('tools.ci_parallel', unit)
+        self.assertIn(f'--shard-count {len(compatible)}', unit)
         native = workflow['jobs']['native-coverage']
         shards = native['strategy']['matrix']['shard']
-        self.assertEqual(shards, [str(index) for index in range(6)])
+        self.assertEqual(shards, [str(index) for index in range(4)])
         self.assertEqual(native['strategy']['matrix']['os'], ['ubuntu-latest', 'windows-latest'])
         self.assertLessEqual(int(native['timeout-minutes']), 40)
         measure = next(
@@ -540,6 +545,14 @@ class WorkflowEnforcementTests(unittest.TestCase):
         self.assertIn('if [ ! -f build/coverage/tests.json ]; then', measure['run'])
         self.assertIn('exit 1\nfi\npython -m tools.ci_coverage report', measure['run'])
         self.assertIn('--workers 3', measure['run'])
+        # sys.monitoring measures branches from Python 3.14 on, and the gate must read the
+        # data with the interpreter that wrote it (#421).
+        self.assertEqual(measure['env']['COVERAGE_CORE'], 'sysmon')
+        for job in (native, gate):
+            python = next(
+                s for s in job['steps'] if s.get('uses', '').startswith('actions/setup-python@')
+            )
+            self.assertEqual(python['with']['python-version'], '3.14')
         self.assertTrue(any(s.get('name') == 'Enforce 45-minute workflow budget' for s in steps))
         self.assertFalse(any(s.get('uses', '').startswith('codecov/') for s in test['steps']))
         config = yaml.load(

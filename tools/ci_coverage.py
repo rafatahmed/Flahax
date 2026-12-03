@@ -63,8 +63,8 @@ def record(root, output, expected):
         raise ValueError('preserve existing evidence; choose a new output directory')
     value = identity(root, expected)
     value.update(platform=platform.system(), python=platform.python_version())
-    if value['platform'] not in PLATFORMS or sys.version_info[:2] != (3, 13):
-        raise ValueError('coverage shards require native Linux/Windows Python 3.13')
+    if value['platform'] not in PLATFORMS or sys.version_info[:2] != (3, 14):
+        raise ValueError('coverage shards require native Linux/Windows Python 3.14')
     output.mkdir(parents=True)
     write(output / 'manifest.json', value)
 
@@ -122,7 +122,7 @@ def shard(root, directory, current):
     manifest, tests = read(directory / 'manifest.json'), read(directory / 'tests.json')
     if any(manifest.get(k) != v for k, v in current.items()):
         raise ValueError('stale candidate, inputs, configuration or workflow run')
-    if not manifest.get('python', '').startswith('3.13.'):
+    if not manifest.get('python', '').startswith('3.14.'):
         raise ValueError('wrong coverage interpreter')
     if (
         tests.get('passed') is not True
