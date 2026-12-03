@@ -305,7 +305,7 @@ flag carryforward. The hosted Codecov result still needs verification against th
 same candidate; local XML checks do not establish what Codecov received.
 
 Run `python -m unittest tests.test_ci_coverage tests.test_coverage_gate -v` with
-coverage 7.17.0 and PyYAML 6.0.3 available. `python -m tools.ci_coverage --help`
+coverage 7.18.0 and PyYAML 6.0.4 available. `python -m tools.ci_coverage --help`
 describes the record/run/report/aggregate commands. CI uses a fresh output folder
 and GITHUB_RUN_ID/GITHUB_RUN_ATTEMPT; it refuses to overwrite prior evidence.
 
