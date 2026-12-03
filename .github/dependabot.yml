@@ -8,15 +8,13 @@ updates:
     directory: /tools/release
     schedule:
       interval: monthly
+  # The .in files here include the docs, benchmark and report pins, so this one entry
+  # covers them. Recompile the .txt locks on the same branch: a test refuses a stale lock.
   - package-ecosystem: pip
     directory: /.github/requirements
     schedule:
       interval: monthly
-  - package-ecosystem: pip
-    directory: /docs/site
-    schedule:
-      interval: monthly
-  - package-ecosystem: pip
-    directory: /benchmarks
-    schedule:
-      interval: monthly
+    groups:
+      ci-python:
+        patterns:
+          - "*"
