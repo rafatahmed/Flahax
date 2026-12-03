@@ -86,8 +86,9 @@ that check or substitute a prior PR's successful gate for main's result.
    One maintainer reviews their own releases, so "prevent self-review" stays off and the
    administrator bypass remains: this is a recorded single-maintainer trade-off. Turn
    self-review prevention on when a second reviewer exists.
-3. **Tag ruleset** (GitHub, recommended): protect `v*` tags against deletion and force updates,
-   so a published release tag cannot be moved.
+3. **Tag ruleset** (GitHub, `Release tags`, active since 2026-12-03): an existing `v*` tag cannot
+   be deleted, updated or force-pushed, with no bypass actor. Creating a new tag is unrestricted.
+   To correct a wrong tag, an administrator must disable the ruleset, which GitHub records.
 4. **Branch protection on `main`**: changes arrive by pull request, and the
    `Test` workflow's checks must pass before merging.
 5. **Zenodo DOI** (maintainer, on zenodo.org; approved 2026-10-23). Sign in to
