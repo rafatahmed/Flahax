@@ -49,7 +49,8 @@ the built site below.
 
 ## Keep the full website
 
-From the full source checkout, while connected and using a virtual environment:
+From the full source checkout, while connected and using a virtual environment on
+Python 3.13 or later (the documentation tools need it; FlahaX itself runs on 3.11):
 
 ```bash
 python -m pip install .

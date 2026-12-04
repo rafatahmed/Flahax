@@ -16,10 +16,6 @@ updates:
     directory: /.github/requirements
     schedule:
       interval: monthly
-    ignore:
-      # sphinx 9 fails the Read the Docs build (#456).
-      - dependency-name: sphinx
-        versions: [">=9"]
     groups:
       ci-python:
         patterns:

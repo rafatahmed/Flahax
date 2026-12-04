@@ -51,6 +51,14 @@ class DocsSiteTests(unittest.TestCase):
         for required in ('sphinx', 'myst-parser', 'furo'):
             self.assertIn(required, names)
 
+    def test_the_offline_build_names_the_python_it_needs(self):
+        page = SITE / 'start' / 'offline.md'
+        if not page.exists():
+            self.skipTest('repository-checkout-only check')
+        # Sphinx 9.2 needs Python 3.13, above the 3.11 FlahaX itself runs on (#456).
+        build = page.read_text(encoding='utf-8').split('## Keep the full website')[1]
+        self.assertIn('Python 3.13 or later', build.split('```bash')[0])
+
     def test_site_excludes_private_material(self):
         forbidden = {
             'development-roadmap.md',
