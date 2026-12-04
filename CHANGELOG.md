@@ -31,7 +31,8 @@ Development checkout: 0.7.2.dev0. Default recipes and statuses can differ from 0
 - Explaining missed targets reads each product's inventory once instead of once per target and product, so a recipe with missed targets calculates about twice as fast (Lettuce General with well water: 5.3 s to 2.7 s); recipes, explanations and statuses are unchanged (#412).
 - The pH search solves its exact charge sensitivity with integer arithmetic and differentiates each distinct equilibrium once, so a batch on reverse-osmosis water calculates 2 to 3 times faster (Tomato Howard Resh 11.1 s to 5.0 s); every gradient, recipe and status is bit for bit unchanged (#411, #414).
 - Documentation and benchmark tooling: myst-parser 5.2.0, furo 2025.12.19, sphinx-design 0.8.0, numpy 2.5.5 and matplotlib 3.11.2, with the hashed CI locks recompiled; a test refuses a lock that misses a source pin, and Dependabot opens one grouped change (#454).
-- The hashed CI locks are renamed to `.lock`, so Dependabot proposes source pins and cannot rewrite a lock without its build backend; ruff is proposed on its own and sphinx 9 is held back (#458).
+- The hashed CI locks are renamed to `.lock`, so Dependabot proposes source pins and cannot rewrite a lock without its build backend; ruff is proposed on its own (#458).
+- The documentation is built with sphinx 9.2.0; building the site from source now needs Python 3.13 or later, while FlahaX itself still runs on 3.11 (#456).
 - Hosted coverage runs on Python 3.14 through `sys.monitoring` (four shards per system), Python 3.13 joins the compatibility jobs (three shards per version) and shard weights are rebuilt from job logs with `tools/ci_weights.py`; the gate stays at exactly 100% (#421).
 
 ### Fixed

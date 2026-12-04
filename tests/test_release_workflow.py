@@ -203,8 +203,8 @@ class WorkflowTests(unittest.TestCase):
         for folder in ('/docs/site', '/benchmarks'):
             self.assertNotIn(f'directory: {folder}', text)
         entry = text[text.index('directory: /.github/requirements') :]
-        # sphinx 9 fails the Read the Docs build (#456); a ruff release reformats the tree.
-        self.assertRegex(entry, r'dependency-name: sphinx\s+versions: \[">=9"\]')
+        # Sphinx is no longer held back (#456); a ruff release reformats the tree.
+        self.assertNotIn('dependency-name: sphinx', entry)
         self.assertRegex(entry, r'groups:[\s\S]*exclude-patterns:\s+- ruff\s')
 
 

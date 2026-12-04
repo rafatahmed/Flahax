@@ -39,7 +39,7 @@ The other jobs install from hashed lock files in `.github/requirements/` (`lint`
 with `uv pip compile --universal --generate-hashes --python-version <3.11 for lint and test,
 3.13 for coverage and docs> <name>.in -o <name>.lock` from inside that folder. Keep the `build==`
 pin the same in `requirements-release.in` and in those `.in` files. Dependabot watches this
-folder only and opens one grouped pull request (ruff separately, sphinx 9 held back for #456).
+folder only and opens one grouped pull request (ruff separately).
 The locks end in `.lock` so that it edits only the source pins: it rewrote `.txt` locks without
 `setuptools` (#458). It passes the included `.txt` sources on to its updater only when the
 folder itself holds a `.txt` file, so keep the comment-only `dependabot-anchor.txt` there
