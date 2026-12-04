@@ -35,6 +35,10 @@ Development checkout: 0.7.2.dev0. Default recipes and statuses can differ from 0
 - The documentation is built with sphinx 9.2.0; building the site from source now needs Python 3.13 or later, while FlahaX itself still runs on 3.11 (#456).
 - Hosted coverage runs on Python 3.14 through `sys.monitoring` (four shards per system), Python 3.13 joins the compatibility jobs (three shards per version) and shard weights are rebuilt from job logs with `tools/ci_weights.py`; the gate stays at exactly 100% (#421).
 
+### Removed
+
+- The 0.3.0 source distribution, which held a third-party PDF, is deleted from PyPI and from the GitHub release; the 0.3.0 wheel stays. Git history and the `v0.3.0` tag still hold the PDF (#415).
+
 ### Fixed
 
 - Saving a new item in the `flahax mix` store no longer leaves a hidden `.tmp` copy beside it (#490)

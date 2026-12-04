@@ -25,13 +25,16 @@ Runtime calculation does not require these PDFs to be installed.
 The YaraVita guide was committed on 2026-09-26 and shipped inside the
 published 0.3.0 source distribution. The 0.3.1 audit (2026-10-17) removed it
 from Git tracking and from the source distribution under the same policy as
-the other four files; earlier Git history and the already-uploaded 0.3.0
-sdist still contain it. No finding in this review depends on it.
+the other four files. No finding in this review depends on it.
 
 Checked 2026-12-03 (#415): of the release tags, only `v0.3.0` holds the guide.
 `main` and the tags that Zenodo archives (`v0.6.0`, `v0.7.0`, `v0.7.1`) do not.
-Deleting the 0.3.0 source distribution from PyPI (deletion, not a yank) is
-still to be done in the PyPI web interface, and Git history is unchanged.
+
+On 2026-12-04 (#415) the 0.3.0 source distribution was deleted from the
+[GitHub release v0.3.0 and from PyPI](release-evidence.md#030-source-distribution-deleted---2026-12-04).
+Copies remain: Git history, the `v0.3.0` tag with the source archives GitHub
+makes from it, pull request refs and the Software Heritage archive still hold
+the guide.
 
 ## Findings and use
 

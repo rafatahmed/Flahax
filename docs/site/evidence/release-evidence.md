@@ -381,6 +381,25 @@ management page lists 0.3.0 under yanked releases. The yank was made because
 the 0.3.0 sdist contains the YaraVita PDF; yanked files stay downloadable by
 exact pin (`flahax==0.3.0`).
 
+### 0.3.0 source distribution deleted - 2026-12-04
+
+The maintainer approved deleting `flahax-0.3.0.tar.gz` (6,469,631 bytes,
+SHA-256 `33298d8a206653b52d1ecf2df5cddd6ed1c4a4f7cf179ecb46348d9558a8dfd0`),
+which holds the YaraVita PDF (#415). Both deletions are permanent.
+
+- **GitHub release v0.3.0:** the asset was deleted; its old download link
+  returned 404. The wheel and `SHA256SUMS.txt`, which still lists the deleted
+  file, remain.
+- **PyPI:** the file was deleted (not only yanked) in the web interface. At
+  10:09 UTC the project JSON, the 0.3.0 release JSON and the simple index
+  listed only `flahax-0.3.0-py3-none-any.whl`. The old direct file URL on
+  `files.pythonhosted.org` still returned 200 at that time, from a response
+  PyPI marks as cacheable without expiry in practice; whether it stops being
+  served has not been verified.
+
+The `v0.3.0` tag, Git history, pull request refs and the Software Heritage
+archive still hold the PDF. No history was rewritten.
+
 ## 0.3.1 release audit (2026-10-17)
 
 Audited revision: `main` at `2e257d5` (merge of [PR #7](https://github.com/rafatahmed/Flahax/pull/7)), then the audit commit
