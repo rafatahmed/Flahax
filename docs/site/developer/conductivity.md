@@ -234,9 +234,10 @@ species, so the result is a `range`; the other species still contribute. The aud
 minor phosphate pairs such as KHPO4- remain uncovered. They widen the range even within the
 fit domain. The historical fitted coefficients are
 unchanged; reproducing their fit does not validate complete-mixture conductance.
-`compare_measured_ec` refuses range or unsupported predictions. A comparison
-of a fully covered estimate reports a difference, never target attainment or an
-accuracy verdict.
+`compare_measured_ec` refuses unsupported predictions. A comparison of a fully
+covered estimate reports a difference. A comparison of a range reports whether the
+measurement lies inside it, with no predicted value or difference. Neither is
+target attainment or an accuracy verdict.
 
 Example (KH2PO4 at 1 g/kg water, calculated pH):
 
@@ -277,7 +278,8 @@ print(result.qualifier)
 The 1.4235 mS/cm includes water's own H+ and OH-. Every result carries the
 qualifier "Model: McCleskey et al. (2012); its reported accuracy (-0.7 ± 5 %) is for natural waters, not fertilizer solutions. Measure EC after mixing."
 No measured accuracy is claimed. `compare_measured_ec` reports the difference
-between a prediction and a measured EC25 without a pass/fail verdict.
+from an estimate, or membership of a range, for a measured EC25, without a
+pass/fail verdict.
 
 Accuracy evidence is planned from published 25 C KCl and single-salt tables plus
 five bench readings on a Milwaukee MW802 meter; no accuracy is claimed until

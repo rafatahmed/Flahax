@@ -197,6 +197,23 @@ class MixTests(MixCliCase):
         self.assertIn('3/5', '\n'.join(lines))
         self.assertFalse(self.home.exists() and any(p.is_file() for p in self.home.rglob('*')))
 
+    def test_a_stop_during_the_calculation_keeps_and_names_the_saved_answers(self):
+        with mock.patch('flahax.mix_cli.run_batch', side_effect=KeyboardInterrupt):
+            code, lines, _ = self.run_mix(SPEC + RO + TOMATO + CATALOGUE + NITRIC + END)
+        self.assertEqual(code, 1)
+        self.assertTrue(lines[-3].startswith('Saved the answers as '), lines[-3:])
+        self.assertEqual(lines[-2:], ['Calculating the recipe, pH and tanks', 'Stopped.'])
+        self.assertEqual(len(Store(self.home).list('sessions')), 1)
+
+    def test_a_stop_while_rerunning_a_saved_session_saves_nothing(self):
+        Store(self.home).save('sessions', 'old', dict(GOOD_SESSION))
+        with mock.patch('flahax.mix_cli.run_batch', side_effect=KeyboardInterrupt):
+            code, lines, _ = self.run_mix([], 'sessions/old')
+        self.assertEqual(code, 1)
+        self.assertEqual(
+            lines[-2:], ['Calculating the recipe, pH and tanks', 'Stopped; nothing saved.']
+        )
+
     def test_formula_imbalance_warned_at_entry(self):
         self.enterContext(historical_catalogue())
         code, lines, _ = self.run_mix(SPEC + RO + changed_tomato(K='600'))

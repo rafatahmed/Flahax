@@ -20,6 +20,7 @@ from .batch_request import run_batch
 from .delivery_contracts import DeliveryError
 from .output_folder import check_writable
 from .mix_cli import (
+    CALCULATING,
     Prompts,
     find_session,
     interview,
@@ -477,7 +478,7 @@ def calculate(prompts, work):
     worker.start()
     turn, ahead = 0, []
     while worker.is_alive():
-        prompts.wizard.messages = [f'{SPINNER[turn % 4]} Calculating the recipe, pH and tanks']
+        prompts.wizard.messages = [f'{SPINNER[turn % 4]} {CALCULATING}']
         prompts._draw(None)
         turn += 1
         key = prompts.term.read_key()
@@ -558,6 +559,7 @@ def run_tui(
                     )
                 if review_availability:
                     name, session = review_reagents(prompts, store, name, session)
+                    lines.append(saved_line(store, name))
             else:
                 name, session, pending = interview(prompts, store)
                 for kind, item, data in pending:

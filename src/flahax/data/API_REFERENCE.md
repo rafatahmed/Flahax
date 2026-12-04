@@ -1265,13 +1265,16 @@ Source module: `flahax.irrigation_ec`. Import with `from flahax import calculate
 compare_measured_ec(prediction: flahax.irrigation_ec.IrrigationECResult, *, measured_ec25_ms_cm: float, meter_reference_temperature_c: float) -> dict
 ```
 
-EXPERIMENTAL post-mix comparison: the difference and range
+EXPERIMENTAL post-mix comparison: the difference or range
 membership, no verdict or tolerance.
 
-``ec25_range_ms_cm`` is the prediction's range and ``within_range``
-is True when the measurement lies inside it (both ends inclusive),
-False when outside, and None when the prediction is not bounded (it
-has no range). It is a fact, not a pass/fail.
+An 'estimated' prediction gives the difference from its single value;
+``ec25_range_ms_cm`` and ``within_range`` are None. A 'range'
+prediction has no single value, so the predicted value and both
+differences are None; ``ec25_range_ms_cm`` is its range and
+``within_range`` is True when the measurement lies inside it (both
+ends inclusive). Neither is a pass/fail. A 'not_supported'
+prediction raises incomplete_prediction.
 
 Source module: `flahax.irrigation_ec`. Import with `from flahax import compare_measured_ec`.
 

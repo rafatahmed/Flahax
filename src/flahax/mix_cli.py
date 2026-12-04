@@ -60,6 +60,7 @@ from .stock_volumes import prepare_stocks
 from .terminal import supported
 from .ph_adjustment import catalogue_ph_reagents, REAGENTS
 
+CALCULATING = 'Calculating the recipe, pH and tanks'
 FORMULA_KEYS = ('N_NO3', 'N_NH4', 'P', 'K', 'Ca', 'Mg', 'S', 'Fe', 'Mn', 'Zn', 'Cu', 'B', 'Mo')
 COMPOUND_KEYS = (
     (
@@ -1059,6 +1060,7 @@ def main(argv=None, *, ask=input, say=print, store=None):
             for line in lines:
                 say(line)
             return code
+    stopped = 'Stopped; nothing saved.'  # until answers are saved
     try:
         if args.sonneveld_batch:
             from .mix_sonneveld import approve_batch
@@ -1073,6 +1075,8 @@ def main(argv=None, *, ask=input, say=print, store=None):
                 )
             if args.review_reagents:
                 name, session = review_reagents(p, store, name, session)
+                say(saved_line(store, name))
+                stopped = 'Stopped.'
         else:
             say(
                 f'FlahaX {__version__} mix: five steps. Enter keeps the value in brackets; '
@@ -1082,8 +1086,9 @@ def main(argv=None, *, ask=input, say=print, store=None):
             for kind, item, data in pending:
                 store.save(kind, item, data)
             say(saved_line(store, name))
+            stopped = 'Stopped.'
     except (KeyboardInterrupt, EOFError):
-        say('Stopped; nothing saved.')
+        say(stopped)
         return 1
     except (DeliveryError, ValueError, OSError) as exc:
         say(f'flahax mix: {exc}')
@@ -1095,14 +1100,17 @@ def main(argv=None, *, ask=input, say=print, store=None):
             from .mix_sonneveld import calculate_batch, save_reviewed_batch
 
             verify_session(store, session)
+            say(CALCULATING)
             summary = calculate_batch(session)
             if args.sonneveld_batch:
                 save_reviewed_batch(p, store, name, session, summary)
                 say(saved_line(store, name))
         else:
-            summary = run_batch(options_for(store, session))
+            options = options_for(store, session)
+            say(CALCULATING)
+            summary = run_batch(options)
     except (KeyboardInterrupt, EOFError):
-        say('Stopped; nothing saved.')
+        say(stopped)
         return 1
     except (DeliveryError, ValueError, OSError, KeyError) as exc:
         say(f'flahax mix: {exc}')

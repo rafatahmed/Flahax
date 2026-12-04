@@ -14,6 +14,7 @@ other items by name). A save writes a temporary file and renames it, so
 a file is never left half written.
 """
 
+import contextlib
 import json
 import os
 from pathlib import Path
@@ -158,6 +159,9 @@ def _create_new(temp, path, kind, name):
         if path.exists():
             raise taken from None
         _replace(temp, path)
+    else:
+        with contextlib.suppress(OSError):  # the item is saved; a leftover copy is harmless
+            Path(temp).unlink()
 
 
 def session_inputs(data):
