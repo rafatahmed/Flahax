@@ -306,6 +306,8 @@ check Markdown links or demonstrate that a package was uploaded.
   [GitHub release v0.3.0](https://github.com/rafatahmed/Flahax/releases/tag/v0.3.0)
   of 2026-10-01 used the existing PyPI artifacts; see the
   [release provenance and SHA-256 record](releases/0.3.0.md) and the
-  [post-release audit](release-readiness.md).
+  [post-release audit](release-readiness.md). The sdist was
+  [deleted from PyPI and the GitHub release on 2026-12-04](site/evidence/release-evidence.md#030-source-distribution-deleted---2026-12-04);
+  the wheel stays.
 - **0.2.0** and **0.1.0**, 2026-09-25: early releases; their files stay on
   PyPI.
