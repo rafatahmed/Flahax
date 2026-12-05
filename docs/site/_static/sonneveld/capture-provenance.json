@@ -1,10 +1,10 @@
 {
-  "source_revision": "69b9a84b0c5b83e28cbb1b293af476e13cf0883d",
+  "source_revision": "5453d4d2db9528cfab6f9c8ce75f7466f4249cc9",
   "profile_sha256": "f39aa909ca2671cbbbad5c8dcdc769b5312ff42050be88185254f3010892a983",
   "terminal_columns": 100,
   "terminal_rows": 36,
   "exit_code": 0,
-  "result_id": "e297b7640bae7930ebceef3be18afb324bb93017dbf22a48dfd2f8a7bceb7a08",
+  "result_id": "616cd8edfc2fa3f0680c1cc1dbb10cdf9d587ca16176084255da1acd7ef783c4",
   "capture_method": "Unmocked run_tui with scripted key/draw terminal adapter; real ANSI application frames, not a native desktop window screenshot.",
   "summary_status": "ready",
   "screens": [
@@ -24,34 +24,34 @@
     },
     {
       "name": "alternative-selection",
-      "frame_index": 154,
-      "image_sha256": "37f03ecad23dd85b0bc84b78b94859966d3e97c44db053d5c63a365813107c88",
-      "frame_sha256": "d103fee6d5459c5ded0bd0a22447f6b33724f7b8cbbb083bfd408de51291b53d",
+      "frame_index": 109,
+      "image_sha256": "4062a03a9c89804ec91f9fdcbd144cd71f3a9c58eb8ff8ad8074655f89fd91db",
+      "frame_sha256": "f0d57982bceff9813db4477310e6f571d8cefeac107a95b0a45e60c239af4dd9",
       "annotation": "This choice follows the preview approval and calculation; Stop keeps no new session."
     },
     {
       "name": "rounded-doses",
-      "frame_index": 155,
-      "image_sha256": "4dccc1a07e5e5b9c2933c56bf5230afb96ea564934327447964a11552f785ebf",
-      "frame_sha256": "c641888348e8e95b9c6818e6dad087460807d27a3cbba344c68333795bce93d0",
+      "frame_index": 110,
+      "image_sha256": "cedcf0c67529379c196008af5b9d8990d4d58fd0a621baacf6dd2c9c517fb282",
+      "frame_sha256": "c317a08b47f3ad49edc498dc183d6b577577addb6b91f88a0c13b5a4e5b884c6",
       "annotation": "Stocks are separate product solutions; include every addition in the final 1,000 L."
     },
     {
       "name": "nutrient-bounds",
-      "frame_index": 156,
-      "image_sha256": "504716f20d702ad5ba3ea175e9920993379cceeed12781f93e7fee461485d24e",
-      "frame_sha256": "871ca6a9e7c15baa13ecf9b60a0830da846b8b7706a889254d0b1ed0df0b64cd",
+      "frame_index": 116,
+      "image_sha256": "c3f398e78d9ddf1b6558202eb3a2bf135493def41630b9fcf1083aebe93efda1",
+      "frame_sha256": "b417ea94c56e60e68d810b2842c43c5245f35d1fd362de0cba5035e1e2401243",
       "annotation": "Target, nominal, low and high are elemental mg/L; nitrogen is reported as N."
     },
     {
       "name": "uncertainty-notes",
-      "frame_index": 157,
-      "image_sha256": "b75b6f77a30b939161d0f83d7675dfef58363053e39fe014fb43f915453bc943",
-      "frame_sha256": "abb9617e2d20deba16a3cf62719df1da8644220ae172be5f471062243234b661",
+      "frame_index": 117,
+      "image_sha256": "ac168769c699d8eef94513ff007e75e2b4dbdc7c1d1bdac1c697b1dfdaeb35d6",
+      "frame_sha256": "0a6187a7f4687e4ede6456104ec8545383da4a8a4bfdc0cdd29f1561592d955a",
       "annotation": "Sampled pH and the reserved sodium ceiling pass; the recipe is ready and its preparation is not verified."
     }
   ],
-  "rendering": "Actual ANSI frames rasterized with Cascadia Mono, 20 px; original visible text, ANSI colors and inverse selection retained. Numbered heading, gold outline and caption added outside/around the relevant rows. No calculation values edited.",
+  "rendering": "Actual ANSI frames rasterized with Cascadia Mono, 20 px; original visible text, ANSI colors and inverse selection retained. Numbered heading, gold outline and caption added outside/around the relevant rows. No calculation values edited. Rows that changed with #512 were redrawn from a new capture; the other pixels are those of the earlier capture.",
   "capture_profile_sha256": "4622ee2a7b8d0ac3f1e9e33e997cb55be12184fac7fbc87dc65f88ff69fd8e61",
   "profile_hash_basis": "SHA-256 of UTF-8 LF bytes in the published example. Captured input used CRLF; its raw hash is capture_profile_sha256. Normalizing only CRLF to LF reproduces the published example byte-for-byte.",
   "frame_hash_basis": "SHA-256 of exact visible text joined with LF and one final LF; portable across repository checkouts.",
