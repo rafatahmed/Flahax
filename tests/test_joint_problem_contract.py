@@ -200,12 +200,12 @@ class JointContractTests(unittest.TestCase):
         )
         r = p.evaluate({}, 0.1)
         expected = (
-            Fraction(10) * Fraction('0.65') / Fraction('63.01284') * Fraction('14.0067') * 10
+            Fraction(10) * Fraction('0.65') / Fraction('63.01154') * Fraction('14.0067') * 10
         )
         self.assertAlmostEqual(r['concentrations']['N_NO3'], float(expected), places=12)
         self.assertAlmostEqual(
             r['componentsMolPerKg']['NO3-'],
-            float(Fraction('6.5') / Fraction('63.01284') / 80),
+            float(Fraction('6.5') / Fraction('63.01154') / 80),
             places=15,
         )
         self.assertEqual(r['reagentVolumeLitres'], 10 / 1300)
@@ -260,7 +260,7 @@ class JointContractTests(unittest.TestCase):
                 reference_charge_mol_per_kg=0,
                 maximum_reagent_mass_g=1,
             )
-            q = data['acid_molal'] * w * 63.01284 / 0.5 / v
+            q = data['acid_molal'] * w * 63.01154 / 0.5 / v
             r = problem.evaluate({}, q)
             doses.append(r['componentsMolPerKg']['NO3-'])
             self.assertAlmostEqual(doses[-1], data['acid_molal'], places=18)

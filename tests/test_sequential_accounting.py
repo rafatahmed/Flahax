@@ -53,7 +53,7 @@ class SequentialAccountingTests(unittest.TestCase):
         by_id = {p['id']: p for p in pool}
         # g/batch / 1000 L * 1000 mg/g; nitric acid carries one nitrogen
         # per molecule.
-        nitrogen = candidate.reagent_mass_g * 0.65 * 14.0067 / 63.01284
+        nitrogen = candidate.reagent_mass_g * 0.65 * 14.0067 / 63.01154
         nitrogen += math.fsum(
             s['gramsPerLitre'] * by_id[s['id']]['elements'].get('N_NO3', 0) * 10
             for s in candidate.recommendation['salts']
@@ -64,7 +64,7 @@ class SequentialAccountingTests(unittest.TestCase):
     def test_tight_maximum_and_total_n_use_the_actual_recipe(self):
         candidate, pool = acid_plan({'N_NO3': 2})
         by_id = {p['id']: p for p in pool}
-        nitrogen = candidate.reagent_mass_g * 0.65 * 14.0067 / 63.01284
+        nitrogen = candidate.reagent_mass_g * 0.65 * 14.0067 / 63.01154
         nitrogen += math.fsum(
             s['gramsPerLitre'] * by_id[s['id']]['elements'].get('N_NO3', 0) * 10
             for s in candidate.recommendation['salts']
@@ -92,7 +92,7 @@ class SequentialAccountingTests(unittest.TestCase):
         chosen = summary['ph']['selected']
         self.assertEqual(chosen['joint']['status'], 'sequential')
         products = {p['id']: p for p in load_library()['salts']}
-        nitrate = chosen['mass_g_per_batch'] * 0.65 * 14.0067 / 63.01284
+        nitrate = chosen['mass_g_per_batch'] * 0.65 * 14.0067 / 63.01154
         nitrate += math.fsum(
             salt['gramsPerLitre'] * products[salt['id']]['elements'].get('N_NO3', 0) * 10
             for salt in summary['formulation']['salts']

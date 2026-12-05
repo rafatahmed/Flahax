@@ -211,7 +211,7 @@ class JointFitTests(unittest.TestCase):
             ),
         )
         self.assertEqual(r['status'], 'numerical_candidate')
-        actual_molal = r['reagentDose'] * 0.5 / 63.01284
+        actual_molal = r['reagentDose'] * 0.5 / 63.01154
         tolerance = data['tolerances']
         self.assertAlmostEqual(
             actual_molal,

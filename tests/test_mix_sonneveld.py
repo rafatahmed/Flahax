@@ -155,7 +155,7 @@ class SonneveldTuiTests(unittest.TestCase):
                 'Rounded batch doses',
                 '187.26 mL',
                 '120.98 mL',
-                '127.76 mL',
+                '127.75 mL',
                 'Rounded finished nutrients',
                 '5% reserve',
             ):

@@ -22,7 +22,7 @@ from dataclasses import dataclass, replace
 from collections.abc import Callable, Mapping, Sequence
 
 from .aqueous_model import AqueousResult, solve
-from .composition import ATOMIC
+from .composition import ATOMIC, formula_mass
 from .float_sum import float_sum
 from .inputs import finite
 from .nitrogen import fitted_targets
@@ -49,10 +49,10 @@ _K, _C, _O, _H = ATOMIC['K'], ATOMIC['C'], ATOMIC['O'], ATOMIC['H']
 # formula -> (direction, basis moles added per mole of reagent, g/mol,
 # nutrient g per mole of reagent)
 REAGENTS = {
-    'HNO3': ('acid', {'NO3-': 1}, 63.01284, {'N_NO3': 14.0067}),
-    'H3PO4': ('acid', {'PO4-3': 1}, 97.995182, {'P': 30.973762}),
-    'H2SO4': ('acid', {'SO4-2': 1}, 98.07348, {'S': 32.06}),
-    'C6H8O7': ('acid', {'Citrate-3': 1}, 192.12352, {}),
+    'HNO3': ('acid', {'NO3-': 1}, formula_mass('HNO3'), {'N_NO3': ATOMIC['N']}),
+    'H3PO4': ('acid', {'PO4-3': 1}, formula_mass('H3PO4'), {'P': ATOMIC['P']}),
+    'H2SO4': ('acid', {'SO4-2': 1}, formula_mass('H2SO4'), {'S': ATOMIC['S']}),
+    'C6H8O7': ('acid', {'Citrate-3': 1}, formula_mass('C6H8O7'), {}),
     'KOH': ('base', {'K+': 1}, _K + _O + _H, {'K': _K}),
     'KHCO3': ('base', {'K+': 1, 'CO3-2': 1}, _K + _H + _C + 3 * _O, {'K': _K}),
     'K2CO3': ('base', {'K+': 2, 'CO3-2': 1}, 2 * _K + _C + 3 * _O, {'K': 2 * _K}),
