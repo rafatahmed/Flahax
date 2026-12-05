@@ -171,6 +171,21 @@ Dashboard settings, recorded here because they live outside the repository:
   `latest` continues to track development on `main`.
 - Never put a Read the Docs token in the repository.
 
+## Checklist (0.7.2)
+
+- [x] Release notes written and the migration guide updated.
+- [x] Align the version, runtime version, citation, manual and generated API reference with
+      0.7.2 as an unpublished candidate (no date, no version DOI).
+- [x] Local evidence run on the candidate; recorded in the release evidence.
+- [ ] Merge the preparation after CI passes.
+- [ ] After approval and before tagging: date the changelog, the manual's version line and
+      `CITATION.cff`, and replace the candidate wording.
+- [ ] Explicit maintainer authorization for tag, release and package publication.
+- [ ] Publish `v0.7.2`; review the protected publisher run; the maintainer approves the `pypi`
+      deployment.
+- [ ] Verify actual PyPI file hashes, a fresh wheel install, Read the Docs and the Zenodo DOI.
+- [ ] Record the publication receipts and open the next development version.
+
 ## Checklist (0.7.1)
 
 - [x] Hardening and speed work merged (#334 to #355) and the changelog and

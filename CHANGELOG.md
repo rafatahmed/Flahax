@@ -7,12 +7,20 @@ from its predecessor. Detailed notes retain sources, limitations and migration.
 
 ## [Unreleased]
 
-Development checkout: 0.7.2.dev0. Default recipes and statuses can differ from 0.7.1 (a new catalogue product, and a status matrix that no longer blocks a recipe on equipment): recalculate saved recipes.
+No additional changes beyond the unpublished 0.7.2 candidate are recorded.
+
+## [0.7.2] - not yet released
+
+A reliability update for growers, agronomists and developers: a status matrix with a separate
+preparation verdict, a one-page grower sheet, corrected formula targets and acid masses, and
+many wrong inputs refused by name. Python 3.11 or newer; no runtime dependencies. Default
+recipes and statuses can differ from 0.7.1: recalculate saved recipes.
+[Full notes](https://github.com/rafatahmed/Flahax/blob/main/docs/releases/0.7.2.md).
 
 ### Added
 
 - `flahax mix --plain` prints `Calculating the recipe, pH and tanks` before it calculates, instead of staying silent for several seconds (#495)
-- Calmag, a calcium magnesium nitrate, joins the packaged catalogue (30 products) from the Flaha Agri Tech analysis (CaO 16.7 %, MgO 6.0 %, total N 13.5 %); it does not close the calcium shortfalls of Strawberry Drip Irrigation or Tomato Stage 3, and ADR 0003 records why calcium chloride stays out (#367).
+- Calmag, a calcium magnesium nitrate, joins the packaged catalogue (30 products) from the Flaha Agri Tech analysis (CaO 16.7 %, MgO 6.0 %, total N 13.5 %); it does not close the calcium shortfall of Strawberry Drip Irrigation (126 of 200 mg/L with RO water), and ADR 0003 records why calcium chloride stays out (#367).
 - `summary['matrix']` reports a verdict per cell (target fit, chemical stability, model basis) with findings that name their code, and a separate preparation verdict (fits, not verified, does not fit); `summary['status']` is now the worst of the three cells and can be `ready` (#369).
 
 ### Changed
@@ -52,7 +60,7 @@ Development checkout: 0.7.2.dev0. Default recipes and statuses can differ from 0
 - The `flahax batch` tank list labels a product that is only a numerical residue, as the sheets do, instead of listing it like a product to weigh (#472)
 - The line printed after saving a mix session names the saved file in its replay command (`flahax mix sessions/tomato-ro-grower-s`), not the typed name, which could not be pasted when it held spaces or brackets (#473)
 - Recipe and preparation lines that join several sentences no longer print a full stop before the semicolon (#474)
-- Documentation: the band example's quoted output (pH is about 7.0 at all three ends, not 6.5 to 8.8), the Appendix I EC range (upper end 2.149525 mS/cm) and the conductivity page's width figures are current, and tests compare them with the calculation (#468, #469, #470)
+- Documentation: the band example's quoted output (pH is about 7.0 at all three ends, not 6.5 to 8.8), the Appendix I EC range (upper end 2.149521 mS/cm) and the conductivity page's width figures are current, and tests compare them with the calculation (#468, #469, #470)
 - The equilibrium kernel page states that its reference solvers' constants differ from PHREEQC 3.8.6 and the library's main chemistry, with the compared revisions and results; no constant changed (#471)
 - Dependabot is handed the documentation, benchmark and report pins again: since the locks were renamed to `.lock` its updates of the CI requirements failed on a missing included file; a comment-only `.txt` file in `.github/requirements` restores the includes (#462).
 - Pepper (Howard Resh) stores the original sulfate 360 as sulfur 120.1499 (was 360, a threefold error) and iron 2.25, the midpoint of the original 1.5 to 3.0 (was 5); its charge subtotal goes from 39 % out of balance to 1 %, and it now meets its own targets (#403)
@@ -71,8 +79,7 @@ Development checkout: 0.7.2.dev0. Default recipes and statuses can differ from 0
 - `flahax ratio` refuses product names and `water.analysis_id` that carry control or hidden characters, and an unknown nutrient key is shown escaped, so a file cannot rewrite the terminal (#483)
 - Tests now fail if a check on stock, volume, batch pH or stability records is deleted, or if a failed or missing check reports `passed`, and CI checks that the built documentation carries the audit data (#485, #486, #487, #488).
 - Tests now fail on defects that every test passed before: blocked reagent output, a changed packaged data file or stored total nitrogen, equilibrium constants and mass balances, and 33 input refusals (#499, #500, #501, #502)
-- The molar masses of the four pH acids come from `composition.ATOMIC`, as the base reagents do; they move by at most 0.0021 %, and the Appendix I walkthrough's nitric acid dose rounds to 127.75 mL instead of 127.76 mL (#512).
-- The sulfuric acid molar mass is 98.07348 g/mol, built from the same sulfur atomic mass as the sulfur it credits (32.06), instead of 98.07848; masses of sulfuric acid computed from a molar dose fall by about 0.005 % (#505).
+- The molar masses of the four pH acids come from `composition.ATOMIC`: sulfuric acid is 98.07168 g/mol (was 98.07848), the others move by at most 0.0021 %, and the Appendix I walkthrough's nitric acid dose rounds to 127.75 mL instead of 127.76 mL (#505, #512).
 - The retained legacy nitric planner counts the Ca, Mg and Na phosphate complexes, NH3 and H3PO4 in alkalinity; its dose was about 10 % below PHREEQC in the reference case and is now within 0.2 %. Only `plan_legacy_phreeqc_nitric` changes (#507, #510).
 - The two PHREEQC fixtures for the reduced phosphate models state a limit for each value instead of one absolute 0.05, which accepted a zero molality; each limit is 1.2 times the measured difference, up to 16 % for free sulfate (#504).
 - The retained legacy phosphate solver conserves total phosphate: six Ca and Mg complex terms applied the divalent activity coefficient twice, so species added up to 2.5 to 58 % more than the input in the tested cases; only `solve_legacy_phreeqc_macro` and `plan_legacy_phreeqc_nitric` change (#503).
@@ -400,6 +407,7 @@ development history remains in Git; this changelog does not claim it for the 0.2
 - The first FlahaX package on PyPI, with its release workflow.
 
 [unreleased]: https://github.com/rafatahmed/Flahax/compare/v0.7.1...HEAD
+[0.7.2]: https://github.com/rafatahmed/Flahax/compare/v0.7.1...HEAD
 [0.7.1]: https://github.com/rafatahmed/Flahax/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/rafatahmed/Flahax/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/rafatahmed/Flahax/compare/v0.5.0...v0.6.0
