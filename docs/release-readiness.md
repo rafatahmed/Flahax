@@ -21,6 +21,7 @@ the committed head of the release pull request needs its own hosted checks. See 
 | Delivered artifacts | Actual 0.7.1 PyPI downloads match the build artifact byte for byte; a fresh wheel install passes version, API, resource, `recommend` and `flahax batch` checks. |
 | Archive/documentation | The 0.7.1 Zenodo version DOI archives the exact tag; tagged and stable Read the Docs builds show 0.7.1. |
 | Candidate identity | Project, runtime, manual and generated API reference identify 0.7.2; the changelog section is "not yet released". Citation and README state that no version DOI or date is assigned, and published installation guidance retains 0.7.1. |
+| 0.7.2 evidence | Main run 47526942974 on `3c606e4e`: 25 of 25 jobs; local run on `e8858a2d` (Python 3.14): 285 of 285 test modules, live PHREEQC replay, reference re-capture and clean wheel/sdist verification pass. |
 | Physical validation (#41) | Independent preparation/assay/crop evidence remains separate; no physical-accuracy or dosing-certification claim. |
 | Future publication | This preparation creates no tag or upload. Tag, GitHub Release and package publication need explicit maintainer approval, then the publication receipts are recorded. |
 
