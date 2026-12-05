@@ -27,6 +27,8 @@ GYPSUM_FIXTURE = (
 PHOSPHATE_FIXTURE = (
     Path(__file__).parent / "fixtures" / "phreeqc" / "ca_mg_phosphate_complexation.json"
 )
+TARGET_PH_FIXTURE = Path(__file__).parent / "fixtures" / "phreeqc" / "target_ph_nitric_dose.json"
+TARGET_PH_FIXTURE = Path(__file__).parent / "fixtures" / "phreeqc" / "target_ph_nitric_dose.json"
 
 
 class ReferenceFixtures(unittest.TestCase):
@@ -66,6 +68,68 @@ class ReferenceFixtures(unittest.TestCase):
                 "si.Hydroxyapatite": result.hydroxyapatite_si,
             },
         )
+
+    def test_a_zero_molality_is_rejected_by_both_mixture_fixtures(self):
+        for path in (PHOSPHATE_FIXTURE, TARGET_PH_FIXTURE):
+            fixture = load_reference_fixture(path)
+            values = fixture["expected"]["values"]
+            assert_reference_result(fixture, values)
+            for name in (name for name in values if name.endswith("Molal")):
+                with self.subTest(fixture=path.name, value=name):
+                    with self.assertRaisesRegex(AssertionError, name):
+                        assert_reference_result(fixture, {**values, name: 0.0})
+
+    def test_the_unconserved_phosphate_balance_is_rejected(self):
+        # Legacy solver results before the #503 correction.
+        fixture = load_reference_fixture(TARGET_PH_FIXTURE)
+        for name, found in (("h2po4Molal", 8.8020e-4), ("hpo4Molal", 7.8223e-5)):
+            with self.subTest(value=name):
+                with self.assertRaisesRegex(AssertionError, name):
+                    assert_reference_result(
+                        fixture, {**fixture["expected"]["values"], name: found}
+                    )
+
+    def test_every_compared_value_states_a_limit_and_the_reason(self):
+        for path, inputs in (
+            (PHOSPHATE_FIXTURE, {"ph", "ionicStrength"}),
+            (TARGET_PH_FIXTURE, {"ph"}),
+        ):
+            with self.subTest(fixture=path.name):
+                expected = load_reference_fixture(path)["expected"]
+                self.assertEqual(expected["absoluteTolerance"], 0)
+                self.assertEqual(set(expected["values"]) - set(expected["tolerances"]), inputs)
+                self.assertIn("1.2 times", expected["toleranceBasis"])
+
+    def test_a_zero_molality_is_rejected_by_both_mixture_fixtures(self):
+        for path in (PHOSPHATE_FIXTURE, TARGET_PH_FIXTURE):
+            fixture = load_reference_fixture(path)
+            values = fixture["expected"]["values"]
+            assert_reference_result(fixture, values)
+            for name in (name for name in values if name.endswith("Molal")):
+                with self.subTest(fixture=path.name, value=name):
+                    with self.assertRaisesRegex(AssertionError, name):
+                        assert_reference_result(fixture, {**values, name: 0.0})
+
+    def test_the_unconserved_phosphate_balance_is_rejected(self):
+        # Legacy solver results before the #503 correction.
+        fixture = load_reference_fixture(TARGET_PH_FIXTURE)
+        for name, found in (("h2po4Molal", 8.8020e-4), ("hpo4Molal", 7.8223e-5)):
+            with self.subTest(value=name):
+                with self.assertRaisesRegex(AssertionError, name):
+                    assert_reference_result(
+                        fixture, {**fixture["expected"]["values"], name: found}
+                    )
+
+    def test_every_compared_value_states_a_limit_and_the_reason(self):
+        for path, inputs in (
+            (PHOSPHATE_FIXTURE, {"ph", "ionicStrength"}),
+            (TARGET_PH_FIXTURE, {"ph"}),
+        ):
+            with self.subTest(fixture=path.name):
+                expected = load_reference_fixture(path)["expected"]
+                self.assertEqual(expected["absoluteTolerance"], 0)
+                self.assertEqual(set(expected["values"]) - set(expected["tolerances"]), inputs)
+                self.assertIn("1.2 times", expected["toleranceBasis"])
 
     def test_fixture_hash_mismatch_is_rejected(self):
         payload = json.loads(FIXTURE.read_text(encoding="utf-8"))

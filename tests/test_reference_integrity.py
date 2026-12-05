@@ -104,6 +104,62 @@ class FixtureValidationTests(unittest.TestCase):
             with self.assertRaises(TypeError):
                 assert_reference_result(fixture, actual)
 
+    def test_a_value_limit_replaces_the_fixture_limit_for_that_value_only(self):
+        tolerances = {'small': {'relative': 0.1}, 'wide': {'absolute': 2.0}}
+        values = {'small': -1e-9, 'wide': 10.0, 'other': 1.0}
+        f = {'expected': {'absoluteTolerance': 0, 'values': values, 'tolerances': tolerances}}
+        assert_reference_result(f, {'small': -1.09e-9, 'wide': 12.0, 'other': 1.0})
+        for name, found in (('small', -1.11e-9), ('wide', 12.1), ('other', 1.000001)):
+            with self.subTest(name=name):
+                with self.assertRaisesRegex(AssertionError, name):
+                    assert_reference_result(f, {**values, name: found})
+
+    def test_malformed_value_limits_are_refused(self):
+        for tolerances in (
+            [],
+            {'y': {'relative': 0.1}},
+            {'x': 0.1},
+            {'x': {}},
+            {'x': {'percent': 1}},
+            {'x': {'relative': 0.1, 'absolute': 1}},
+            {'x': {'relative': -0.1}},
+            {'x': {'absolute': float('nan')}},
+            {'x': {'absolute': True}},
+        ):
+            with self.subTest(tolerances=tolerances):
+                expected = dict(absoluteTolerance=0, values={'x': 1}, tolerances=tolerances)
+                with self.assertRaisesRegex(DeliveryError, 'tolerances') as caught:
+                    assert_reference_result({'expected': expected}, {'x': 1})
+                self.assertEqual(caught.exception.code, 'invalid_fixture')
+
+    def test_a_value_limit_replaces_the_fixture_limit_for_that_value_only(self):
+        tolerances = {'small': {'relative': 0.1}, 'wide': {'absolute': 2.0}}
+        values = {'small': -1e-9, 'wide': 10.0, 'other': 1.0}
+        f = {'expected': {'absoluteTolerance': 0, 'values': values, 'tolerances': tolerances}}
+        assert_reference_result(f, {'small': -1.09e-9, 'wide': 12.0, 'other': 1.0})
+        for name, found in (('small', -1.11e-9), ('wide', 12.1), ('other', 1.000001)):
+            with self.subTest(name=name):
+                with self.assertRaisesRegex(AssertionError, name):
+                    assert_reference_result(f, {**values, name: found})
+
+    def test_malformed_value_limits_are_refused(self):
+        for tolerances in (
+            [],
+            {'y': {'relative': 0.1}},
+            {'x': 0.1},
+            {'x': {}},
+            {'x': {'percent': 1}},
+            {'x': {'relative': 0.1, 'absolute': 1}},
+            {'x': {'relative': -0.1}},
+            {'x': {'absolute': float('nan')}},
+            {'x': {'absolute': True}},
+        ):
+            with self.subTest(tolerances=tolerances):
+                expected = dict(absoluteTolerance=0, values={'x': 1}, tolerances=tolerances)
+                with self.assertRaisesRegex(DeliveryError, 'tolerances') as caught:
+                    assert_reference_result({'expected': expected}, {'x': 1})
+                self.assertEqual(caught.exception.code, 'invalid_fixture')
+
 
 class InventoryTests(unittest.TestCase):
     def test_every_retained_family_and_byte_is_pinned(self):

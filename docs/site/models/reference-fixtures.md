@@ -86,7 +86,7 @@ Each fixture is a JSON document under `tests/fixtures/phreeqc/` and contains:
 - PHREEQC version, thermodynamic database, and aqueous activity model;
 - source URL and concise source description;
 - selected expected numeric output; and
-- a declared absolute numerical tolerance.
+- declared numerical limits: one absolute tolerance, and optionally an absolute or relative limit for a named value.
 
 `flahax.reference_fixtures` verifies fixture integrity and compares a FlahaX solver result to the expected values. A future equilibrium solver must pass these tests without downloading, installing, or invoking PHREEQC.
 
@@ -102,7 +102,7 @@ This is a deliberately small calcium–sulfate fixture—not an approval of a fe
 
 ## Calcium–magnesium–phosphate mixture fixture
 
-`ca_mg_phosphate_complexation.json` was generated locally from official PHREEQC 3.8.9 source and `phreeqc.dat`. It records a fully stated chloride/phosphate counter-ion system, selected free-ion molalities, phosphate acid forms, ionic strength, and hydroxyapatite saturation index. It verifies a reduced dependency-free Ca/Mg/phosphate complexation kernel with an explicit `0.05` absolute tolerance. The tolerance documents the difference between that narrow Davies kernel and PHREEQC's full ion-association model; it is not a safety margin or a stock-approval threshold.
+`ca_mg_phosphate_complexation.json` was generated locally from official PHREEQC 3.8.9 source and `phreeqc.dat`. It records a fully stated chloride/phosphate counter-ion system, selected free-ion molalities, phosphate acid forms, ionic strength, and hydroxyapatite saturation index. It verifies a reduced dependency-free Ca/Mg/phosphate complexation kernel. Ionic strength and pH are inputs and must match exactly. Free calcium may differ by 0.058 %, free magnesium by 0.15 %, free phosphate by 1.1 %, HPO4-2 by 0.83 %, H2PO4- by 0.19 % and the hydroxyapatite saturation index by 0.038. Each limit is 1.2 times the difference measured on 2026-12-05; it records how closely that narrow Davies kernel follows PHREEQC's full ion-association model and is not a safety margin or a stock-approval threshold.
 
 ## Nitrogen / struvite probe
 
