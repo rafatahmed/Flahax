@@ -88,6 +88,14 @@ class ReferenceFixtures(unittest.TestCase):
                         fixture, {**fixture["expected"]["values"], name: found}
                     )
 
+    def test_the_dose_without_the_phosphate_complexes_is_rejected(self):
+        # Legacy nitric planner result before the #507 correction.
+        fixture = load_reference_fixture(TARGET_PH_FIXTURE)
+        with self.assertRaisesRegex(AssertionError, "nitricAcidMolal"):
+            assert_reference_result(
+                fixture, {**fixture["expected"]["values"], "nitricAcidMolal": 1.8780e-3}
+            )
+
     def test_every_compared_value_states_a_limit_and_the_reason(self):
         for path, inputs in (
             (PHOSPHATE_FIXTURE, {"ph", "ionicStrength"}),

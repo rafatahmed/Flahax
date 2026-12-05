@@ -15,7 +15,12 @@ from flahax.acid_selection import ACIDS
 from flahax.ammonia import ammonia_speciation
 from flahax.delivery_contracts import DeliveryError
 from flahax.equilibrium import davies_gamma, solve_gypsum_equilibrium
-from flahax.fertilizer_equilibrium import _phase_limit, _phosphate_complexes, _remove_for_phase
+from flahax.fertilizer_equilibrium import (
+    _phase_limit,
+    _phosphate_complexes,
+    _remove_for_phase,
+    plan_legacy_phreeqc_nitric,
+)
 from flahax.phosphate import orthophosphate_speciation
 from flahax.phosphate_complexes import (
     calcium_magnesium_phosphate_speciation,
@@ -157,6 +162,77 @@ class PhosphateComplexTests(unittest.TestCase):
             0.002,
             places=12,
         )
+
+
+def net_charge(result):
+    """Net charge over every species of the reduced model, with each total
+    conserved: sodium held in NaHPO4- is not also free Na+.
+    """
+    s, ionic_strength, ph = result.species, result.ionic_strength, result.ph
+    g1, g2, g3 = (davies(z, ionic_strength) for z in (1, 2, 3))
+    po4 = s['PO4-3'] * g3
+    hpo4 = 10**HPO4 * po4 * 10**-ph
+    h2po4 = 10**H2PO4 * po4 * 10 ** (-2 * ph)
+    ca, mg = s['Ca+2'] * g2, s['Mg+2'] * g2
+    ca_po4, mg_po4 = 10**CA_PO4 * ca * po4 / g1, 10**MG_PO4 * mg * po4 / g1
+    ca_h2po4, mg_h2po4 = 10**CA_H2PO4 * ca * h2po4 / g1, 10**MG_H2PO4 * mg * h2po4 / g1
+    na_hpo4 = 10**NA_HPO4 * result.totals.sodium * g1 * hpo4 / g1
+    cations = (
+        2 * s['Ca+2']
+        + 2 * s['Mg+2']
+        + s['NH4+']
+        + s['K+']
+        + (result.totals.sodium - na_hpo4)
+        + 10**-ph / g1
+        + ca_h2po4
+        + mg_h2po4
+    )
+    anions = (
+        3 * s['PO4-3']
+        + 2 * s['HPO4-2']
+        + s['H2PO4-']
+        + 2 * s['SO4-2']
+        + s['NO3-']
+        + s['Cl-']
+        + 2 * s['CO3-2']
+        + s['HCO3-']
+        + 10 ** (ph - 14) / g1
+        + ca_po4
+        + mg_po4
+        + na_hpo4
+    )
+    return cations - anions
+
+
+class LegacyNitricDoseTests(unittest.TestCase):
+    def test_the_dose_keeps_the_solution_electroneutral(self):
+        """The nitrate that nitric acid adds balances the change in net
+        charge over every species between the two pH values.
+        """
+        solution = dict(
+            calcium=0.001,
+            magnesium=0.001,
+            phosphate=0.001,
+            carbonate=0.0024,
+            sulfate=0.001,
+            nitrate=0.003,
+            potassium=0.002,
+            sodium=0.003,
+            chloride=0.007,
+        )
+        cases = (
+            ('phosphate complexes', solution, 7.4, 6.0),
+            ('ammonia', solution | dict(ammonium=0.001, chloride=0.008), 7.4, 6.0),
+            ('phosphoric acid', solution, 6.0, 3.0),
+        )
+        for name, totals, start, end in cases:
+            with self.subTest(name):
+                plan = plan_legacy_phreeqc_nitric(FertilizerTotals(**totals), start, end)
+                wanted = net_charge(plan.target) - net_charge(plan.initial)
+                self.assertTrue(
+                    math.isclose(plan.nitric_acid_molal, wanted, rel_tol=1e-6),
+                    (plan.nitric_acid_molal, wanted),
+                )
 
 
 class StruviteMixtureTests(unittest.TestCase):
