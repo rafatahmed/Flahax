@@ -19,7 +19,7 @@ from unittest import mock
 from flahax.report_format import checklist_grams, grams, millilitres, number
 from flahax.grower_sheet import agronomist_rows, readable, render_mix_sheet
 from flahax.mix_cli import main
-from flahax.mix_results import first_view, handle_results, results_lines
+from flahax.mix_results import _note_rows, first_view, handle_results, results_lines
 from flahax.status_matrix import assemble, finding
 from flahax.terminal import glyphs
 from tests.test_output_consistency import ANSWERS
@@ -67,6 +67,16 @@ def presentation_summary(actual):
         volume_ml_per_batch=123.0,
     )
     return summary
+
+
+class NoteOrderTests(unittest.TestCase):
+    def test_the_reasons_of_a_blocked_recipe_are_listed_first(self):
+        reason = 'Na 50 mg/L exceeds the declared 10 mg/L maximum (laboratory analysis).'
+        summary = {'status': 'blocked', 'warnings': ['An earlier note.', reason]}
+        with mock.patch('flahax.mix_results.qualification_lines', return_value=[]):
+            rows = _note_rows(summary, 120)
+        self.assertEqual(rows[0], [('- ' + reason, 'error')])
+        self.assertEqual(rows[1], [('- An earlier note.', None)])
 
 
 class ResultViewTests(unittest.TestCase):

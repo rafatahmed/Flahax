@@ -11,8 +11,28 @@ import json
 import unittest
 
 from flahax import plan_ratio_recipe, search_ratio_recipe
+from flahax.steiner_context import historical_context
 from tests.test_ratio_recipe import REQUEST
 from tests.test_ratio_search import OPTIONS
+
+
+class PhAdvisoryBoundaryTests(unittest.TestCase):
+    def codes(self, low, high):
+        context = historical_context(
+            strength_range=(30, 30),
+            ph_range=(low, high),
+            cation_shares=(1, 1),
+            anion_shares=(1, 1),
+        )
+        return {warning['code'] for warning in context['warnings']}
+
+    def test_the_low_ph_advisory_starts_below_5(self):
+        self.assertNotIn('ph_below_investigated_curves', self.codes(5.0, 6.0))
+        self.assertIn('ph_below_investigated_curves', self.codes(4.99, 6.0))
+
+    def test_the_high_ph_advisory_starts_above_7(self):
+        self.assertNotIn('reduced_precision_above_ph_7', self.codes(6.0, 7.0))
+        self.assertIn('reduced_precision_above_ph_7', self.codes(6.0, 7.01))
 
 
 class SteinerContextTests(unittest.TestCase):

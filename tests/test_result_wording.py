@@ -18,6 +18,9 @@ from flahax.result_wording import (
     matrix_lines,
     matrix_rows,
     matrix_tone,
+    reagent_line,
+    reagent_preparation,
+    reagent_preparation_lines,
     review_reason,
 )
 from flahax.status_matrix import assemble, finding
@@ -37,6 +40,51 @@ def with_matrix(summary, findings):
     changed['matrix'] = assemble(findings)
     changed['status'] = changed['matrix']['recipe']
     return seal_summary(changed)
+
+
+def reagent_summary(status, dose_ml):
+    """The fields the reagent wording reads: a 100 L acid stock and a chosen dose."""
+    chosen = {
+        'volume_ml_per_batch': dose_ml,
+        'direction': 'acid',
+        'product': 'Nitric acid',
+        'product_id': 'nitric',
+        'formula': 'HNO3',
+        'mass_fraction': 0.6,
+        'density_kg_per_l': 1.37,
+    }
+    return {
+        'status': status,
+        'batch_litres': 10000,
+        'ph': {
+            'selected': chosen,
+            'direction': 'acid',
+            'target_ph': 5.8,
+            'mixed_ph': 7.0,
+            'unadjusted_ph': 7.0,
+        },
+        'volumes': {'prepared_litres': {'A': 100, 'acid': 100}},
+        'tanks': {'injection_ratio': 100},
+    }
+
+
+class ReagentRefusalTests(unittest.TestCase):
+    def test_a_blocked_recipe_gets_no_reagent_quantities(self):
+        planned = reagent_summary('ready', 500)
+        self.assertEqual(reagent_preparation(planned)['status'], 'planned')
+        self.assertIn('500', ' '.join(reagent_preparation_lines(planned)))
+        blocked = reagent_summary('blocked', 500)
+        self.assertIsNone(reagent_preparation(blocked))
+        self.assertEqual(reagent_preparation_lines(blocked), [])
+
+    def test_a_dose_larger_than_the_reagent_stock_is_refused(self):
+        # 100 L of stock holds 100 000 mL; one millilitre more cannot fit.
+        oversize = reagent_summary('ready', 100001)
+        self.assertEqual(reagent_preparation(oversize)['status'], 'blocked')
+        for said in (reagent_line(oversize), ' '.join(reagent_preparation_lines(oversize))):
+            self.assertIn('Do not prepare this stock', said)
+            self.assertNotIn('Add ', said)
+        self.assertNotIn('Do not prepare', reagent_line(reagent_summary('ready', 100000)))
 
 
 class DiagnosticReasonTests(unittest.TestCase):
