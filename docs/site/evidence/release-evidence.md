@@ -6,8 +6,9 @@ which revision, and with what result. Newest first.
 :::{note}
 **Current published release: 0.7.1**, dated 2026-11-28.
 The exact tag, publisher, artifact hashes and installed checks are recorded
-[below](#071-publication-2026-11-28). This checkout is **0.7.2**, an unpublished
-release-preparation candidate ([preparation](#072-preparation-2026-12-05)). Published 0.7.1
+[below](#071-publication-2026-11-28). This checkout is **0.7.2**, declared artifact date
+2026-12-05, unpublished: no upload, tag or version DOI is recorded yet
+([preparation](#072-preparation-2026-12-05)). Published 0.7.1
 evidence applies to its tagged revision and actual artifacts; it does not certify later
 changes.
 FlahaX is a planning and verification prototype: computational evidence is not
@@ -28,7 +29,7 @@ They are kept here because the records cite them.
 
 | Version | Date | Status | Record |
 |---|---|---|---|
-| 0.7.2 | | Prepared, unpublished | [Preparation](#072-preparation-2026-12-05) |
+| 0.7.2 | 2026-12-05 | Finalized artifact, unpublished | [Preparation](#072-preparation-2026-12-05) |
 | 0.7.1 | 2026-11-28 | Published, latest recorded | [Publication](#071-publication-2026-11-28), [preparation](#071-preparation-2026-11-28) |
 | 0.7.0 | 2026-11-19 | Published | [Publication](#070-publication-2026-11-19) |
 | 0.6.0 | 2026-10-24 | Published | [Publication](#060-publication-2026-10-24) |

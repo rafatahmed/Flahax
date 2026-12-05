@@ -11,9 +11,9 @@ python -m pip install flahax
 ```
 
 Published **0.7.1** (2026-11-28) is available with
-`python -m pip install flahax==0.7.1`, which is not the 0.7.2 candidate. This source
-checkout is **0.7.2**, an unpublished release-preparation candidate; install a reviewed checkout
-with `python -m pip install .`.
+`python -m pip install flahax==0.7.1`. Version **0.7.2** has declared artifact date **2026-12-05**;
+install a reviewed checkout with `python -m pip install .`. Once 0.7.2 is available on PyPI, pin it
+with `python -m pip install flahax==0.7.2`.
 Check `flahax --version` and do not silently substitute versions.
 
 ## Check what is installed

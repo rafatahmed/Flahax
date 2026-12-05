@@ -177,10 +177,11 @@ Dashboard settings, recorded here because they live outside the repository:
 - [x] Align the version, runtime version, citation, manual and generated API reference with
       0.7.2 as an unpublished candidate (no date, no version DOI).
 - [x] Local evidence run on the candidate; recorded in the release evidence.
-- [ ] Merge the preparation after CI passes.
-- [ ] After approval and before tagging: date the changelog, the manual's version line and
-      `CITATION.cff`, and replace the candidate wording.
-- [ ] Explicit maintainer authorization for tag, release and package publication.
+- [x] Merge the preparation after CI passes (PR #516, `a50cb5e5`).
+- [x] Explicit maintainer authorization for tag, release and package publication (2026-12-05).
+- [x] Date the changelog, the manual's version line and `CITATION.cff` (2026-12-05), add the
+      comparison links and replace the candidate wording.
+- [ ] Merge the finalization after CI passes; the tag must point at the merged commit.
 - [ ] Publish `v0.7.2`; review the protected publisher run; the maintainer approves the `pypi`
       deployment.
 - [ ] Verify actual PyPI file hashes, a fresh wheel install, Read the Docs and the Zenodo DOI.

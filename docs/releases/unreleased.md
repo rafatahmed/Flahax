@@ -1,7 +1,7 @@
 # Unreleased development notes
 
-The checkout is the unpublished **0.7.2** release candidate; no changes beyond it are recorded.
-The candidate's changes are in the [changelog](../../CHANGELOG.md) section "0.7.2" and described in the
+Version **0.7.2** has declared artifact date **2026-12-05**; no changes beyond it are recorded.
+Its changes are in the [changelog](../../CHANGELOG.md) section "0.7.2" and described in the
 [0.7.2 release notes](0.7.2.md); the [migration guide](../site/start/migration.md#from-071-to-072)
 says what to recalculate. Published 0.7.1 has
 [release notes](0.7.1.md), a [changelog](../../CHANGELOG.md),
