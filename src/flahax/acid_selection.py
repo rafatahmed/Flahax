@@ -27,7 +27,7 @@ from .requirement_fit import declared_error_percent, reagent_shift_exceeds
 ACIDS = {
     'HNO3': ('NO3-', 63.01284, {'N_NO3': 14.0067}),
     'H3PO4': ('PO4-3', 97.995182, {'P': 30.973762}),
-    'H2SO4': ('SO4-2', 98.07848, {'S': 32.06}),
+    'H2SO4': ('SO4-2', 98.07348, {'S': 32.06}),
     'C6H8O7': ('Citrate-3', 192.12352, {}),
 }
 

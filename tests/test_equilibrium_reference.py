@@ -21,6 +21,7 @@ from flahax.fertilizer_equilibrium import (
     _remove_for_phase,
     plan_legacy_phreeqc_nitric,
 )
+from flahax.ph_adjustment import REAGENTS
 from flahax.phosphate import orthophosphate_speciation
 from flahax.phosphate_complexes import (
     calcium_magnesium_phosphate_speciation,
@@ -281,17 +282,23 @@ class DeclaredCompositionTests(unittest.TestCase):
             with self.subTest(name=name):
                 self.assertTrue(math.isclose(getattr(totals, name), value, rel_tol=1e-12))
 
-    def test_acid_table(self):
-        # Records the present values; the two sulfur masses in the H2SO4 entry are #505.
-        self.assertEqual(
-            ACIDS,
-            {
-                'HNO3': ('NO3-', 63.01284, {'N_NO3': 14.0067}),
-                'H3PO4': ('PO4-3', 97.995182, {'P': 30.973762}),
-                'H2SO4': ('SO4-2', 98.07848, {'S': 32.06}),
-                'C6H8O7': ('Citrate-3', 192.12352, {}),
-            },
-        )
+    def test_acid_tables_build_each_molar_mass_from_the_credited_element(self):
+        h, c, o = 1.00794, 12.0107, 15.9994
+        nitrogen, phosphorus, sulfur = 14.0067, 30.973762, 32.06
+        expected = {
+            'HNO3': ('NO3-', h + nitrogen + 3 * o, {'N_NO3': nitrogen}),
+            'H3PO4': ('PO4-3', 3 * h + phosphorus + 4 * o, {'P': phosphorus}),
+            'H2SO4': ('SO4-2', 2 * h + sulfur + 4 * o, {'S': sulfur}),
+            'C6H8O7': ('Citrate-3', 6 * c + 8 * h + 7 * o, {}),
+        }
+        self.assertEqual(set(ACIDS), set(expected))
+        for formula, (ion, molar_mass, nutrients) in expected.items():
+            direction, _, planned_mass, planned_nutrients = REAGENTS[formula]
+            self.assertEqual((direction, ACIDS[formula][0]), ('acid', ion))
+            for found, credited in (ACIDS[formula][1:], (planned_mass, planned_nutrients)):
+                with self.subTest(formula=formula, mass=found):
+                    self.assertTrue(math.isclose(found, molar_mass, rel_tol=1e-12))
+                    self.assertEqual(credited, nutrients)
 
 
 if __name__ == '__main__':
