@@ -1,8 +1,8 @@
 # Migrate saved workflows
 
 This guide covers upgrading **from 0.7.1 to 0.7.2** (first section), **from 0.7.0 to 0.7.1**
-and **from 0.6.0 to 0.7.0** (the tables after it). 0.7.2 has declared artifact date 2026-12-05 and is not yet recorded as published;
-the latest publication recorded in [release evidence](../evidence/release-evidence.md) is 0.7.1.
+and **from 0.6.0 to 0.7.0** (the tables after it). 0.7.2 was published on 2026-12-05, the latest publication recorded in
+[release evidence](../evidence/release-evidence.md).
 Historical tests and benchmark downloads describe their own revisions.
 
 ## Recalculate before accepting
@@ -25,7 +25,7 @@ remain separate; field evidence is not invented to complete software work.
 
 Recalculate every saved recipe: a default recipe and its status can differ. The [0.7.2 release
 notes](https://github.com/rafatahmed/Flahax/blob/main/docs/releases/0.7.2.md) explain each change.
-0.7.2 has declared artifact date 2026-12-05.
+0.7.2 was published on 2026-12-05.
 
 | Area | Migration action | Check |
 |---|---|---|

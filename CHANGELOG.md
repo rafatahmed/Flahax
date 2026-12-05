@@ -7,7 +7,7 @@ from its predecessor. Detailed notes retain sources, limitations and migration.
 
 ## [Unreleased]
 
-No changes recorded since 0.7.2.
+Development checkout: 0.7.3.dev0. No user-facing changes recorded since 0.7.2.
 
 ## [0.7.2] - 2026-12-05
 

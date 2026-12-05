@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-message: "If you use FlahaX, cite the version used. Version 0.7.2 has declared release date 2026-12-05. The concept DOI covers all versions; use a version DOI only when that archive is verified. The version DOI 10.5281/zenodo.24615878 identifies 0.7.1 only. Credit the data sources listed under references."
+message: "If you use FlahaX, cite the version used. The latest published version is 0.7.2 (2026-12-05), DOI 10.5281/zenodo.24866319. Development checkouts must also identify their exact source revision; that DOI identifies the published version. Credit the data sources listed under references."
 title: "FlahaX: plant-nutrient chemistry engine for fertilizer formulation and delivery planning"
 abstract: >-
   FlahaX turns crop-feed targets, source-water analyses and available products
@@ -36,6 +36,9 @@ version: 0.7.2
 date-released: '2026-12-05'
 doi: 10.5281/zenodo.23605678
 identifiers:
+  - type: doi
+    value: 10.5281/zenodo.24866319
+    description: Published version 0.7.2 (Zenodo)
   - type: doi
     value: 10.5281/zenodo.24615878
     description: Historical published version 0.7.1 (Zenodo)
@@ -76,6 +79,7 @@ preferred-citation:
       affiliation: Flaha Agri Tech
       orcid: https://orcid.org/0009-0009-4692-4552
   year: 2026
+  doi: 10.5281/zenodo.24866319
   date-released: '2026-12-05'
   version: 0.7.2
   url: https://github.com/rafatahmed/Flahax

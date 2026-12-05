@@ -181,11 +181,12 @@ Dashboard settings, recorded here because they live outside the repository:
 - [x] Explicit maintainer authorization for tag, release and package publication (2026-12-05).
 - [x] Date the changelog, the manual's version line and `CITATION.cff` (2026-12-05), add the
       comparison links and replace the candidate wording.
-- [ ] Merge the finalization after CI passes; the tag must point at the merged commit.
-- [ ] Publish `v0.7.2`; review the protected publisher run; the maintainer approves the `pypi`
-      deployment.
-- [ ] Verify actual PyPI file hashes, a fresh wheel install, Read the Docs and the Zenodo DOI.
-- [ ] Record the publication receipts and open the next development version.
+- [x] Merge the finalization after CI passes (PR #517, `df8ef07`); the tag points at that commit.
+- [x] Publish `v0.7.2`; protected publisher run 47535750820 passed; the `pypi` deployment was
+      approved by the maintainer.
+- [x] Verify actual PyPI file hashes and a fresh wheel install; Read the Docs `v0.7.2` and
+      `stable` build; Zenodo version DOI 10.5281/zenodo.24866319.
+- [x] Record the publication receipts and open 0.7.3.dev0 (this change).
 
 ## Checklist (0.7.1)
 
@@ -290,6 +291,11 @@ inspect Markdown presentation as well: `twine check --strict` alone does not
 check Markdown links or demonstrate that a package was uploaded.
 
 ## Release history
+
+- **0.7.2**, 2026-12-05: published from `df8ef07`, tag `v0.7.2`, through
+  [protected run 47535750820](https://github.com/rafatahmed/Flahax/actions/runs/47535750820).
+  PyPI files match the build artifact; a fresh PyPI install passes. Zenodo version DOI:
+  10.5281/zenodo.24866319. See [publication evidence](site/evidence/release-evidence.md#072-publication-2026-12-05).
 
 - **0.7.0**, 2026-11-19: published from `8787877`, tag `v0.7.0`, through
   [protected run 44436111286](https://github.com/rafatahmed/Flahax/actions/runs/44436111286).

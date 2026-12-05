@@ -4,13 +4,11 @@ This page is the release log: for each FlahaX version, what was checked, on
 which revision, and with what result. Newest first.
 
 :::{note}
-**Current published release: 0.7.1**, dated 2026-11-28.
+**Current published release: 0.7.2**, dated 2026-12-05.
 The exact tag, publisher, artifact hashes and installed checks are recorded
-[below](#071-publication-2026-11-28). This checkout is **0.7.2**, declared artifact date
-2026-12-05, unpublished: no upload, tag or version DOI is recorded yet
-([preparation](#072-preparation-2026-12-05)). Published 0.7.1
-evidence applies to its tagged revision and actual artifacts; it does not certify later
-changes.
+[below](#072-publication-2026-12-05). This checkout is **0.7.3.dev0**, unpublished
+development. Published 0.7.2 evidence applies to its tagged revision and actual
+artifacts; it does not certify later development changes.
 FlahaX is a planning and verification prototype: computational evidence is not
 laboratory/field validation and does not authorize dosing or deployment.
 See the [migration guide](../start/migration.md) and
@@ -29,14 +27,52 @@ They are kept here because the records cite them.
 
 | Version | Date | Status | Record |
 |---|---|---|---|
-| 0.7.2 | 2026-12-05 | Finalized artifact, unpublished | [Preparation](#072-preparation-2026-12-05) |
-| 0.7.1 | 2026-11-28 | Published, latest recorded | [Publication](#071-publication-2026-11-28), [preparation](#071-preparation-2026-11-28) |
+| 0.7.2 | 2026-12-05 | Published, latest recorded | [Publication](#072-publication-2026-12-05), [preparation](#072-preparation-2026-12-05) |
+| 0.7.1 | 2026-11-28 | Published | [Publication](#071-publication-2026-11-28), [preparation](#071-preparation-2026-11-28) |
 | 0.7.0 | 2026-11-19 | Published | [Publication](#070-publication-2026-11-19) |
 | 0.6.0 | 2026-10-24 | Published | [Publication](#060-publication-2026-10-24) |
 | 0.5.0 | 2026-10-20 | Published | [Publication](#050-publication-2026-10-20) |
 | 0.4.0 | 2026-10-17 | Published | [Publication](#040-publication-2026-10-17), [preparation](#040-preparation-2026-10-17) |
 | 0.3.1 | 2026-10-17 | Published | [Publication](#031-publication-2026-10-17), [release audit](#031-release-audit-2026-10-17), [documentation audit](#031-documentation-audit-2026-10-02), [preparation](#031-preparation-2026-10-01) |
 | 0.3.0 | 2026-09-27 | Yanked 2026-10-17 | [Publication exception](#030-authorized-publication-exception-2026-09-27), [automated evidence](#030-automated-evidence), [P2/P3 acceptance](#p2p3-end-to-end-numerical-acceptance), [continuation](#package-and-delivery-continuation-2026-09-27), [cleanup](#030-release-readiness-cleanup), [preparation](#030-preparation) |
+
+## 0.7.2 publication (2026-12-05)
+
+Published under explicit maintainer authorization. The lightweight tag `v0.7.2`, created
+by the GitHub Release, identifies `df8ef07d08b15bff545d9dbba2de60b203328684` (merge of
+[PR #517](https://github.com/rafatahmed/Flahax/pull/517)).
+[Main CI 47534916025](https://github.com/rafatahmed/Flahax/actions/runs/47534916025)
+passed all 25 jobs; the tagged
+[publisher 47535750820](https://github.com/rafatahmed/Flahax/actions/runs/47535750820)
+passed all eight jobs: tag and PyPI guard, the four Python-version unit and clean-install
+jobs, pinned live PHREEQC, build and the protected PyPI deployment. The maintainer approved the
+`pypi` deployment after the build; protection settings were retained. The GitHub Release was
+published at 15:21:37 UTC and has no release assets.
+
+| Published artifact | Bytes | SHA-256 | PyPI upload (UTC, 2026-12-05) |
+|---|---:|---|---|
+| `flahax-0.7.2-py3-none-any.whl` | 520065 | `c6c61391a8c3e9d99e1af0992cd5c4e384d0b15b530d5a07f5774e4abd5e3457` | 2026-12-05T16:02:00.407877Z |
+| `flahax-0.7.2.tar.gz` | 9206212 | `62801f1aa578469dd1ca66d9ffa40d8a4196e965ea4da88aad668e38ec1db760` | 2026-12-05T16:02:02.489342Z |
+
+The bytes downloaded from PyPI match PyPI's own digests and the build artifact of the publisher
+run. Metadata: 0.7.2, Python >=3.11, Apache-2.0, no runtime dependencies; neither file is yanked.
+
+A fresh installation from PyPI on Python 3.14.0 (`pip install flahax==0.7.2`) installs no other
+package; `flahax --version` prints 0.7.2, the package has 151 exports (unchanged), 30 products and
+13 formulas, and `flahax batch --formula "Tomato (Howard Resh)" --water ro --ph 5.8` writes its
+three files with status `ready`. `recommend` over the packaged products meets the exact targets of
+2 of the 13 formulas, the same two as the 0.7.1 source. Install checks on Python 3.11 to 3.13 or
+on Linux and macOS from PyPI were not run; the publisher's unit and clean-install jobs ran on all
+four Pythons on the tagged commit.
+
+Each publisher test job ran 2502 tests with no failures or errors: Python 3.11 skipped 31,
+3.12 skipped 29, and 3.13 and 3.14 each skipped 28. These are not 2502 passes per version.
+Native coverage and the exact coverage gate are in the separate exact-main CI run.
+
+Zenodo version DOI: [10.5281/zenodo.24866319](https://doi.org/10.5281/zenodo.24866319) (created 2026-12-05T15:21:44Z). It archives
+the GitHub source ZIP, not the wheel or sdist; its recorded MD5 matches the downloaded file, and
+all 958 files are identical in name, size and CRC to a git archive of the tag. The manuals of the
+`v0.7.2` and `stable` Read the Docs builds show 0.7.2.
 
 ## 0.7.2 preparation (2026-12-05)
 
