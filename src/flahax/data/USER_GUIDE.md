@@ -851,7 +851,7 @@ The full-precision A–D design gives small differences from the paper's printed
 rounded D cells. For the documented grades, the rounded recipe uses 24.039 g
 anhydrous sodium sulfate, 187.26 mL copper sulfate pentahydrate stock and
 120.98 mL sodium molybdate dihydrate stock (each 1.00 g/L of supplied product
-per litre of final stock), and 127.76 mL nitric-acid product. Other dry weights
+per litre of final stock), and 127.75 mL nitric-acid product. Other dry weights
 are on the generated sheet and the agronomist walkthrough. Stocks stay separate;
 all additions are included in the final 1,000 L, with stock carrier displacing
 source water in this adapter.

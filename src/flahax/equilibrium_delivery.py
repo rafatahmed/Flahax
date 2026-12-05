@@ -16,6 +16,7 @@ from typing import Mapping
 
 from .saturation_policy import assess_saturation, risk_warnings
 from .aqueous_model import AcidResult, chemistry
+from .composition import formula_mass
 from .delivery_contracts import DeliveryError, validate_product_assay
 from .inputs import number
 from .delivery_quantities import (
@@ -157,7 +158,7 @@ def plan_equilibrium_delivery(
     fraction = assay['elements']['N_NO3'] / 100.0
     # Nitrogen mass fraction cannot exceed pure HNO3's stoichiometric
     # value.
-    if fraction > MOLAR_MASS['N'] / 63.01284:
+    if fraction > MOLAR_MASS['N'] / formula_mass('HNO3'):
         raise DeliveryError('inconsistent_assay', 'nitrate-N assay exceeds pure HNO3')
     density = assay['densityKgPerL']
     normality = density * 1e6 * fraction / MOLAR_MASS['N']

@@ -17,7 +17,7 @@
   │ sodium sulfate anhydrous: 24.039 g dry product                           │
   │ copper sulfate pentahydrate: 187.26 mL stock at 1 g/L                    │
   │ sodium molybdate dihydrate: 120.98 mL stock at 1 g/L                     │
-  │ HNO3: 127.76 mL liquid reagent                                           │
+  │ HNO3: 127.75 mL liquid reagent                                           │
   └──────────────────────────────────────────────────────────────────────────┘
 
 

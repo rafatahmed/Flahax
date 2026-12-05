@@ -19,8 +19,10 @@ Independent tests calculate magnesium-nitrate hexahydrate, ammonium-nitrate
 nitrogen forms and phosphorus-oxide conversion using exact rational arithmetic
 and manually specified atom counts. Their decimal-place assertions check binary
 arithmetic against the retained convention; they do not specify physical accuracy.
-Other product molar-mass literals and reference-model constants retain their
-own historical conventions and are not silently relabelled as this table.
+The molar masses of the four pH acids (HNO3, H3PO4, H2SO4 and C6H8O7) are
+computed from this table. Other product molar-mass literals and reference-model
+constants retain their own historical conventions and are not silently
+relabelled as this table.
 
 ## Identity, grade and lot
 

@@ -392,6 +392,12 @@ def parse_formula(formula: str) -> dict | None:
 _CARBAMIDE = {"C": 1.0, "O": 1.0, "N": 2.0, "H": 4.0}  # urea atoms per carbon
 
 
+def formula_mass(formula: str) -> float:
+    """Molar mass in g/mol of a chemical formula, from ``ATOMIC``."""
+    atoms = parse_formula(formula)["atoms"]
+    return float_sum(ATOMIC[element] * count for element, count in atoms.items())
+
+
 def theoretical_assay(formula: str) -> dict[str, float] | None:
     """Nutrient percentages implied by a parseable formula."""
     parsed = parse_formula(formula)

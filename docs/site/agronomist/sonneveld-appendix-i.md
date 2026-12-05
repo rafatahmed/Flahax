@@ -159,7 +159,7 @@ available-product search admits anhydrous sodium sulfate and refits the recipe.
 It is an available fertilizer declared in the profile, not an invented product.
 
 At this volume, the nitric acid's approximate nitrate contribution is
-`127.76 × 1.39 × 0.65 / 63.01 = 1.832 mmol/L`. It therefore replaces part of
+`127.75 × 1.39 × 0.65 / 63.01 = 1.832 mmol/L`. It therefore replaces part of
 the nitrate otherwise supplied by fertilizer. Holding the paper's fixed
 2.20 mmol/L bicarbonate-neutralization dose would use about 153.43 mL of this
 acid grade; that is a different calculation and does not impose pH 5.5.
@@ -212,7 +212,7 @@ tolerances are separate; see [How a recipe is calculated](../explanation/how-a-r
 | sodium sulfate anhydrous | 24.039 g dry product |
 | copper sulfate pentahydrate | 187.26 mL of 1.00 g/L separate stock |
 | sodium molybdate dihydrate | 120.98 mL of 1.00 g/L separate stock |
-| Nitric acid, 65% w/w | 127.76 mL product (177.5864 g solution) |
+| Nitric acid, 65% w/w | 127.75 mL product (177.5725 g solution) |
 
 The following values are elemental **mg/L**, with both nitrogen forms as N.
 Displayed digits are rounded for readability; calculations use unrounded targets.
@@ -223,7 +223,7 @@ All 13 rows pass their full-precision ±0.1% bounds.
 | Ca | 113.65870313 | 113.64641047 | 113.62999351–113.66282812 |
 | Mg | 25.06453125 | 25.06151605 | 25.05746065–25.06557185 |
 | K | 342.72103594 | 342.72134997 | 342.64158033–342.80112410 |
-| N_NO3 | 183.42410318 | 183.42230400 | 183.37561773–183.46899484 |
+| N_NO3 | 183.42410318 | 183.42082499 | 183.37413895–183.46751560 |
 | N_NH4 | 21.01005000 | 21.01006252 | 21.00411092–21.01601481 |
 | P | 38.71720250 | 38.71686109 | 38.70684213–38.72688096 |
 | S | 58.58236364 | 58.57933208 | 58.56410274–58.59456360 |
@@ -249,9 +249,9 @@ the calculation is complete, not that the mixture is physically validated.
 | Product search | Original fit misses; declared sodium sulfate alternative passes; sodium nitrate absent |
 | Rounded analytical bounds | All 13 nutrients pass ±0.1%, including dry, stock and acid errors |
 | Sodium reserve | Upper bound 8.499246 mg/L < 8.55 mg/L reserved ceiling; about 0.050754 mg/L remaining margin |
-| Nominal modeled pH | 5.499143 |
-| Sampled pH interval | 5.498093–5.500191, inside 5.498–5.502; minimum margin only about 0.000093 pH units |
-| Estimated EC at 25 °C | 2.090793–2.149525 mS/cm, numerically the same units as dS/m; a composition-based estimate, not measured EC or an uncertainty interval |
+| Nominal modeled pH | 5.499283 |
+| Sampled pH interval | 5.498233–5.500331, inside 5.498–5.502; minimum margin only about 0.000233 pH units |
+| Estimated EC at 25 °C | 2.090789–2.149521 mS/cm, numerically the same units as dS/m; a composition-based estimate, not measured EC or an uncertainty interval |
 | Nominal saturation | No readily forming phase risk flags; information retained for goethite, hydroxylapatite and MnHPO4 |
 | Physical qualification | Still open: product assays, stock preparation/stability, dispensing accuracy, final volume and measured finished-batch pH, EC and nutrients |
 

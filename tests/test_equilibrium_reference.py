@@ -282,8 +282,8 @@ class DeclaredCompositionTests(unittest.TestCase):
             with self.subTest(name=name):
                 self.assertTrue(math.isclose(getattr(totals, name), value, rel_tol=1e-12))
 
-    def test_acid_tables_build_each_molar_mass_from_the_credited_element(self):
-        h, c, o = 1.00794, 12.0107, 15.9994
+    def test_acid_tables_follow_the_atomic_convention(self):
+        h, c, o = 1.00784, 12.011, 15.999
         nitrogen, phosphorus, sulfur = 14.0067, 30.973762, 32.06
         expected = {
             'HNO3': ('NO3-', h + nitrogen + 3 * o, {'N_NO3': nitrogen}),

@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from collections.abc import Mapping, Sequence
 
 from .aqueous_model import solve
+from .composition import ATOMIC, formula_mass
 from .delivery_contracts import DeliveryError
 from .delivery_quantities import rescore_with_reagent, MilligramsPerLitre
 from .inputs import finite
@@ -25,10 +26,10 @@ from .requirement_fit import declared_error_percent, reagent_shift_exceeds
 # their own mass fraction/density. Hydrated citric solids require a
 # separately defined stock.
 ACIDS = {
-    'HNO3': ('NO3-', 63.01284, {'N_NO3': 14.0067}),
-    'H3PO4': ('PO4-3', 97.995182, {'P': 30.973762}),
-    'H2SO4': ('SO4-2', 98.07348, {'S': 32.06}),
-    'C6H8O7': ('Citrate-3', 192.12352, {}),
+    'HNO3': ('NO3-', formula_mass('HNO3'), {'N_NO3': ATOMIC['N']}),
+    'H3PO4': ('PO4-3', formula_mass('H3PO4'), {'P': ATOMIC['P']}),
+    'H2SO4': ('SO4-2', formula_mass('H2SO4'), {'S': ATOMIC['S']}),
+    'C6H8O7': ('Citrate-3', formula_mass('C6H8O7'), {}),
 }
 
 

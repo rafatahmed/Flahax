@@ -104,14 +104,14 @@ containing 1.00 g of the named product per litre of final stock solution:
 - Copper sulfate pentahydrate: **187.26 mL**.
 - Sodium molybdate dihydrate: **120.98 mL**.
 
-The nitric-acid product dose is **127.76 mL**, using the declared 65% w/w
+The nitric-acid product dose is **127.75 mL**, using the declared 65% w/w
 product and 1.39 kg/L density. Review the dry weights on the same sheet.
 All stocks and reagent are included in the **final 1,000 L**, rather than
 being added to an already full 1,000 L tank. Keep the two product stocks
 separate; this example does not qualify a combined micronutrient concentrate.
 
 ```{figure} ../_static/sonneveld/rounded-doses.png
-:alt: Actual TUI rounded doses including 24.039 g sodium sulfate, 187.26 mL copper stock, 120.98 mL molybdate stock and 127.76 mL nitric acid, with the calculation complete status and the matrix line showing preparation not verified.
+:alt: Actual TUI rounded doses including 24.039 g sodium sulfate, 187.26 mL copper stock, 120.98 mL molybdate stock and 127.75 mL nitric acid, with the calculation complete status and the matrix line showing preparation not verified.
 :width: 100%
 
 Screen 4. The Tanks tab shows rounded batch quantities for this profile rather than
@@ -134,13 +134,13 @@ your agronomist and equipment records. A passing calculation is not a
 measurement of the finished batch.
 
 ```{figure} ../_static/sonneveld/uncertainty-notes.png
-:alt: TUI Notes tab showing sampled pH 5.498093 to 5.500191, modeled EC range, and sodium upper bound 8.49925 mg/L below the 8.55 mg/L ceiling after 5% reserve, followed by qualifications.
+:alt: TUI Notes tab showing sampled pH 5.498233 to 5.500331, modeled EC range, and sodium upper bound 8.49925 mg/L below the 8.55 mg/L ceiling after 5% reserve, followed by qualifications.
 :width: 100%
 
 Screen 6. Read the notes and scroll for the remaining qualifications. Passing the
 declared preparation checks does not validate the mixture: the status is calculation complete and the preparation is not verified.
-The modeled EC range in this capture is from an earlier revision; the current upper bound is
-2.149525 mS/cm, because phosphate beyond its fit is now bounded at its limiting conductivity.
+The modeled EC range in this capture is a composition-based estimate; the current upper bound is
+2.149521 mS/cm, because phosphate beyond its fit is now bounded at its limiting conductivity.
 ```
 
 In this capture, the concentration-basis note says **Uncertainty: not supplied**.
