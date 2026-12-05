@@ -10,7 +10,23 @@
   "phreeqcInput": "TITLE FlahaX target-pH nitric-acid reference\nPHASES\nFix_H+\n    H+ = H+\n    -log_k 0\nSOLUTION 1\n    temp 25\n    pH 7.4\n    units mmol/kgw\n    Ca 1\n    Mg 1\n    N(5) 3 as NO3\n    P 1 as H2PO4\n    S(6) 1 as SO4\n    C 2.4 as HCO3\n    K 2\n    Na 3\n    Cl 7\nEQUILIBRIUM_PHASES 1\n    Fix_H+ -6.0 HNO3 1\nSELECTED_OUTPUT\n    -file target_ph_nitric_dose.sel\n    -reset false\n    -pH true\n    -ionic_strength true\n    -totals Ca Mg P C S(6) N(5) K Na Cl\n    -molalities Ca+2 Mg+2 PO4-3 HPO4-2 H2PO4- CO3-2 HCO3- SO4-2 K+ Na+ NO3- Cl-\n    -activities Ca+2 Mg+2 PO4-3 CO3-2 SO4-2 H+\n    -si Calcite Gypsum Hydroxyapatite\n    -equilibrium_phases Fix_H+\nEND\n",
   "inputSha256": "2a217f9da0cc6e012aece35f6abaabd136d098ec933590b5547e561455a6c774",
   "expected": {
-    "absoluteTolerance": 0.05,
+    "absoluteTolerance": 0,
+    "toleranceBasis": "Each limit is 1.2 times the difference between the compared FlahaX model and these values measured on 2026-12-05, rounded up to two significant figures. Values without a limit here are inputs of both calculations and must match exactly. The compared legacy model has CaSO4 as its only sulfate pair and no Mg, Na or K sulfate or Mg bicarbonate pairs, which widens the free magnesium and sulfate limits. Its nitric acid planner leaves the phosphate complexes out (#507); tighten that limit when it counts them.",
+    "tolerances": {
+      "ionicStrength": {"relative": 0.057},
+      "nitricAcidMolal": {"relative": 0.12},
+      "freeCalciumMolal": {"relative": 0.0055},
+      "freeMagnesiumMolal": {"relative": 0.11},
+      "freePhosphateMolal": {"relative": 0.045},
+      "hpo4Molal": {"relative": 0.0029},
+      "h2po4Molal": {"relative": 0.0024},
+      "freeCarbonateMolal": {"relative": 0.012},
+      "bicarbonateMolal": {"relative": 0.0046},
+      "freeSulfateMolal": {"relative": 0.16},
+      "si.Calcite": {"absolute": 0.0054},
+      "si.Gypsum": {"absolute": 0.056},
+      "si.Hydroxyapatite": {"absolute": 0.037}
+    },
     "values": {
       "ph": 6.0,
       "ionicStrength": 0.0148123,

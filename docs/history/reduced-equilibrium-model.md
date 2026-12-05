@@ -64,9 +64,11 @@ Alk = [HCO3-] + 2[CO3^2-] + [HPO4^2-] + 2[PO4^3-] + [OH-] - [H+]
 ```
 
 The checked-in `target_ph_nitric_dose.json` fixture uses PHREEQC `Fix_H+` with
-HNO3 to reach pH 6.0. FlahaX matches its acid amount within `0.0005 mol/kgw`;
-the broader `0.05` fixture tolerance applies to the intentionally reduced
-Davies-versus-ion-association activity comparison.
+HNO3 to reach pH 6.0. The fixture states a limit for each value, 1.2 times the
+difference measured on 2026-12-05 for the intentionally reduced
+Davies-versus-ion-association comparison: 12 % for the acid amount, 11 % for free
+magnesium, 16 % for free sulfate and at most 5.7 % for the other molalities and
+the ionic strength.
 
 ## CH-micro trace blend
 

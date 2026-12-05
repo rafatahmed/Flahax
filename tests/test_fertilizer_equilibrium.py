@@ -59,7 +59,6 @@ class FertilizerEquilibriumTests(unittest.TestCase):
             },
         )
         self.assertAlmostEqual(target.ph, 6.0, places=12)
-        self.assertLess(abs(dose.nitric_acid_molal - 0.0020866), 0.0005)
 
     def test_precipitation_allocation_conserves_named_elements(self):
         supersaturated = FertilizerTotals(
