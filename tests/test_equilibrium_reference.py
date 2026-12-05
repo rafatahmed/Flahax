@@ -136,9 +136,7 @@ class PhosphateComplexTests(unittest.TestCase):
                 self.close(metal_total(mg, po4, ph, 0.05, (MG_PO4, MG_HPO4, MG_H2PO4)), 0.003)
                 self.close(phosphate_total(po4, ph, 0.05, 0.02, ca, mg), 0.001)
 
-    def test_fertilizer_complexes_conserve_calcium_and_magnesium(self):
-        # Total phosphate is not asserted here: this retained solver does not
-        # conserve it (#503).
+    def test_fertilizer_complexes_conserve_every_total(self):
         gammas = tuple(davies(z, 0.05) for z in (1, 2, 3))
         for ph in (3.0, 6.0, 9.0):
             with self.subTest(ph=ph):
@@ -146,6 +144,7 @@ class PhosphateComplexTests(unittest.TestCase):
                 ca, mg, po4 = s['ca'], s['mg'], s['po4']
                 self.close(metal_total(ca, po4, ph, 0.05, (CA_PO4, CA_HPO4, CA_H2PO4)), 0.002)
                 self.close(metal_total(mg, po4, ph, 0.05, (MG_PO4, MG_HPO4, MG_H2PO4)), 0.003)
+                self.close(phosphate_total(po4, ph, 0.05, 0.02, ca, mg), 0.001)
 
     def test_hydroxyapatite_removes_five_calcium_for_three_phosphate(self):
         totals = FertilizerTotals(calcium=0.02, phosphate=0.009)

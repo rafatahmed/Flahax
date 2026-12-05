@@ -170,12 +170,12 @@ def _phosphate_complexes(
             + 10.0**LOG_BETA_HPO4_25C * h / g2
             + 10.0**LOG_BETA_H2PO4_25C * h**2 / g1
             + 10.0**LOG_BETA_H3PO4_25C * h**3
-            + 10.0**LOG_BETA_CA_HPO4 * next_ca * g2 * 10.0**LOG_BETA_HPO4_25C * h
-            + 10.0**LOG_BETA_MG_HPO4 * next_mg * g2 * 10.0**LOG_BETA_HPO4_25C * h
-            + 10.0**LOG_BETA_CA_H2PO4 * next_ca * g2 * 10.0**LOG_BETA_H2PO4_25C * h**2 / g1
-            + 10.0**LOG_BETA_MG_H2PO4 * next_mg * g2 * 10.0**LOG_BETA_H2PO4_25C * h**2 / g1
-            + 10.0**LOG_BETA_CA_PO4 * next_ca * g2 / g1
-            + 10.0**LOG_BETA_MG_PO4 * next_mg * g2 / g1
+            + 10.0**LOG_BETA_CA_HPO4 * next_ca * 10.0**LOG_BETA_HPO4_25C * h
+            + 10.0**LOG_BETA_MG_HPO4 * next_mg * 10.0**LOG_BETA_HPO4_25C * h
+            + 10.0**LOG_BETA_CA_H2PO4 * next_ca * 10.0**LOG_BETA_H2PO4_25C * h**2 / g1
+            + 10.0**LOG_BETA_MG_H2PO4 * next_mg * 10.0**LOG_BETA_H2PO4_25C * h**2 / g1
+            + 10.0**LOG_BETA_CA_PO4 * next_ca / g1
+            + 10.0**LOG_BETA_MG_PO4 * next_mg / g1
             + 10.0**LOG_BETA_NA_HPO4 * na * 10.0**LOG_BETA_HPO4_25C * h / g1
         )
         next_po = phosphate / p_factor

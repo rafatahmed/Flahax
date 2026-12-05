@@ -71,6 +71,7 @@ Development checkout: 0.7.2.dev0. Default recipes and statuses can differ from 0
 - `flahax ratio` refuses product names and `water.analysis_id` that carry control or hidden characters, and an unknown nutrient key is shown escaped, so a file cannot rewrite the terminal (#483)
 - Tests now fail if a check on stock, volume, batch pH or stability records is deleted, or if a failed or missing check reports `passed`, and CI checks that the built documentation carries the audit data (#485, #486, #487, #488).
 - Tests now fail on defects that every test passed before: blocked reagent output, a changed packaged data file or stored total nitrogen, equilibrium constants and mass balances, and 33 input refusals (#499, #500, #501, #502)
+- The retained legacy phosphate solver conserves total phosphate: six Ca and Mg complex terms applied the divalent activity coefficient twice, so species added up to 2.5 to 58 % more than the input in the tested cases; only `solve_legacy_phreeqc_macro` and `plan_legacy_phreeqc_nitric` change (#503).
 
 ## [0.7.1] - 2026-11-28
 
