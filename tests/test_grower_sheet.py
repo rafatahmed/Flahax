@@ -19,7 +19,7 @@ from flahax.report_html import render_batch_sheet, render_report
 from flahax.canonical_result import seal_summary
 from flahax.mix_results import _nutrient_rows
 from flahax.status_matrix import assemble, finding
-from flahax.grower_sheet import agronomist_rows, render_mix_sheet
+from flahax.grower_sheet import _reagent_card, agronomist_rows, render_mix_sheet
 from tests.test_growers_page import WELL
 
 NITRIC = ['HNO3:0.60:1.37:Nitric acid 60%']
@@ -210,6 +210,23 @@ class SheetTests(unittest.TestCase):
     def test_positive_doses_do_not_disappear(self):
         for value in (1e-15, 0.00001, 0.01, 1, 1000):
             self.assertGreater(float(dose_number(value, 1).replace(',', '')), 0)
+
+
+class OversizeReagentCardTests(unittest.TestCase):
+    def test_a_dose_larger_than_the_reagent_stock_is_refused_on_the_card(self):
+        volumes = {'prepared_litres': {'A': 100, 'acid': 100}}
+        chosen = {'volume_ml_per_batch': 100001, 'direction': 'acid', 'product': 'Nitric acid'}
+        summary = {
+            'status': 'ready',
+            'batch_litres': 10000,
+            'ph': {'selected': chosen, 'direction': 'acid'},
+            'volumes': volumes,
+            'tanks': {'injection_ratio': 100},
+        }
+        card = _reagent_card(summary, volumes)
+        self.assertIn('card warn', card)
+        self.assertIn('Do not prepare this stock', card)
+        self.assertNotIn('<b>Nitric acid</b>', card)
 
 
 class QualificationTests(unittest.TestCase):

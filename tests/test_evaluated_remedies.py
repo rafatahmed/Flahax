@@ -27,6 +27,7 @@ from flahax.evaluated_remedies import (
     _candidate_score,
     _joint_start_retry,
     available_product_search,
+    unresolved_requirements,
 )
 from flahax.batch_summary import summarize_batch
 from flahax.report_html import render_report
@@ -57,6 +58,15 @@ class EvaluatedRemediesTests(unittest.TestCase):
             remedy_options=options,
         )
         return plan_fertilizer_workflow(**(args | kw))
+
+    def test_equipment_that_cannot_hold_the_recipe_is_a_blocked_requirement(self):
+        def too_small(workflow):
+            return dict(error_code='too_small', message='the tank is too small')
+
+        rows = unresolved_requirements(self.run_plan(), dict(equipment_check=too_small))
+        equipment = next(row for row in rows if row['id'] == 'equipment:fit')
+        self.assertEqual(equipment['status'], 'blocked')
+        self.assertEqual(equipment['evidence']['error_code'], 'too_small')
 
     def test_available_product_search_combines_products_only_if_targets_miss(self):
         option = available_product_search([product('Ca', Ca=10), product('Mg', Mg=10)])

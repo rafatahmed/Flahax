@@ -70,6 +70,7 @@ Development checkout: 0.7.2.dev0. Default recipes and statuses can differ from 0
 - An integer too large for a float is refused by name in ratio requests, product ions (also `flahax batch --products`) and the other input checks, instead of an `OverflowError` traceback (#482)
 - `flahax ratio` refuses product names and `water.analysis_id` that carry control or hidden characters, and an unknown nutrient key is shown escaped, so a file cannot rewrite the terminal (#483)
 - Tests now fail if a check on stock, volume, batch pH or stability records is deleted, or if a failed or missing check reports `passed`, and CI checks that the built documentation carries the audit data (#485, #486, #487, #488).
+- Tests now fail on defects that every test passed before: blocked reagent output, a changed packaged data file or stored total nitrogen, equilibrium constants and mass balances, and 33 input refusals (#499, #500, #501, #502)
 
 ## [0.7.1] - 2026-11-28
 
