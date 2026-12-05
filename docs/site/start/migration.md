@@ -1,9 +1,9 @@
 # Migrate saved workflows
 
-This guide covers upgrading **from 0.7.0 to 0.7.1** (first section) and **from 0.6.0 to 0.7.0**
-(the table after it). 0.7.1 was published on 2026-11-28; the latest publication recorded in
-[release evidence](../evidence/release-evidence.md) is 0.7.0. Historical tests and benchmark
-downloads describe their own revisions.
+This guide covers upgrading **from 0.7.1 to 0.7.2** (first section), **from 0.7.0 to 0.7.1**
+and **from 0.6.0 to 0.7.0** (the tables after it). 0.7.2 is a prepared, unpublished candidate;
+the latest publication recorded in [release evidence](../evidence/release-evidence.md) is 0.7.1.
+Historical tests and benchmark downloads describe their own revisions.
 
 ## Recalculate before accepting
 
@@ -23,7 +23,9 @@ remain separate; field evidence is not invented to complete software work.
 
 ## From 0.7.1 to 0.7.2
 
-Development checkout 0.7.2.dev0 (unreleased).
+Recalculate every saved recipe: a default recipe and its status can differ. The [0.7.2 release
+notes](https://github.com/rafatahmed/Flahax/blob/main/docs/releases/0.7.2.md) explain each change.
+0.7.2 is prepared, not yet published.
 
 | Area | Migration action | Check |
 |---|---|---|
@@ -34,6 +36,16 @@ Development checkout 0.7.2.dev0 (unreleased).
 | Three formula targets corrected | Pepper (Howard Resh) stores sulfur 120.1499 (was 360) and iron 2.25 (was 5); Tomato Stage.3 stores calcium 197 (was 400); Hoagland solution stores molybdenum 0.01 (was 0.05). A saved recipe fitted to one of them is recalculated with the new targets; recipes for the other 10 formulas, including DEFAULT, are unchanged by this. | Recalculate saved Pepper, Tomato Stage.3 and Hoagland solution recipes; tests.test_packaged_catalogue. |
 | One source for statuses | `statuses['formulation']`, `statuses['ph']`, the stage statuses and the warnings are now written from the same findings as the matrix, so a `ready` recipe has no stage under review and no "targets missed" warning; a review is listed once, in the matrix (the `formulation:` and `ph_adjustment:` warnings are gone). `statuses['formulation']` is `infeasible` only for a miss outside the range or a declared maximum, and `statuses['stock']` is `qualified` when the preparation fits. An ion that comes only from the water, or whose product share is under 1 %, no longer needs a declared maximum. | Read `matrix` for reasons; tests.test_status_consistency, tests.test_water_only_incidental. |
 | Stock status | `summary['statuses']['stock']` is `does_not_fit` (was `blocked`) when the stock cannot be held or dissolved with the declared equipment. | Read `statuses['stock']` and `matrix.preparation` together; test for `does_not_fit`, not `blocked`. |
+| Product catalogue | The packaged catalogue has 30 products: Calmag, a calcium magnesium nitrate, is new. A search over the whole catalogue can now choose it; name your products to keep a 0.7.1 selection. | [Inventory](../models/material-inventory.md); tests.test_packaged_catalogue |
+| Conductivity range | The EC range is narrower where phosphate lies beyond the ionic strength of its fit. Do not compare a saved range with a new one as if the water had changed. | tests.test_ec_fit_domain |
+| pH acid masses | The four pH acids take their molar masses from `composition.ATOMIC` (sulfuric acid 98.07168 g/mol, was 98.07848; the others move by at most 0.0021 %). A rounded reagent dose can move by one step; recalculate. | [Mass convention](../models/material-mass-convention.md); tests.test_equilibrium_reference |
+| Legacy phosphate models | `solve_legacy_phreeqc_macro` and `plan_legacy_phreeqc_nitric` now conserve total phosphate and count every proton carrier, so their results and doses differ from 0.7.1. Recalculate anything taken from them. | tests.test_reference_fixtures |
+| Water files | Refused by name: more than 2 kg of water per litre, a number too large for a float, an `id` that is empty or has control or hidden characters, a `below_detection` that is not an object or is above 2,000,000 mg/L, a repeated JSON key and an unknown top-level field. Correct the file. | [File formats](../reference/file-formats.md); tests.test_water_file_inputs, tests.test_input_hardening |
+| Ratio inputs | `flahax ratio`, `workflow` and `SolventBasis` refuse more than 2 kg of water per litre; oversized integers and product names or `water.analysis_id` with control or hidden characters are refused. | tests.test_ratio_input_limits |
+| Other files | A control character in a product, fertilizer or catalogue name, a UTF-8 byte-order mark on standard input, over-deep JSON and files over 10 MB end in a named error instead of a traceback. | tests.test_input_hardening |
+| Output folders | An output folder is checked first and written whole; a saved item is not silently replaced by another session. A script that relied on a partial folder must read the error. | tests.test_safe_outputs |
+| Stock search counts | `assignments_evaluated` and `max_assignments` count only layouts that keep the separations and use every tank of the count; the chosen layout is unchanged. | tests.test_stock_assignments |
+| Irrigation EC | `compare_measured_ec` answers whether a measurement is inside a predicted range; the irrigation EC functions refuse wrong types and non-finite or negative results. | tests.test_irrigation_ec |
 
 ## From 0.7.0 to 0.7.1
 

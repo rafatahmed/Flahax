@@ -1,6 +1,6 @@
 # Release readiness
 
-## Published 0.7.1 and development 0.7.2.dev0
+## Published 0.7.1 and prepared 0.7.2
 
 Published **0.7.1** (2026-11-28), tag `v0.7.1`, identifies
 `a95cfa9ca3462cb0ea4190112dbcee1c3f02b436`. See the
@@ -8,18 +8,22 @@ Published **0.7.1** (2026-11-28), tag `v0.7.1`, identifies
 [release notes](releases/0.7.1.md) and [migration guide](site/start/migration.md#from-070-to-071).
 The version DOI is [10.5281/zenodo.24615878](https://doi.org/10.5281/zenodo.24615878).
 
-This checkout opens **0.7.2.dev0**, unpublished development. It is not a new release and does
-not inherit qualification for changed source. No numerical chemistry, reference data or recipe
-targets change in this step.
+This checkout prepares **0.7.2**, an unpublished release candidate. It is not published
+and does not inherit the qualification of 0.7.1 for changed source: its evidence is the
+[0.7.2 preparation record](site/evidence/release-evidence.md#072-preparation-2026-12-05), and
+the committed head of the release pull request needs its own hosted checks. See the
+[0.7.2 release notes](releases/0.7.2.md) and the
+[migration guide](site/start/migration.md#from-071-to-072).
 
 | Item | Current disposition |
 |---|---|
-| Released source and CI | Main a95cfa9 passes 26 Test jobs; protected publisher 46097514014 passes all eight jobs. |
-| Delivered artifacts | Actual PyPI downloads match the build artifact byte for byte; a fresh wheel install passes version, API, resource, `recommend` and `flahax batch` checks. |
-| Archive/documentation | Zenodo version DOI archives the exact tag (880 files identical in size and CRC to the tag's source zip); tagged and stable Read the Docs builds show 0.7.1. |
-| Development identity | Project, runtime, manual and generated API reference identify 0.7.2.dev0. Citation and published installation guidance retain 0.7.1. |
+| Released source and CI | Main a95cfa9 (0.7.1) passes 26 Test jobs; protected publisher 46097514014 passes all eight jobs. |
+| Delivered artifacts | Actual 0.7.1 PyPI downloads match the build artifact byte for byte; a fresh wheel install passes version, API, resource, `recommend` and `flahax batch` checks. |
+| Archive/documentation | The 0.7.1 Zenodo version DOI archives the exact tag; tagged and stable Read the Docs builds show 0.7.1. |
+| Candidate identity | Project, runtime, manual and generated API reference identify 0.7.2; the changelog section is "not yet released". Citation and README state that no version DOI or date is assigned, and published installation guidance retains 0.7.1. |
+| 0.7.2 evidence | Main run 47526942974 on `3c606e4e`: 25 of 25 jobs; local run on `e8858a2d` (Python 3.14): 285 of 285 test modules, live PHREEQC replay, reference re-capture and clean wheel/sdist verification pass. |
 | Physical validation (#41) | Independent preparation/assay/crop evidence remains separate; no physical-accuracy or dosing-certification claim. |
-| Future publication | This record creates no tag or upload. Any later release requires its own qualification and explicit approval. |
+| Future publication | This preparation creates no tag or upload. Tag, GitHub Release and package publication need explicit maintainer approval, then the publication receipts are recorded. |
 
 Historical records below retain their original revisions and publication facts.
 

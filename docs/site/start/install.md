@@ -10,9 +10,10 @@ python -m venv .venv
 python -m pip install flahax
 ```
 
-Published **0.7.0** (2026-11-19) is available with
-`python -m pip install flahax==0.7.1`. This source checkout is **0.7.2.dev0**,
-unpublished development; install a reviewed checkout with `python -m pip install .`.
+Published **0.7.1** (2026-11-28) is available with
+`python -m pip install flahax==0.7.1`, which is not the 0.7.2 candidate. This source
+checkout is **0.7.2**, an unpublished release-preparation candidate; install a reviewed checkout
+with `python -m pip install .`.
 Check `flahax --version` and do not silently substitute versions.
 
 ## Check what is installed

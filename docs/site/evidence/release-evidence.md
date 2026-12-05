@@ -6,9 +6,10 @@ which revision, and with what result. Newest first.
 :::{note}
 **Current published release: 0.7.1**, dated 2026-11-28.
 The exact tag, publisher, artifact hashes and installed checks are recorded
-[below](#071-publication-2026-11-28). This checkout is **0.7.2.dev0**, unpublished
-development. Published 0.7.1 evidence applies to its tagged revision and actual
-artifacts; it does not certify later development changes.
+[below](#071-publication-2026-11-28). This checkout is **0.7.2**, an unpublished
+release-preparation candidate ([preparation](#072-preparation-2026-12-05)). Published 0.7.1
+evidence applies to its tagged revision and actual artifacts; it does not certify later
+changes.
 FlahaX is a planning and verification prototype: computational evidence is not
 laboratory/field validation and does not authorize dosing or deployment.
 See the [migration guide](../start/migration.md) and
@@ -27,6 +28,7 @@ They are kept here because the records cite them.
 
 | Version | Date | Status | Record |
 |---|---|---|---|
+| 0.7.2 | | Prepared, unpublished | [Preparation](#072-preparation-2026-12-05) |
 | 0.7.1 | 2026-11-28 | Published, latest recorded | [Publication](#071-publication-2026-11-28), [preparation](#071-preparation-2026-11-28) |
 | 0.7.0 | 2026-11-19 | Published | [Publication](#070-publication-2026-11-19) |
 | 0.6.0 | 2026-10-24 | Published | [Publication](#060-publication-2026-10-24) |
@@ -34,6 +36,27 @@ They are kept here because the records cite them.
 | 0.4.0 | 2026-10-17 | Published | [Publication](#040-publication-2026-10-17), [preparation](#040-preparation-2026-10-17) |
 | 0.3.1 | 2026-10-17 | Published | [Publication](#031-publication-2026-10-17), [release audit](#031-release-audit-2026-10-17), [documentation audit](#031-documentation-audit-2026-10-02), [preparation](#031-preparation-2026-10-01) |
 | 0.3.0 | 2026-09-27 | Yanked 2026-10-17 | [Publication exception](#030-authorized-publication-exception-2026-09-27), [automated evidence](#030-automated-evidence), [P2/P3 acceptance](#p2p3-end-to-end-numerical-acceptance), [continuation](#package-and-delivery-continuation-2026-09-27), [cleanup](#030-release-readiness-cleanup), [preparation](#030-preparation) |
+
+## 0.7.2 preparation (2026-12-05)
+
+Not published: no tag, GitHub Release, upload or version DOI exists for 0.7.2.
+
+[Main CI 47526942974](https://github.com/rafatahmed/Flahax/actions/runs/47526942974) passed
+all 25 jobs on `3c606e4e`, the source before the version and wording change.
+
+Local checks on the candidate commit `e8858a2d`, in a clean detached worktree on Windows with
+Python 3.14.0:
+
+| Check | Result |
+|---|---|
+| Test modules, run one by one without coverage | 285 of 285 pass: 2502 tests, 6 skipped |
+| Live replay with pinned PHREEQC 3.8.6 (`tests.test_product_phreeqc`, `tests.test_acid_reference`) | 6 tests pass |
+| Product reference re-capture (`tools/phreeqc_evidence.py`) | 58 of 58 files match the stored ones, apart from paths, run times, hashes and separator lines |
+| `tools/verify_distribution.py` | Isolated wheel and sdist installs, resources, public APIs and both command entry points pass |
+
+Not run locally: coverage, Python 3.11 to 3.13, Linux, macOS and the Sphinx build. The release
+pull request's hosted checks cover them. The commit that adds this record changes only these
+two release records.
 
 ## 0.7.1 publication (2026-11-28)
 
