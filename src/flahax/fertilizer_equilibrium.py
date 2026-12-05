@@ -417,14 +417,28 @@ def solve_legacy_phreeqc_macro(
 
 
 def _alkalinity(result: FertilizerEquilibrium) -> float:
-    s = result.species
+    """Protons the solution can take up down to the CO2, H2PO4-, NH4+
+    and H2O references, phosphate complexes included.
+    """
+    s, a = result.species, result.activities
+    g1 = davies_gamma(1, result.ionic_strength)
+    po4, hpo4 = a["PO4-3"], a["HPO4-2"]
+    complexes = (
+        2 * (10.0**LOG_BETA_CA_PO4 * a["Ca+2"] + 10.0**LOG_BETA_MG_PO4 * a["Mg+2"]) * po4 / g1
+        + (10.0**LOG_BETA_CA_HPO4 * a["Ca+2"] + 10.0**LOG_BETA_MG_HPO4 * a["Mg+2"]) * hpo4
+        + 10.0**LOG_BETA_NA_HPO4 * a["Na+"] * hpo4 / g1
+    )
+    h3po4 = 10.0**LOG_BETA_H3PO4_25C * po4 * a["H+"] ** 3
     return (
         s["HCO3-"]
         + 2 * s["CO3-2"]
         + s["HPO4-2"]
         + 2 * s["PO4-3"]
-        + result.activities["OH-"] / davies_gamma(1, result.ionic_strength)
-        - result.activities["H+"] / davies_gamma(1, result.ionic_strength)
+        + complexes
+        + s["NH3"]
+        - h3po4
+        + a["OH-"] / g1
+        - a["H+"] / g1
     )
 
 

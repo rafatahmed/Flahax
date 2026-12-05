@@ -11,10 +11,10 @@
   "inputSha256": "2a217f9da0cc6e012aece35f6abaabd136d098ec933590b5547e561455a6c774",
   "expected": {
     "absoluteTolerance": 0,
-    "toleranceBasis": "Each limit is 1.2 times the difference between the compared FlahaX model and these values measured on 2026-12-05, rounded up to two significant figures. Values without a limit here are inputs of both calculations and must match exactly. The compared legacy model has CaSO4 as its only sulfate pair and no Mg, Na or K sulfate or Mg bicarbonate pairs, which widens the free magnesium and sulfate limits. Its nitric acid planner leaves the phosphate complexes out (#507); tighten that limit when it counts them.",
+    "toleranceBasis": "Each limit is 1.2 times the difference between the compared FlahaX model and these values measured on 2026-12-05, rounded up to two significant figures. Values without a limit here are inputs of both calculations and must match exactly. The compared legacy model has CaSO4 as its only sulfate pair and no Mg, Na or K sulfate or Mg bicarbonate pairs, which widens the free magnesium and sulfate limits. The nitric acid limit was measured again on 2026-12-05, after the planner counted the phosphate complexes, NH3 and H3PO4 (#507, #510).",
     "tolerances": {
       "ionicStrength": {"relative": 0.057},
-      "nitricAcidMolal": {"relative": 0.12},
+      "nitricAcidMolal": {"relative": 0.002},
       "freeCalciumMolal": {"relative": 0.0055},
       "freeMagnesiumMolal": {"relative": 0.11},
       "freePhosphateMolal": {"relative": 0.045},
