@@ -15,6 +15,7 @@ from .calculated_ph import calculate_equilibrium_ph
 from .canonical_result import CanonicalResult
 from .composition import InputError, product_name_collision, validate_profile, validate_targets
 from .delivery_contracts import DeliveryError
+from .progress import report
 from .delivery_quantities import SolventBasis, VolumeLitres, final_solution_recipe
 from .engine import recommend, gap_for, load_library
 from .inputs import finite
@@ -100,6 +101,14 @@ class FertilizerWorkflow:
 
 # Stages that plan a reagent to one pH point. They do not pick a point from an interval.
 POINT_PH_STAGES = ('nitric', 'titration', 'acid_selection')
+# What a progress line says while each stage runs (#525).
+STAGE_PROGRESS = {
+    'chemistry': 'checking the chemistry of the mix',
+    'titration': 'planning the acid',
+    'acid_selection': 'choosing the acid',
+    'ph_adjustment': 'fitting the recipe and pH together',
+    'volumetric_stocks': 'sizing the stock solutions',
+}
 
 
 def _positive(value, name):
@@ -406,6 +415,7 @@ def plan_fertilizer_workflow(
     stages = output.stages
 
     def run(name, action):
+        report(STAGE_PROGRESS.get(name, name.replace('_', ' ')))
         if ph_interval is not None and name in POINT_PH_STAGES:
             stages[name] = WorkflowStage(
                 'blocked',

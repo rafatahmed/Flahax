@@ -9,6 +9,10 @@ from its predecessor. Detailed notes retain sources, limitations and migration.
 
 Development checkout: 0.7.3.dev0.
 
+### Added
+
+- `flahax batch` and `flahax ratio` write progress lines to standard error while they calculate (for example `pH and recipe search, iteration 13/60`, `scanning strength 12/33`, `uncertainty scenario 40/128`), at most one a second; `--quiet` turns them off, and `flahax mix` shows the stage next to its spinner. Results and standard output are unchanged; there is no time limit (#525)
+
 ### Changed
 
 - `examples/steiner-nutrient-reserve-search.json` searches strength to 0.01 mmol/L (was 0.00001), so it finishes in about 4 minutes (it did not finish in 290 s before); it now reports 1.262 mmol/L (was about 1.268), and the benchmark run times it with its own search settings (#522)

@@ -12,6 +12,7 @@ from .composition import ATOMIC, parse_formula
 from .delivery_contracts import DeliveryError
 from .float_sum import float_sum
 from .inputs import finite
+from .progress import report
 from .ratio_verification import BASIS, ELEMENTS, VALENCES
 from .ratio_products import LABELS
 from .product_conversion import MOLAR_MASS
@@ -137,7 +138,7 @@ def verify_uncertainty(recipe, options, *, effective_bounds=None):
     failures = set()
     result["all_scenario_ph_in_range"] = True
     try:
-        for doses in itertools.product(*bounds):
+        for index, doses in enumerate(itertools.product(*bounds)):
             batch = [
                 float_sum(d * vector[i] for d, vector in zip(doses, vectors)) for i in range(6)
             ]
@@ -158,7 +159,12 @@ def verify_uncertainty(recipe, options, *, effective_bounds=None):
                 )
                 if abs(actual - target) > 1e-10 + options["ratio_relative_tolerance"] * target:
                     failures.add("nutrient_ratios")
-            for volume in volumes:
+            for offset, volume in enumerate(volumes, 1):
+                report(
+                    "uncertainty scenario",
+                    index * len(volumes) + offset,
+                    result["planned_scenarios"],
+                )
                 concentration = float_sum(batch) / volume
                 concentration_range = [
                     min(concentration_range[0], concentration),

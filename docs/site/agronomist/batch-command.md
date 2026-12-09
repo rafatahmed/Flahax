@@ -176,6 +176,16 @@ flahax batch --formula "Tomato (Howard Resh)" --water well.json --water-share 8 
   records the search mode and the equipment it was held to (`remedies.mode`,
   `remedies.declared_equipment`).
 
+While it calculates, `flahax batch` writes progress lines to standard error, for
+example `flahax batch: pH and recipe search, iteration 13/60`: each new stage at
+once, then at most one line a second. Standard output, the summary and the sheets
+do not change; `--quiet` turns the lines off. The interactive `flahax mix` shows the
+same stage next to its spinner. There is no time limit: the search stops by its own
+iteration and step counts. Measured on 2026-12-09 (Windows 11 desktop, CPython
+3.14), the 13 packaged formulas took 1 to 23 s each with reverse-osmosis water
+(median about 6 s), where the pH and recipe search does most of its work, and 3 to
+7 s with a hard well water.
+
 All options are listed in [batch report, sheet and tanks](reading-results.md).
 
 

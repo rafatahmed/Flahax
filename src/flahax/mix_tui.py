@@ -463,14 +463,21 @@ class TuiPrompts(Prompts):
 
 
 def calculate(prompts, work):
-    """Run ``work`` on a thread while a spinner shows; Esc asks to quit.
-    Returns its result.
+    """Run ``work`` on a thread while a spinner and the stage it reports show;
+    Esc asks to quit. Returns its result.
     """
+    from .progress import describe, reporting
+
     outcome = {}
+    stage = {'text': None}
+
+    def listen(name, done, total):
+        stage['text'] = describe(name, done, total)
 
     def run():
         try:
-            outcome['value'] = work()
+            with reporting(listen):
+                outcome['value'] = work()
         except BaseException as exc:  # handed to the screen thread below
             outcome['error'] = exc
 
@@ -478,7 +485,10 @@ def calculate(prompts, work):
     worker.start()
     turn, ahead = 0, []
     while worker.is_alive():
-        prompts.wizard.messages = [f'{SPINNER[turn % 4]} {CALCULATING}']
+        message = f'{SPINNER[turn % 4]} {CALCULATING}'
+        if stage['text']:
+            message += f': {stage["text"]}'
+        prompts.wizard.messages = [message]
         prompts._draw(None)
         turn += 1
         key = prompts.term.read_key()

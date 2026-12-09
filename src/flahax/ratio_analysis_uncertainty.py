@@ -15,6 +15,7 @@ from .aqueous_model import solve
 from .delivery_contracts import DeliveryError
 from .float_sum import float_sum
 from .inputs import finite
+from .progress import report
 from .product_conversion import MOLAR_MASS
 from .ratio_products import LABELS, VALENCES, reconstruct_products
 from .ratio_water import BASIS, account_water
@@ -520,6 +521,7 @@ def verify_analysis_uncertainty(recipe, options):
     result["inorganic_carbon_mol_kg_range"] = None
     try:
         for index, point in enumerate(points):
+            report('uncertainty scenario', index + 1, len(points))
             values = {
                 name: dimensions[name][0] + x * (dimensions[name][1] - dimensions[name][0])
                 for name, x in zip(names, point)

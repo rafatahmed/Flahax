@@ -10,7 +10,7 @@ This page shows the help of each command exactly as FlahaX prints it (generated 
 The entry point: every command, with examples.
 
 ```text
-usage: flahax [-h] [--version] [--interactive] [COMMAND]
+usage: flahax [-h] [--version] [--interactive] [--quiet] [COMMAND]
 
 FlahaX: fertilizer recipe, pH and A/B stock tanks from your water and crop formula.
 
@@ -31,6 +31,7 @@ options:
   -h, --help     show this help message and exit
   --version      show program's version number and exit
   --interactive  ask for the inputs of workflow, ec or size instead of reading JSON
+  --quiet        do not print ratio progress lines to standard error
 
 Examples:
   flahax mix                        start a new batch, full screen in a terminal
@@ -98,7 +99,7 @@ usage: flahax batch [-h] [--formula FORMULA | --crop CROP | --targets TARGETS |
                     [--alternative-search-budget ALTERNATIVE_SEARCH_BUDGET]
                     [--confirmed-product CATALOGUE_ID]
                     [--max-solid-reagent-grams MAX_SOLID_REAGENT_GRAMS] [--products PRODUCTS]
-                    [--reagents REAGENTS] [--rules RULES] [--output OUTPUT]
+                    [--reagents REAGENTS] [--rules RULES] [--output OUTPUT] [--quiet]
 
 ``flahax batch``: one formula and one water to a report, a batch
 sheet and a JSON summary (#79).
@@ -210,4 +211,5 @@ options:
                         including when empty. Explicit --acid certificates are added to this list.
   --rules RULES         JSON array of extra compatibilityRule records separating products
   --output OUTPUT       new directory for report.html, batch-sheet.html and summary.json
+  --quiet               do not print progress lines to standard error while calculating
 ```

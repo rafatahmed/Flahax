@@ -12,6 +12,29 @@ PowerShell accepts the same input through Get-Content.
 
     Get-Content examples/steiner-ratio.json -Raw | python -m flahax ratio
 
+### Running time and progress
+
+A fixed-strength recipe takes under a second. Preparation uncertainty and strength
+searches take longer, because every candidate is checked again. While it works,
+`flahax ratio` writes progress lines to standard error, for example
+`flahax ratio: scanning strength 12/33` or `flahax ratio: uncertainty scenario 40/128`:
+each new stage at once, then at most one line a second. Standard output is unchanged;
+`--quiet` turns the lines off. There is no time limit: a search stops by its scan
+points, its strength tolerance and its scenario budget.
+
+Measured on 2026-12-09 (Windows 11 desktop, CPython 3.14). The same run varied by up
+to about three times with the load on the machine.
+
+| Example | Time |
+|---|---|
+| `steiner-ratio.json`, `steiner-ratio-ph-range.json`, `steiner-commercial-ratio.json`, `steiner-real-water.json` | under 1 s |
+| `steiner-ratio-search.json` | 7–20 s |
+| `steiner-grade-uncertainty.json`, `steiner-elemental-uncertainty.json`, `steiner-10-litre-lab-records.json`, `steiner-physical-uncertainty.json`, `steiner-commercial-uncertainty.json` | 6–16 s |
+| `steiner-documented-assay-uncertainty.json`, `steiner-volumetric-product-stocks.json`, `steiner-nutrient-limits.json`, `steiner-blend-uncertainty.json` | 22–34 s |
+| `steiner-ratio-uncertainty.json` | about 2 minutes |
+| `steiner-ratio-stock-search.json` | about 3.5 minutes |
+| `steiner-nutrient-reserve-search.json` | about 4 minutes |
+
 Cation shares are K, Ca and Mg equivalents. Anion shares are nitrate, total phosphate on the H2PO4 reporting basis, and sulfate equivalents. Each list is independently normalized. counted_mmol_l sums the six analytical amounts. pH, batch volume, explicit water input and final water mass are required. The example explicitly approximates 10 litres of final dilute solution as containing 10 kg water.
 
 The supported preparation uses pure KH2PO4, Ca(NO3)2.4H2O, MgSO4.7H2O, Mg(NO3)2.6H2O, KNO3 and KOH. Amounts are calculated from each chemical formula using the existing atomic-weight table. A target requiring negative amounts or other sources returns ratio_allocation_infeasible. An explicit measured-water inventory and optional HNO3 are now supported as described below.
