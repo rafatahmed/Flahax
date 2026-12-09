@@ -40,6 +40,7 @@ class PerformanceBudgetTests(unittest.TestCase):
     def test_work_counts_stay_inside_their_ceilings(self):
         budgets = json.loads(pb.BUDGETS.read_text(encoding='utf-8'))
         counts = pb.measure_counts()
+        counts.update(pb.measure_search_counts())
         first = pb.run_process(1)[0]
         counts['import.flahax_modules'] = first['flahax_modules_after_import']
         counts['first_call.flahax_modules'] = first['flahax_modules_after_first_call']
@@ -93,15 +94,62 @@ class PerformanceBudgetTests(unittest.TestCase):
             self.assertNotIn('PYTHONDONTWRITEBYTECODE', pb.bytecode_environment())
         self.assertGreater(pb.calibration(), 0)
 
+    def test_search_counts_cover_an_ro_batch_and_the_ratio_search(self):
+        budgets = json.loads(pb.BUDGETS.read_text(encoding='utf-8'))['counts']
+        for name in (
+            'solves',
+            'newton_iterations',
+            'charge_gradients',
+            'refinements',
+            'joint_evaluations',
+            'joint_iterations',
+        ):
+            self.assertIn(f'{pb.SEARCH}.{name}', budgets)
+        for name in ('solves', 'newton_iterations', 'strength_evaluations'):
+            self.assertIn(f'{pb.RATIO_SEARCH}.{name}', budgets)
+        # A search count gets 10 percent, at least 2, like Newton iterations (#524).
+        self.assertEqual(pb.count_ceiling(f'{pb.SEARCH}.solves', 330), 363)
+        self.assertEqual(pb.count_ceiling(f'{pb.SEARCH}.refinements', 2), 4)
+        self.assertEqual(pb.count_ceiling(f'{pb.RATIO_SEARCH}.solves', 3905), 4296)
+
+    def test_search_counting_restores_the_solver_after_an_error(self):
+        from flahax import aqueous_model, joint_active_set, joint_sensitivity
+
+        originals = (
+            aqueous_model._solve,
+            joint_sensitivity._charge_gradient,
+            joint_active_set._face_direction,
+        )
+        with self.assertRaises(RuntimeError):
+            with pb.counted_search_work():
+                raise RuntimeError('injected')
+        self.assertEqual(
+            (
+                aqueous_model._solve,
+                joint_sensitivity._charge_gradient,
+                joint_active_set._face_direction,
+            ),
+            originals,
+        )
+
     def test_a_real_measurement_has_counts_timings_and_metadata(self):
-        measured = pb.measure(1)
+        # The searches themselves are measured once, in the count test above.
+        with patch.object(pb, 'measure_search_counts', return_value={'search.solves': 1}):
+            measured = pb.measure(1)
+        self.assertEqual(measured['counts']['search.solves'], 1)
         self.assertEqual(measured['counts']['import.flahax_modules'], 0)
         self.assertEqual(sorted(measured['timings']), sorted(pb.TIMED))
         self.assertEqual(measured['metadata']['repeats'], 1)
         self.assertTrue(measured['metadata']['bytecode_precompiled'])
 
     def test_running_the_file_as_a_script_measures_and_exits_cleanly(self):
-        with patch('sys.argv', ['performance_budgets', 'measure', '--repeats', '1']):
+        # The script run uses stand-ins for the two searches, which the count test measures.
+        batch = {'ph': {'selected': {'joint': {'evaluations': 1, 'iterations': 1}}}}
+        with (
+            patch('sys.argv', ['performance_budgets', 'measure', '--repeats', '1']),
+            patch('flahax.batch_request.run_batch', return_value=batch),
+            patch('flahax.planning_cli.execute', return_value={'evaluation_count': 1}),
+        ):
             with contextlib.redirect_stdout(io.StringIO()):
                 with self.assertRaises(SystemExit) as raised:
                     runpy.run_path(pb.__file__, run_name='__main__')

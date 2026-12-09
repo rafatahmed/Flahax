@@ -1,5 +1,11 @@
 {
  "counts": {
+  "batch_ro_tomato_stage_2.charge_gradients": 114,
+  "batch_ro_tomato_stage_2.joint_evaluations": 198,
+  "batch_ro_tomato_stage_2.joint_iterations": 16,
+  "batch_ro_tomato_stage_2.newton_iterations": 4244,
+  "batch_ro_tomato_stage_2.refinements": 4,
+  "batch_ro_tomato_stage_2.solves": 363,
   "first_call.flahax_modules": 17,
   "import.flahax_modules": 0,
   "ph_grid.cold_iterations": 372,
@@ -11,7 +17,10 @@
   "products_mixed_products.iterations": 47,
   "products_mixed_products.solves": 1,
   "products_mixed_target_ph_nitric.iterations": 115,
-  "products_mixed_target_ph_nitric.solves": 9
+  "products_mixed_target_ph_nitric.solves": 9,
+  "ratio_search_steiner.newton_iterations": 69896,
+  "ratio_search_steiner.solves": 4296,
+  "ratio_search_steiner.strength_evaluations": 55
  },
  "max_warm_over_cold": 0.6,
  "measured_timings": {
@@ -31,7 +40,7 @@
    "relative_median": 0.2292
   }
  },
- "note": "Counts are ceilings: the measured value for modules and solves (so one extra module or solve fails), the measured value plus 10 percent (at least 2) for Newton iterations, which can differ by a step between platform math libraries. The total module count depends on the Python version and is recorded only. Timings are medians relative to a fixed calibration loop, budgeted at 3 times the measured value. Regenerate only for an intended change: python -m tools.performance_budgets write-budgets",
+ "note": "Counts are ceilings: the measured value for modules and solves (so one extra module or solve fails), the measured value plus 10 percent (at least 2) for Newton iterations, which can differ by a step between platform math libraries, and for every count of the RO batch search (batch_ro_tomato_stage_2) and the ratio strength search (ratio_search_steiner), long nonlinear searches whose path can differ slightly between Python versions. The total module count depends on the Python version and is recorded only. Timings are medians relative to a fixed calibration loop, budgeted at 3 times the measured value. Regenerate only for an intended change: python -m tools.performance_budgets write-budgets",
  "recorded_with": {
   "bytecode_precompiled": true,
   "calibration_ms": 16.714,
