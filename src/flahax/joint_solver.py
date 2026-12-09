@@ -25,6 +25,10 @@ from .engine import nnls
 
 # Distinct cold evaluations kept per search; beyond this the search simply re-solves.
 _OUTCOME_LIMIT = 8192
+# A refinement along a binding cap is kept only if it lowers the relative stationarity
+# residual below this fraction; smaller gains fall back to the plain whole-mix step
+# (#523: 13 refinements at 7.126e-3 took 50 s where one plain step reached 3.9e-7).
+_REFINE_DECREASE = 0.9
 
 
 def _constraints(problem, scales):
@@ -995,7 +999,10 @@ def _search_joint_problem(
                             stationarity_tolerance,
                             active_bound_tolerance,
                         )
-                        return trial_check['relativeResidual'] < stationary['relativeResidual']
+                        return (
+                            trial_check['relativeResidual']
+                            < _REFINE_DECREASE * stationary['relativeResidual']
+                        )
 
                     has_active_cap = any(
                         item['constraint'] >= n and constraints[item['constraint']][1] >= 0
