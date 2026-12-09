@@ -26,6 +26,7 @@ from .result_wording import (
     miss_difference,
     difference_text,
     missed_rows,
+    target_attainment,
     nitrogen_paragraphs,
     ph_goal,
     qualification_lines,
@@ -200,6 +201,7 @@ def render_report(summary):
     ph, chem, ec, tanks = s['ph'], s['chemistry'], s['ec'], s['tanks']
     targets = [r for r in f['rows'] if r['target'] is not None]
     missed = missed_rows(s)
+    inside = target_attainment(s)[1]
     missed_symbols = {r['symbol'] for r in missed}
     body = (
         '<header><div class="eyebrow">FlahaX '
@@ -219,12 +221,7 @@ def render_report(summary):
         + _card(
             'Targets met',
             'No' if missed else 'Yes',
-            f'{len(missed)} missed'
-            + (
-                f', {len(f["unmet"]) - len(missed)} inside the declared range'
-                if len(f['unmet']) > len(missed)
-                else ''
-            ),
+            f'{len(missed)} missed' + (f', {inside} inside the declared range' if inside else ''),
         )
         + _card(
             'Feed pH',

@@ -19,6 +19,12 @@ Development checkout: 0.7.3.dev0.
 - A batch on reverse-osmosis water calculates about twice as fast (13-formula median 11.4 s to 6.0 s): the search keeps a step along a binding cap only when it improves stationarity by more than 10 %. Statuses, target fit and doses to 0.1 g are unchanged; doses can differ by up to 9 mg and recipe identities change, so recalculate saved RO recipes (#523)
 - The performance budgets checked by every test run now also count the work of a reverse-osmosis batch (Tomato Stage.2: solves, Newton iterations, charge gradients, cap refinements, joint evaluations) and of `examples/steiner-ratio-search.json`, so a change that makes these searches do more work fails the tests (#524)
 
+### Fixed
+
+- The batch report and sheet say "Nutrient targets met" with the card's definition: a miss inside the declared range counts as met, and the sentence and the formulation explanation give how many targets are inside the range. With no range, a miss is still a miss (#519)
+- When the pH reagent refit changes the recipe, "Before adjustment" gives the pH of the recipe to weigh and names the first recipe's pH beside it, matching the reagent line (#520)
+- After a pH reagent refit, product notes describe the recipe to weigh: stored-assay notes and the counterion sodium note are written again from its products and doses, and an "is included" note stays only for a product still dosed (#521)
+
 ## [0.7.2] - 2026-12-05
 
 A reliability update for growers, agronomists and developers: a status matrix with a separate

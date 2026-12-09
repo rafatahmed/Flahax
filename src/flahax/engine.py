@@ -1218,6 +1218,14 @@ def provenance(record: dict) -> dict:
     }
 
 
+def counterion_note(sodium_mg_per_l):
+    """The warning for formula counterion sodium in a recipe."""
+    return (
+        "Fit includes formula counterion sodium (chelates D2, "
+        f"CH - micro borax/molybdate): {sodium_mg_per_l:.4f} mg/L."
+    )
+
+
 def recipe_report(
     rows: list[dict], grams: list[float], warnings: list[str], maxima: dict | None = None
 ) -> dict:
@@ -1415,10 +1423,7 @@ def recommend(
         [(by_id[item["id"]], item["gramsPerLitre"]) for item in solved["salts"]]
     )
     if counterion_na > 0:
-        warnings.append(
-            "Fit includes formula counterion sodium (chelates D2, "
-            f"CH - micro borax/molybdate): {counterion_na:.4f} mg/L."
-        )
+        warnings.append(counterion_note(counterion_na))
     solved.update(recipe_report(solved["rows"], solved["grams"], warnings, maxima))
     name_sources(solved, solved["salts"], salts, water)
     solved["ammoniumLimit"] = ammonium_limit

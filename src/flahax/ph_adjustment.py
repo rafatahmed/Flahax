@@ -22,7 +22,7 @@ from dataclasses import dataclass, replace
 from collections.abc import Callable, Mapping, Sequence
 
 from .aqueous_model import AqueousResult, solve
-from .composition import ATOMIC, formula_mass
+from .composition import ATOMIC, assay_drift, formula_mass
 from .float_sum import float_sum
 from .inputs import finite
 from .nitrogen import fitted_targets
@@ -36,12 +36,17 @@ from .engine import (
     recipe_report,
     diagnose,
     charge_report,
+    counterion_note,
 )
 from .nitrogen import total_n_report
 from .nutrient_acceptance import assess_incidental, assessed_limits, name_sources
 from .requirement_fit import PH_TOLERANCE, met  # a pH within 1e-4 is met (G25)
 from .root_finding import shrink_bracket
-from .product_conversion import component_nutrient_masses, material_inventory
+from .product_conversion import (
+    component_nutrient_masses,
+    counterion_sodium_mg_per_l,
+    material_inventory,
+)
 from .saturation_policy import assess_saturation
 
 _K, _C, _O, _H = ATOMIC['K'], ATOMIC['C'], ATOMIC['O'], ATOMIC['H']
@@ -636,6 +641,27 @@ def blend_recipe(pool, targets, supply, endpoints, weight, maxima):
     return result
 
 
+def _product_notes(warnings, products, doses):
+    """The warnings with the product notes rewritten for the products and
+    doses of this recipe (#521): assay drift and counterion sodium are
+    written again, and an "is included" note stays only for a product that
+    is still dosed. Every other warning is kept as it was.
+    """
+    names = {p['name'] for p in products}
+    kept = [
+        w
+        for w in warnings
+        if not w.startswith('Fit includes formula counterion')
+        and ' was dosed from its stored assay: ' not in w
+        and (' is included' not in w or w.split(' is included', 1)[0] in names)
+    ]
+    kept.extend(note for note in map(assay_drift, products) if note)
+    sodium = counterion_sodium_mg_per_l([(p, doses[p['id']]) for p in products])
+    if sodium > 0:
+        kept.append(counterion_note(sodium))
+    return kept
+
+
 def _assess_recipe(pool, targets, supply, recipe, salts, maxima):
     """Reassess fixed product doses and actual supply without rerunning
     the fit.
@@ -653,9 +679,7 @@ def _assess_recipe(pool, targets, supply, recipe, salts, maxima):
         rows=rows,
         loss=loss,
     )
-    warnings = [
-        w for w in result['warnings'] if not w.startswith('Fit includes formula counterion')
-    ]
+    warnings = _product_notes(result['warnings'], [by_id[s['id']] for s in salts], doses)
     result.update(recipe_report(rows, grams, warnings, maxima))
     result['totalN'] = total_n_report(rows, targets)
     name_sources(result, salts, pool, supply)
