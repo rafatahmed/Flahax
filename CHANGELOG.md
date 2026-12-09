@@ -7,7 +7,11 @@ from its predecessor. Detailed notes retain sources, limitations and migration.
 
 ## [Unreleased]
 
-Development checkout: 0.7.3.dev0. No user-facing changes recorded since 0.7.2.
+Development checkout: 0.7.3.dev0.
+
+### Changed
+
+- `examples/steiner-nutrient-reserve-search.json` searches strength to 0.01 mmol/L (was 0.00001), so it finishes in about 4 minutes (it did not finish in 290 s before); it now reports 1.262 mmol/L (was about 1.268), and the benchmark run times it with its own search settings (#522)
 
 ## [0.7.2] - 2026-12-05
 

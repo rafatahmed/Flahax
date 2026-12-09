@@ -154,6 +154,23 @@ class BenchmarkHarnessTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'did not complete'):
             obj.teardown()
 
+    def test_reserve_search_benchmark_runs_the_shipped_example(self):
+        obj = performance.RatioReserveSearch()
+        obj.setup()
+        # The search settings as shipped, not the stripped test copy (#522).
+        self.assertEqual(obj.payload['strength_range'], [1, 30])
+        self.assertEqual(obj.payload['scan_points'], 33)
+        self.assertEqual(obj.payload['strength_tolerance'], 0.01)
+        obj.teardown()
+        calls = []
+        obj.run = lambda command, payload: calls.append((command, payload)) or {'status': 'found'}
+        obj.time_shipped_example()
+        self.assertEqual(calls, [('ratio', obj.payload)])
+        obj.teardown()
+        obj.result = {'status': 'incomplete'}
+        with self.assertRaisesRegex(ValueError, 'no longer finds'):
+            obj.teardown()
+
     def test_cli_records_errors_and_manifest_mismatch(self):
         with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()):
             output = Path(folder) / 'result.json'

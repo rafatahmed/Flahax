@@ -324,5 +324,5 @@
     30
   ],
   "scan_points": 33,
-  "strength_tolerance": 1e-05
+  "strength_tolerance": 0.01
 }

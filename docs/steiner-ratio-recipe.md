@@ -49,6 +49,12 @@ The ordinary full-precision recipe remains available alongside rounded_verificat
 `examples/steiner-nutrient-reserve-search.json` provides the synthetic 10-litre
 demonstration with all nine nutrient ceilings, preparation uncertainty and adaptive
 pH sampling across 6.28–6.32. Its 5% reserve is an illustrative user-selected policy.
+It searches strength from 1 to 30 mmol/L over 33 scan points and refines the
+passing-to-failing bracket to 0.01 mmol/L; it reports 1.262 mmol/L after 40
+evaluations. Expect about 4 minutes (222 s and 254 s measured on a Windows 11
+desktop, CPython 3.14): every strength near the limit runs the full
+128-scenario uncertainty check. A smaller `strength_tolerance` narrows the
+bracket further at about 30–40 s per extra evaluation.
 
 Both fixed recipes and searches accept `nutrient_ceiling_reserve` as a fraction
 from 0 (default) to less than 1. A positive reserve requires explicit
