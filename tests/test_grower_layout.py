@@ -30,7 +30,9 @@ CUCUMBER = dict(
     tank_litres=TANKS,
     limit=[('N_NH4', 15.0), ('Na', 5.0)],
 )
-CHEMISTRY_NOTES = ('not balanced', 'stored assay', 'supersaturated')
+# #521: the weighed Cucumber recipe doses no potassium nitrate, so its stored-assay
+# note is gone; the counterion sodium note stands for the product notes.
+CHEMISTRY_NOTES = ('not balanced', 'counterion sodium', 'supersaturated')
 
 
 def visible(sheet):

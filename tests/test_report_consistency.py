@@ -17,6 +17,7 @@ from flahax.batch_request import BatchOptions, run_batch
 from flahax.batch_cli import render as render_outputs
 from flahax.report_html import render_report, render_batch_sheet
 from flahax.grower_sheet import render_mix_sheet
+from flahax.result_wording import target_attainment
 from flahax.mix_results import results_lines
 from flahax.terminal import glyphs
 
@@ -71,7 +72,10 @@ class FinalRecipeReportTests(unittest.TestCase):
         self.assertFalse(summary['formulation']['targets_met'])
         explanations = summary.get('status_explanations', {})
         self.assertIn('local stationarity', explanations.get('numerical', ''))
-        self.assertIn('does not prove', explanations.get('formulation', ''))
+        # #519: every miss is inside the declared range, so the targets are met there.
+        missed, inside = target_attainment(summary)
+        self.assertEqual(missed, 0)
+        self.assertIn(f'{inside} inside the range, none outside', explanations['formulation'])
         self.assertIn('separate nutrient feasibility diagnosis', explanations.get('nutrients', ''))
         for render in (render_report, render_batch_sheet, render_mix_sheet):
             output = render(summary)

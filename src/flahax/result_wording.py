@@ -176,6 +176,16 @@ def missed_rows(summary):
     ]
 
 
+def target_attainment(summary):
+    """(missed, inside): how many targets miss outside the declared range,
+    and how many miss the exact target but lie inside it (#519). The card,
+    the status paragraph and the formulation explanation all use these.
+    """
+    missed = len(missed_rows(summary))
+    strict = len([r for r in summary['formulation']['rows'] if missed_target(r)])
+    return missed, strict - missed
+
+
 def _joined(findings):
     """The findings' distinct messages as one line: a sentence's full stop
     is dropped where another message follows.
@@ -348,6 +358,11 @@ def status_explanations(summary):
         )
     formulation = summary.get('formulation') or {}
     if 'targets_met' in formulation:
+        missed, inside = (
+            target_attainment(summary)
+            if 'rows' in formulation
+            else (0 if formulation['targets_met'] else None, 0)
+        )
         criterion = formulation.get('match_criterion') or dict(
             relative=RELATIVE_TOLERANCE, zero_target_mg_per_l=ZERO_TARGET_TOLERANCE_MG_PER_L
         )
@@ -355,12 +370,23 @@ def status_explanations(summary):
             f'A target is met within {criterion["relative"]:g} of the target '
             f'(relative), or {criterion["zero_target_mg_per_l"]:g} mg/L for a declared zero.'
         )
-        explanations['formulation'] = (
-            f'All nutrient targets are met. {rule} Other review reasons remain separate.'
-            if formulation['targets_met']
-            else f'Nutrient targets are not all met. {rule} '
-            'This does not prove that no recipe can meet them.'
-        )
+        if formulation['targets_met']:
+            explanations['formulation'] = (
+                f'All nutrient targets are met. {rule} Other review reasons remain separate.'
+            )
+        elif missed == 0 and inside:
+            explanations['formulation'] = (
+                f'Nutrient targets are met within the declared range: {inside} '
+                f'inside the range, none outside. {rule} Other review reasons remain separate.'
+            )
+        else:
+            outside = f' {missed} outside the declared range' if missed else ''
+            extra = f', {inside} inside it' if inside and missed else ''
+            explanations['formulation'] = (
+                f'Nutrient targets are not all met{":" if outside else "."}{outside}'
+                f'{extra}{"." if outside else ""} {rule} '
+                'This does not prove that no recipe can meet them.'
+            )
     if any(r.get('status') == 'search_incomplete' for r in formulation.get('unmet', [])):
         explanations['nutrients'] = (
             'Nutrient-level search_incomplete describes a separate nutrient feasibility '
@@ -456,14 +482,29 @@ def joint_verdict(summary):
         if 'iterations' in joint and 'evaluations' in joint
         else ''
     )
+    first, weighed = ph['unadjusted_ph'], ph.get('mixed_ph')
+    if weighed is not None and number(weighed, 2) != number(first, 2):
+        # #520: the first recipe and the refitted recipe to weigh differ.
+        before = (
+            f'Before adjustment: pH {number(weighed, 2)} for the recipe to weigh '
+            f'(the first recipe, fitted without the reagent, mixed at pH {number(first, 2)}), '
+        )
+    else:
+        before = f'Before adjustment: pH {number(first, 2)}, '
+    missed, inside = target_attainment(summary)
+    if missed:
+        verdict = f'no, {missed} outside the declared range' + (
+            f', {inside} inside it' if inside else ''
+        )
+    else:
+        verdict = 'yes' + (f', {inside} inside the declared range' if inside else '')
     return (
-        f'Before adjustment: pH {number(ph["unadjusted_ph"], 2)}, '
-        f'target {number(ph["target_ph"], 2)}. '
+        before + f'target {number(ph["target_ph"], 2)}. '
         f'Search result: {joint["reason"].replace("_", " ")}{counts}. '
         f'Final pH check passed at {number(joint["finalPh"], 5)}. '
         f'Charge check passed: residual {joint["chargeResidual"]:.3g}, '
         f'limit {joint["chargeTolerance"]:.3g}. '
-        f'Nutrient targets met: {"yes" if summary["formulation"]["targets_met"] else "no"}.'
+        f'Nutrient targets met: {verdict}.'
     )
 
 

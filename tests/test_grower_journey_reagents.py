@@ -11,6 +11,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from flahax.engine import load_library
+from flahax.result_wording import target_attainment
 from tests.grower_journey_support import NITRIC_65, tomato
 
 
@@ -251,8 +252,15 @@ class JointFitTests(unittest.TestCase):
         phosphorus = next(row for row in formulation['rows'] if row['symbol'] == 'P')
         self.assertEqual(phosphorus['target'], 50)
         self.assertAlmostEqual(phosphorus['final'], 50.125, places=2)
+        # #519: the sentence counts misses outside the declared range, as the card does.
+        missed, inside = target_attainment(self.summary)
+        verdict = (
+            f'no, {missed} outside the declared range'
+            if missed
+            else f'yes, {inside} inside the declared range'
+        )
         for render in (render_report, render_batch_sheet):
-            self.assertIn('Nutrient targets met: no', render(self.summary))
+            self.assertIn(f'Nutrient targets met: {verdict}', render(self.summary))
 
     def test_the_selected_reagent_fit_never_claims_acceptance_or_global_optimality(self):
         joint = self.summary['ph']['selected']['joint']
