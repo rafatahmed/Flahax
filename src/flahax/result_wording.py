@@ -182,7 +182,7 @@ def target_attainment(summary):
     the status paragraph and the formulation explanation all use these.
     """
     missed = len(missed_rows(summary))
-    strict = sum(1 for r in summary['formulation']['rows'] if missed_target(r))
+    strict = len([r for r in summary['formulation']['rows'] if missed_target(r)])
     return missed, strict - missed
 
 
