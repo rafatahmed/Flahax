@@ -6,6 +6,7 @@
 teardown.
 """
 
+import json
 import subprocess
 import sys
 
@@ -217,3 +218,30 @@ class Delivery:
     def teardown(self):
         if self.result["workflow"].stages["nitric"].status != "calculated":
             raise ValueError("Delivery calculation did not complete")
+
+
+class RatioReserveSearch:
+    # The shipped example as a user runs it, with its own strength_range,
+    # scan_points and strength_tolerance (#522). One timed run, about
+    # 4 minutes, so it is timed here and not in the unit tests.
+    rounds = 1
+    warmup_time = 0
+    repeat = 1
+    number = 1
+    timeout = 900
+
+    def setup(self):
+        from flahax.planning_cli import execute
+        from .cases import ROOT
+
+        path = ROOT / "examples" / "steiner-nutrient-reserve-search.json"
+        self.payload = json.loads(path.read_text(encoding="utf-8"))
+        self.run = execute
+        self.result = None
+
+    def time_shipped_example(self):
+        self.result = self.run("ratio", self.payload)
+
+    def teardown(self):
+        if self.result is not None and self.result["status"] != "found":
+            raise ValueError("The shipped reserve search no longer finds a recipe")
