@@ -11,7 +11,9 @@ Run from the repository root:
     python -m tools.performance_budgets measure --output build/performance.json
     python -m tools.performance_budgets write-budgets
 
-Counts (modules loaded, equilibrium solves, Newton iterations) do not depend on the machine, so
+Counts (modules loaded, equilibrium solves, Newton iterations, and the work of one RO batch's
+joint pH and recipe search and of the shipped ratio strength search) do not depend on the
+machine, so
 ``check`` fails when one exceeds its ceiling in ``benchmarks/budgets.json``. Timings depend on the
 machine, so each is divided by a fixed pure-Python calibration loop timed in the same run; a
 relative median above its budget is reported, and fails only with ``--strict-timing``. The
@@ -19,6 +21,7 @@ standard library only; compiled bytecode is created first so imports are not rec
 """
 
 import argparse
+import contextlib
 import json
 import math
 import os
@@ -38,6 +41,15 @@ FIXTURES = (
     'products/mixed_target_ph_nitric',
 )
 GRID = (5.5, 5.75, 6.0, 6.25, 6.5, 6.75, 7.0, 7.25, 7.5)
+# One reverse-osmosis batch whose joint pH and recipe search reaches the refinement along a
+# binding cap (#523, #524). Its counts come from a long nonlinear search, so each ceiling has
+# the 10 percent slack of the Newton iteration counts; so do the ratio search's.
+SEARCH = 'batch_ro_tomato_stage_2'
+SEARCH_FORMULA = 'Tomato Stage.2 - first cluster (Howard Resh)'
+SEARCH_ACID = 'HNO3:0.60:1.37'
+# The shipped ratio strength search, run as a user runs it.
+RATIO_SEARCH = 'ratio_search_steiner'
+RATIO_EXAMPLE = 'examples/steiner-ratio-search.json'
 INFORMATIONAL = ('first_call.modules',)
 TIMED = ('import', 'first_call', 'second_call')
 TIMING_SLACK = 3.0
@@ -132,6 +144,68 @@ def measure_counts():
     return counts
 
 
+@contextlib.contextmanager
+def counted_search_work():
+    """Count equilibrium solves and their Newton iterations, exact charge gradients and cap
+    refinements while the block runs.
+    """
+    sys.path.insert(0, str(ROOT / 'src'))
+    from flahax import aqueous_model, joint_active_set, joint_sensitivity
+
+    state = {'solves': 0, 'newton_iterations': 0, 'charge_gradients': 0, 'refinements': 0}
+    solve = aqueous_model._solve
+    gradient = joint_sensitivity._charge_gradient
+    refine = joint_active_set._face_direction
+
+    def counted_solve(*args, **kwargs):
+        state['solves'] += 1
+        result = solve(*args, **kwargs)
+        state['newton_iterations'] += result.iterations
+        return result
+
+    def counted_gradient(*args, **kwargs):
+        state['charge_gradients'] += 1
+        return gradient(*args, **kwargs)
+
+    def counted_refine(*args, **kwargs):
+        state['refinements'] += 1
+        return refine(*args, **kwargs)
+
+    aqueous_model._solve = counted_solve
+    joint_sensitivity._charge_gradient = counted_gradient
+    joint_active_set._face_direction = counted_refine
+    try:
+        yield state
+    finally:
+        aqueous_model._solve = solve
+        joint_sensitivity._charge_gradient = gradient
+        joint_active_set._face_direction = refine
+
+
+def measure_search_counts():
+    """Work in one ``flahax batch`` on RO water (its joint pH and recipe search) and in the
+    shipped ratio strength search example, each with the search's own counts.
+    """
+    sys.path.insert(0, str(ROOT / 'src'))
+    from flahax.batch_request import BatchOptions, run_batch
+    from flahax.planning_cli import execute
+
+    with counted_search_work() as batch:
+        summary = run_batch(BatchOptions(water='ro', formula=SEARCH_FORMULA, acid=[SEARCH_ACID]))
+    joint = summary['ph']['selected']['joint']
+    batch['joint_evaluations'] = joint['evaluations']
+    batch['joint_iterations'] = joint['iterations']
+    payload = json.loads((ROOT / RATIO_EXAMPLE).read_text(encoding='utf-8'))
+    with counted_search_work() as ratio:
+        result = execute('ratio', payload)
+    ratio['strength_evaluations'] = result['evaluation_count']
+    # The ratio search has no joint charge search: its gradient and refinement counts are 0.
+    del ratio['charge_gradients'], ratio['refinements']
+    counts = {f'{SEARCH}.{name}': value for name, value in batch.items()}
+    counts.update({f'{RATIO_SEARCH}.{name}': value for name, value in ratio.items()})
+    return counts
+
+
 def run_process(repeats):
     script = PROCESS_SCRIPT.format(src=str(ROOT / 'src'), targets=TARGETS, water=WATER)
     runs = []
@@ -179,6 +253,7 @@ def measure(repeats):
             'relative_median': round(median / scale, 4),
         }
     counts = measure_counts()
+    counts.update(measure_search_counts())
     first = runs[0]
     counts['import.flahax_modules'] = first['flahax_modules_after_import']
     counts['first_call.flahax_modules'] = first['flahax_modules_after_first_call']
@@ -231,8 +306,10 @@ def compare(measured, budgets, strict_timing=False):
 
 
 def count_ceiling(name, value):
-    """Exact for module and solve counts; iteration counts get 10 percent, at least 2."""
-    if name.endswith('iterations'):
+    """Exact for module and solve counts; iteration and search counts get 10 percent, at
+    least 2.
+    """
+    if name.endswith('iterations') or name.startswith((SEARCH + '.', RATIO_SEARCH + '.')):
         return value + max(2, -(-value // 10))
     return value
 
@@ -248,7 +325,10 @@ def budgets_from(measured):
             'Counts are ceilings: the measured value for modules and solves (so one extra '
             'module or solve fails), the measured value plus 10 percent (at least 2) for '
             'Newton iterations, '
-            'which can differ by a step between platform math libraries. The total module count '
+            'which can differ by a step between platform math libraries, and for every count '
+            'of the RO batch search (batch_ro_tomato_stage_2) and the ratio strength search '
+            '(ratio_search_steiner), long nonlinear searches whose path can differ slightly '
+            'between Python versions. The total module count '
             'depends on the Python version and is recorded only. Timings are medians '
             'relative to a fixed calibration loop, budgeted at 3 times the measured value. '
             'Regenerate only for an intended change: '
