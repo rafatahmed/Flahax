@@ -12,6 +12,7 @@ Development checkout: 0.7.3.dev0.
 ### Changed
 
 - `examples/steiner-nutrient-reserve-search.json` searches strength to 0.01 mmol/L (was 0.00001), so it finishes in about 4 minutes (it did not finish in 290 s before); it now reports 1.262 mmol/L (was about 1.268), and the benchmark run times it with its own search settings (#522)
+- A batch on reverse-osmosis water calculates about twice as fast (13-formula median 11.4 s to 6.0 s): the search keeps a step along a binding cap only when it improves stationarity by more than 10 %. Statuses, target fit and doses to 0.1 g are unchanged; doses can differ by up to 9 mg and recipe identities change, so recalculate saved RO recipes (#523)
 
 ## [0.7.2] - 2026-12-05
 

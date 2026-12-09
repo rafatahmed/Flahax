@@ -315,7 +315,9 @@ The batch workflow enables paired steps and `whole_mix=True` with equilibrium
 sensitivities and stationarity checks. When paired steps make little progress in
 both nutrient loss and stationarity, the solver can adjust all doses together,
 subject to the charge equation and declared caps. Near a binding cap it can
-refine the doses along that boundary. All proposals share the original iteration
+refine the doses along that boundary; a refinement is kept only when it lowers the
+relative stationarity residual by more than 10 %, otherwise the plain whole-mix step
+is tried. All proposals share the original iteration
 budget. Final pH, charge, hard limits and G25 nutrient fit are checked separately.
 The batch candidate's joint record reports iterations and solver evaluations.
 
