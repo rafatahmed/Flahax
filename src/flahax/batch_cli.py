@@ -372,6 +372,11 @@ def main(argv=None):
     parser.add_argument(
         '--output', help='new directory for report.html, batch-sheet.html and summary.json'
     )
+    parser.add_argument(
+        '--quiet',
+        action='store_true',
+        help='do not print progress lines to standard error while calculating',
+    )
     args = parser.parse_args(argv)
     if args.ph is not None and (args.ph_min is not None or args.ph_max is not None):
         parser.error('--ph is one pH; use either --ph or --ph-min with --ph-max, not both')
@@ -401,7 +406,13 @@ def main(argv=None):
         parser.error(f'{output} already exists; choose a new directory')
     try:
         check_writable(output)
-        files, summary = build(args)
+        if args.quiet:
+            files, summary = build(args)
+        else:
+            from .progress import line_writer, reporting
+
+            with reporting(line_writer('batch')):
+                files, summary = build(args)
         write_folder(output, files)
     except (DeliveryError, ValueError, OSError) as exc:
         print(f'flahax batch: {exc}', file=sys.stderr)

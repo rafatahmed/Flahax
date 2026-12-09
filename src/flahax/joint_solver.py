@@ -20,6 +20,7 @@ from .joint_problem import JointProblem, profile_doses
 from .delivery_contracts import DeliveryError
 from .inputs import number
 from .joint_sensitivity import shared_gradients
+from .progress import report
 from .engine import nnls
 
 
@@ -673,6 +674,7 @@ def _search_joint_problem(
     use_whole_mix = False
     n = len(point)
     for iteration in range(max_iterations):
+        report('pH and recipe search, iteration', iteration + 1, max_iterations)
         diagnostics['iterations'] = iteration
         diagnostics['iterationsUsed'] = iteration + 1
         equilibrium_seed = current[0]['equilibrium']

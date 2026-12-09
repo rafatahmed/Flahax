@@ -10,6 +10,7 @@ import math
 
 from .delivery_contracts import DeliveryError
 from .inputs import number
+from .progress import report
 from .ratio_recipe import RATIO_INPUT, plan_ratio_recipe
 from .steiner_context import historical_context
 from .ratio_search_evidence import constraint_violations, observed_limit
@@ -115,18 +116,20 @@ def search_ratio_recipe(
         *(low + (high - low) * i / (scan_points - 1) for i in range(1, scan_points - 1)),
         high,
     ]
-    for strength in grid:
+    for index, strength in enumerate(grid, 1):
+        report('scanning strength', index, len(grid))
         evaluate(strength)
     brackets = []
     for left, right in zip(grid, grid[1:]):
         if evaluated[left]["status"] != "passed" or evaluated[right]["status"] != "failed":
             continue
-        for _ in range(80):
+        for step in range(80):
             if right - left <= tolerance:
                 break
             middle = (left + right) / 2
             if not left < middle < right:
                 break
+            report('narrowing the strength limit, step', step + 1)
             status = evaluate(middle)
             if status == "incomplete":
                 break
@@ -197,6 +200,7 @@ def search_ratio_recipe(
     strength, _ = best
     # Reconstruct again so a cached verdict is not the delivery
     # evidence.
+    report('rebuilding the strongest recipe')
     recipe = plan_ratio_recipe(counted_mmol_l=strength, **recipe_options)
     if (
         recipe.get("uncertainty_verification", recipe["rounded_verification"])["status"]

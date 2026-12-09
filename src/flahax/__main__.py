@@ -94,6 +94,11 @@ def _main() -> int:
         action='store_true',
         help='ask for the inputs of workflow, ec or size instead of reading JSON',
     )
+    parser.add_argument(
+        '--quiet',
+        action='store_true',
+        help='do not print ratio progress lines to standard error',
+    )
     args = parser.parse_args()
     if args.command != 'recommend':
         from .inputs import read_stdin_json
@@ -112,8 +117,14 @@ def _main() -> int:
         except (ValueError, TypeError, KeyError, OSError, EOFError) as exc:
             print(f'Invalid planning input: {exc}', file=sys.stderr)
             return 1
+        from .progress import line_writer, reporting
+
         try:
-            result = execute(args.command, payload)
+            if args.quiet:
+                result = execute(args.command, payload)
+            else:
+                with reporting(line_writer(args.command)):
+                    result = execute(args.command, payload)
             json.dump(serializable(result), sys.stdout, allow_nan=False)
             sys.stdout.write('\n')
             return 0

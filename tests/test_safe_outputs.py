@@ -162,7 +162,8 @@ class WholeFolderTests(Folder):
         self.assertEqual((self.root / 'out' / 'keep.txt').read_text(), 'mine')
 
     def test_the_batch_command_writes_every_sheet_and_leaves_no_temporary_folder(self):
-        code, _, err = batch('--output', str(self.root / 'out'))
+        # --quiet: without progress lines (#525) a clean run writes nothing to stderr.
+        code, _, err = batch('--output', str(self.root / 'out'), '--quiet')
         self.assertEqual((code, err), (0, ''))
         self.assertEqual(self.leftovers(), ['out'])
         self.assertIn('summary.json', os.listdir(self.root / 'out'))
