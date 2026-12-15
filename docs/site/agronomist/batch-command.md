@@ -110,12 +110,15 @@ write them in mg/L (N_NO3 and N_NH4 as N) and pass the file with `--targets`:
 
 This worked example explicitly chooses an NH4-N maximum of 14 mg/L, including
 the RO comparisons below. It is an illustrative caller constraint, not a crop
-recommendation. Supply limits appropriate to your own requirements. Without a
-declared NH4-N maximum, a formula with no NH4-N target (absent or 0) has no
-ammonium limit and its incidental NH4-N is reported for review. To apply the
-optional allowance min(10% of total N, 1.5 mmol/L), Dutch soilless practice
-(De Kreij, Voogt et al.), declare it, for example `--limit N_NH4=14` for a
-total target N of 140 mg/L.
+recommendation. Supply limits appropriate to your own requirements. A formula
+with no NH4-N target (absent or 0) has no ammonium limit in the fit. By default
+the command applies an ammonium allowance as an assumption: the NH4-N the
+products add needs no declared maximum up to min(10 % of total N, 1.5 mmol/L),
+Dutch soilless practice (De Kreij, Voogt et al.). The result lists it as
+"Assumed" and the allowance never changes the recipe. For a total target N of
+140 mg/L that is 14 mg/L, which is the `--limit N_NH4=14` below. Add
+`--ammonium-allowance 0` to decline it; the incidental NH4-N is then reported for
+review until you declare a maximum.
 
 ```bash
 flahax batch --formula "Tomato (Howard Resh)" --water well.json --water-share 8 --acid "HNO3:0.60:1.37:Nitric acid 60%" --limit Na=68.97 --limit Cl=106.35 --limit N_NH4=14 --output tomato-batch

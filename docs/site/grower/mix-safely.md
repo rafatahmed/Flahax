@@ -25,7 +25,8 @@ FlahaX plans a batch; it does not dose anything, and its results are calculation
   precipitation note or the chemistry assumption.
 - Your water analysis has a large charge-imbalance warning that you cannot
   explain, or your water breaks a limit even at a small share.
-- Targets are missed with the reason `conflicting_targets`: the search
+- Targets are missed with the reason "conflicts with other targets" (the code
+  `conflicting_targets` appears only in the agronomist report and `summary.json`): the search
   has not found a satisfactory fit. Review available products and constraints; this
   diagnosis does not prove that the formula is impossible.
 - The measured pH or EC after mixing differs a lot from the sheet and you
