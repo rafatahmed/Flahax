@@ -12,6 +12,7 @@ Development checkout: 0.7.3.dev0.
 ### Added
 
 - `flahax batch` and `flahax ratio` write progress lines to standard error while they calculate (for example `pH and recipe search, iteration 13/60`, `scanning strength 12/33`, `uncertainty scenario 40/128`), at most one a second; `--quiet` turns them off, and `flahax mix` shows the stage next to its spinner. Results and standard output are unchanged; there is no time limit (#525)
+- Arabic grower documentation under `docs/site/ar`: nine pages for a first batch (install, first batch, choosing a workflow, grower index, inputs, running a batch, the batch sheet, mixing safely, scope and limits), an Arabic term list, and `tools/arabic_docs.py` with a test that fails when an English source page changes until its Arabic page is reviewed again (#531)
 
 ### Changed
 
@@ -27,6 +28,7 @@ Development checkout: 0.7.3.dev0.
 - Result lines no longer contradict the inputs: `flahax mix` declares tanks A and B, the sheet names the assumed amounts when no maximum is declared, and `flahax batch` prints the status in the sheet's words instead of `ready`. Recipes, statuses and `summary.json` status values are unchanged (#542)
 - The result words no longer call the default 10 % range "declared": they say "the acceptable range", and with no range (`flahax batch --range-percent 0`, a Sonneveld batch in `flahax mix`) a miss is counted as "missed" instead of "outside the declared range". A miss inside the range still counts as met; statuses and recipes are unchanged (#540)
 - `flahax mix --plain` heads step 5 "5/5 pH reagents and target pH" before the pH reagent questions (they appeared under step 4), and names an acid "Acid:" in the result, as the sheet and the full-screen result do (#547)
+- The grower pages match the program: the default 10 % acceptable range and where it applies, the three recipe checks and the preparation verdicts, where answers and sheets are saved, every interview question with pH reagents in step 5, the "Acid" card and a base, and very small doses. Inline code no longer breaks at the hyphens of a flag (#540, #541, #543, #544, #545, #548, #549)
 
 ## [0.7.2] - 2026-12-05
 
