@@ -69,12 +69,16 @@ Products without applicable data are identified in the result.
 
 User-declared nutrient maxima apply as supplied. When no ammonium requirement is declared,
 no ammonium maximum is added to the fit. The `flahax mix` and `flahax batch` commands
-nevertheless apply a default ammonium allowance as an assumption: ammonium nitrogen the
-products add needs no declared maximum up to 10 % of the nitrogen target, at most 1.5 mmol/L
-(Dutch soilless practice). The result lists it as "Assumed", and it does not change the
-recipe. In `flahax batch`, `--ammonium-allowance 0` declines it, and then ammonium nitrogen
-the products add needs a declared maximum or the recipe requires review. The library
-preset `max_ammonium_fraction` is separate and stays opt-in.
+nevertheless assume two small amounts, and the result lists each as "Assumed":
+
+- **Ammonium.** Ammonium nitrogen the products add needs no declared maximum up to 10 % of
+  the nitrogen target, at most 1.5 mmol/L (Dutch soilless practice).
+- **Sodium.** Sodium the products add needs no declared maximum up to 5 mg/L, a trace amount.
+
+Neither amount changes the recipe. In `flahax batch`, `--ammonium-allowance 0` declines the
+ammonium amount and `--trace-sodium 0` declines the sodium amount. Once declined, that
+nutrient needs a declared maximum or the recipe requires review. `flahax mix` has no way to
+decline either. The library preset `max_ammonium_fraction` is separate and stays opt-in.
 Review the limits actually used before selecting a candidate.
 
 ## Validation status and review actions
