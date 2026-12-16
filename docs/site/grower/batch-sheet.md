@@ -49,6 +49,24 @@ flowchart LR
 - **Not usable as planned.** The recipe is blocked. Quantities are diagnostic only: the sheet suppresses
   preparation instructions, reagent preparation and completion boxes. Resolve the recorded
   reason and calculate a new result.
+
+The status is the worst of three checks of the recipe: **Target fit** (the nutrient targets and
+maximum concentrations), **Chemical stability** (precipitation risk) and **Model basis** (whether
+the chemistry model and the pH plan cover the recipe). Each check is ready, review required or
+blocked. The sheet names a check only when it has a reason, and gives that reason. The **Tanks**
+view of the full screen shows all of them on its top line, for example
+`Target fit ready | Chemical stability ready | Model basis ready | Preparation not verified`.
+
+**Preparation** is judged separately against your equipment and never changes the status:
+
+- **Preparation: fits your equipment.** You have enough tanks, each stock fits its tank, the
+  reagent dose is within its limit, and each product was checked against its own solubility value
+  at your stock temperature and stays below it. This still does not prove that the mixed stock
+  dissolves and stays clear.
+- **Preparation: not verified.** A product's solubility could not be checked: it has no value,
+  or its value was recorded at another temperature. The line names the products. This is common.
+  The tick boxes stay: this verdict alone does not stop preparation. After mixing, check each
+  tank for undissolved product or cloudiness ([Mix safely](mix-safely.md), step 4).
 - **Preparation: does not fit.** The recipe keeps its status, but the stock cannot be made with your declared
   equipment (tank count, capacity, solubility or reagent volume). Quantities are diagnostic only, exactly as for a
   blocked recipe: no tick boxes and no preparation instructions. Change the injection ratio or the equipment and
