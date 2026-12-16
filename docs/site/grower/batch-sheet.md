@@ -17,8 +17,12 @@ flowchart LR
 ## What each card tells you
 
 - **What the solution will contain.** Each nutrient with a target: the target, what the recipe
-  achieves in mg/L and the difference in percent. A difference outside your acceptable range is
-  marked in red. Below the cards, one line counts the chemistry notes kept for your agronomist
+  achieves in mg/L and the difference in percent. A target counts as met when the result is
+  within 10 % of it, either side. You do not set this range: `flahax mix` always uses 10 %, and
+  only `flahax batch` can change it (`--range-percent`). A difference inside the range is not marked red
+  and does not by itself make the recipe need review. A difference outside it is marked red.
+  Under **Scientific qualifications** the sheet currently calls this "the declared range", even
+  when you declared none. Below the cards, one line counts the chemistry notes kept for your agronomist
   (ion balance, assay differences, saturation, model limits); they are in the agronomist report,
   output 2 of `flahax mix`. Only what changes what you do stays on the page: the reason a recipe
   needs review, a limit that is exceeded and a stock that does not dissolve.

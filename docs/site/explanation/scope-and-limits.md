@@ -81,6 +81,17 @@ nutrient needs a declared maximum or the recipe requires review. `flahax mix` ha
 decline either. The library preset `max_ammonium_fraction` is separate and stays opt-in.
 Review the limits actually used before selecting a candidate.
 
+Both commands also apply an acceptable range of 10 % either side of every positive target by
+default. A result inside that range counts as meeting its target: it is not a target miss, the
+sheet does not mark it red, and it does not by itself make the recipe need review. So a
+"calculation complete" result can be up to 10 % away from a target. `flahax mix` always uses
+10 % and cannot change it. In `flahax batch`, `--range-percent` sets another percentage
+(`--range-percent 0` turns the range off) and `--range` sets one nutrient's range. The range
+judges the result only; it changes the recipe only with `flahax batch --require-ranges`. It never
+relaxes a zero target or a declared maximum. The sheet does not list this range with the
+"Assumed" lines; under Scientific qualifications it currently reports targets as met "within the
+declared range".
+
 ## Validation status and review actions
 
 FlahaX has computational reference and software-test evidence. Laboratory and field
