@@ -68,7 +68,13 @@ Single-product solubility data alone leaves a shared stock mixture unqualified.
 Products without applicable data are identified in the result.
 
 User-declared nutrient maxima apply as supplied. When no ammonium requirement is declared,
-no ammonium maximum is added unless the optional incidental-ammonium allowance is selected.
+no ammonium maximum is added to the fit. The `flahax mix` and `flahax batch` commands
+nevertheless apply a default ammonium allowance as an assumption: ammonium nitrogen the
+products add needs no declared maximum up to 10 % of the nitrogen target, at most 1.5 mmol/L
+(Dutch soilless practice). The result lists it as "Assumed", and it does not change the
+recipe. In `flahax batch`, `--ammonium-allowance 0` declines it, and then ammonium nitrogen
+the products add needs a declared maximum or the recipe requires review. The library
+preset `max_ammonium_fraction` is separate and stays opt-in.
 Review the limits actually used before selecting a candidate.
 
 ## Validation status and review actions

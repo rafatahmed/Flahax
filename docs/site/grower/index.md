@@ -32,7 +32,7 @@ continue to [mixing checks](mix-safely.md).
 | [What you need](inputs.md) | The water report, formula, acid certificate and limits to have ready |
 | [Review a Sonneveld batch](sonneveld-walkthrough.md) | Import a prepared profile, approve the preview, review rounded quantities and repeat the saved batch |
 | [Run a batch](run-a-batch.md) | The five steps, the full screen and `--plain`, repeating a saved batch |
-| [Read the batch sheet](batch-sheet.md) | Tank A, tank B and the acid container: what to weigh and in what order |
+| [Read the batch sheet](batch-sheet.md) | Tank A, tank B and the pH reagent: what to weigh and in what order |
 | [Mix safely](mix-safely.md) | What to measure after mixing, and when to call your agronomist |
 
 New to FlahaX? Start with [Install](../start/install.md) and [Your first batch](../start/first-batch.md).

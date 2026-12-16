@@ -65,8 +65,8 @@ terminal of at least 80 x 24) `flahax mix` opens full screen. The arrow keys
 move, Enter chooses, typing narrows a long list such as the crop formulas, Space
 ticks the fertilizers you have, and Esc asks before quitting. The steps go
 forward only. In a wide window your answers so far stay on the left. When the
-batch is calculated the result opens on **Tanks** (tank A, tank B and the acid
-container with what to weigh); Tab shows **Nutrients** (the agronomist table and
+batch is calculated the result opens on **Tanks** (tank A, tank B and the pH reagent
+with what to weigh); Tab shows **Nutrients** (the agronomist table and
 the pH path) and **Notes** (every review note once). A blocked batch opens on
 Notes with the reason. The sheets are written before the result appears, the
 same as in the line-by-line mode. `flahax mix --plain` keeps the line-by-line
@@ -74,11 +74,11 @@ questions, which are also used automatically when the output is not a terminal
 (a script, a pipe or an editor's output panel).
 
 At the end choose who the result is for. **Grower**: the batch sheet with tank
-A and tank B (prepared litres and grams to weigh, with tick boxes), the acid
-container and the checks after mixing. **Agronomist**: the same, plus the
+A and tank B (prepared litres and grams to weigh, with tick boxes), the pH reagent
+(reagent container) and the checks after mixing. **Agronomist**: the same, plus the
 nutrient table (target, from water, required, achieved, final, difference),
-the limits and the pH path. **Developer or manager**: both, plus the full
-report and `summary.json`. Use the calculated tank assignments: calcium and
+the limits and the pH path. **Full report**: everything above, plus the
+complete report and `summary.json`. Use the calculated tank assignments: calcium and
 micronutrients in tank A, phosphates and magnesium sulfate in tank B. If a third tank is
 needed, the sheet names the pair and the rule, and capacity never waives an
 incompatibility. A blocked
@@ -127,7 +127,3 @@ Saved-session replay uses the same calculation and result identity as plain mode
 Changed saved inputs/model sources are rejected for review, and changed result
 content is rejected before display. Review and explicitly migrate stale sessions
 as described in the developer guide; no terminal action grants result acceptance.
-
-
-The steps below do the same with `flahax batch`, one command with files, for
-scripts and for checking a plan by hand.

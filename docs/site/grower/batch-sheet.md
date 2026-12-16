@@ -27,7 +27,8 @@ flowchart LR
   nutrient tank is partly filled. The separate reagent container does not limit A or B.
 - **Tank A never takes acid.** Calcium stays apart from sulfates and phosphates, and the
   micronutrients stay with calcium, so tank A must never be acidified.
-- **Reagent container.** The total liquid reagent amount, the amount per fill, and the number
+- **pH reagent.** The sheet heading is "pH reagent"; the vessel you fill with it is the reagent
+  container. The card gives the total liquid reagent amount, the amount per fill, and the number
   of fills at the same injection ratio as A and B. A final partial fill has its own scaled dose.
   For 100 L A/B tanks and a 10 L reagent tank at 1:100, prepare 100 L in A and B for 10,000 L
   irrigation. Prepare ten 10 L reagent fills (one initial fill and nine refills), each containing
