@@ -9,7 +9,7 @@ ar-status: draft
 
 هذه الصفحة مسودة قيد المراجعة ولا يُعتمد عليها بعد.
 
-يحتاج FlahaX إلى Python 3.11 أو أحدث، ولا يحتاج عند التشغيل إلى أي حزمة من طرف ثالث. ثبّته في
+يحتاج FlahaX إلى Python 3.11 أو أحدث، ولا يعتمد عند التشغيل على أي حزمة من طرف ثالث. ثبّته في
 بيئة افتراضية (virtual environment)، وهي مجلد مستقل يُثبَّت فيه FlahaX مع Python الخاص به بعيدًا
 عن بقية النظام:
 
@@ -20,8 +20,9 @@ python -m venv .venv
 python -m pip install flahax
 ```
 
-السطران اللذان يبدآن بالعلامة `#` يذكران أمر تفعيل البيئة الافتراضية: الأول في Windows
-PowerShell، والثاني في Linux و macOS. شغّل الأمر الذي يناسب نظامك قبل أمر التثبيت.
+السطران اللذان يبدآن بالعلامة `#` تعليقان لا يُنفَّذان، وفي كلٍّ منهما بعد النقطتين أمرُ تفعيل
+(activate) البيئة الافتراضية: الأول لـ Windows PowerShell، والثاني لـ Linux و macOS. بعد إنشاء
+البيئة شغّل الأمر الذي يناسب نظامك، دون العلامة `#` واسم النظام، ثم شغّل أمر التثبيت.
 
 الإصدار المنشور هو **0.7.2** (<bdi dir="ltr">2026-12-05</bdi>)، وتثبّته بالأمر `python -m pip install flahax==0.7.2`.
 أما نسخة المصدر المحلية (checkout) هذه فإصدارها **<bdi dir="ltr">0.7.3.dev0</bdi>**، وهو إصدار تطوير (development
@@ -40,7 +41,7 @@ flahax --version
 
 ## الترقية
 
-لتثبيت إصدار أحدث مكان الموجود (upgrade):
+للترقية (upgrade)، أي تثبيت إصدار أحدث مكان الإصدار الموجود:
 
 ```bash
 python -m pip install --upgrade flahax
@@ -51,9 +52,9 @@ python -m pip install --upgrade flahax
 
 ## تجربة تغييرات لم تُنشر بعد
 
-بين إصدار وآخر تحمل كل الإيداعات (commits) على الفرع `main` رقم إصدار التطوير نفسه، فقد يُبقي
-الخيار `--upgrade` وحده الملفات الموجودة لديك كما هي. لذلك أعد التثبيت تثبيتًا قسريًا
-(force-reinstall) بدلًا منه:
+بين إصدار وآخر تحمل كل الإيداعات (commits) على الفرع (branch) `main` رقم إصدار التطوير نفسه،
+فقد يُبقي الخيار `--upgrade` وحده الملفات الموجودة لديك كما هي. لذلك استعمل بدلًا منه إعادة
+التثبيت القسري (force-reinstall):
 
 ```bash
 python -m pip install --force-reinstall --no-deps "git+https://github.com/rafatahmed/Flahax.git@main"
@@ -62,13 +63,13 @@ python -m pip install --force-reinstall --no-deps "git+https://github.com/rafata
 ## إن حدثت مشكلة
 
 راجع [قسم التثبيت والترقية (Installing and upgrading)](../reference/manual.md#installing-and-upgrading)
-في فصل حل المشكلات من الدليل، وهو بالإنجليزية.
+في فصل حل المشكلات من دليل الاستخدام (manual)، وهو بالإنجليزية.
 
 **التالي:** [أول دفعة لك](../start/first-batch.md) بالأمر `flahax mix` (بالإنجليزية إلى أن تُنشر
 صفحتها العربية)، أو [أول وصفة لك بلغة Python](../start/first-recipe.md) (بالإنجليزية).
 
 قبل أن تعمل دون اتصال بالإنترنت، اتبع [استعمال FlahaX دون اتصال (Use FlahaX offline)](../start/offline.md)
-(بالإنجليزية) لتحتفظ بالدليل المثبّت، والموقع كاملًا، وملف المثال (example profile)، والمدخلات
+(بالإنجليزية) لتحتفظ بالدليل المثبّت، والموقع كاملًا، وملف Sonneveld المرفق مثالًا (example profile)، والمدخلات
 المحفوظة.
 
 </div>

@@ -30,9 +30,9 @@ Kinds: version/date claim, quoted CLI text, outbound link, term, safety/validity
 
 | Finding | Kind | Disposition |
 |---|---|---|
-| "Published **0.7.2** (2026-12-05)": true (tag `v0.7.2` dated 2026-12-05; `CHANGELOG.md` agrees) | version/date claim | handle in Arabic: do not carry the date or the next version into the Arabic body; say "the published release" and show `python -m pip install flahax` and `flahax --version`; keep any version number as an `ar-literal-exempt` line only if the spec's numbers check demands it |
-| "This source checkout is **0.7.3.dev0**": true (`pyproject.toml`, `flahax --version` prints `FlahaX 0.7.3.dev0`); changes with every release | version/date claim | handle in Arabic, as above. The English page dates quickly: each release forces a hash update |
-| `python -m pip install flahax==0.7.2`, `Python 3.11 or newer` | version/date claim | handle in Arabic: version numbers are digit strings the numbers check compares; if the Arabic drops `0.7.2` and `0.7.3.dev0`, name the exemption comment (see Review Focus in the plan) |
+| "Published **0.7.2** (2026-12-05)": true (tag `v0.7.2` dated 2026-12-05; `CHANGELOG.md` agrees) | version/date claim | handle in Arabic: keep **0.7.2**, the date and **0.7.3.dev0** exactly as in English (decided 2026-12-16, Task 4). The hash already forces a re-review at every release edit of the English page, and the numbers check then catches a stale version in the Arabic. Wrap the date and 0.7.3.dev0 in `<bdi dir="ltr">`. |
+| "This source checkout is **0.7.3.dev0**": true (`pyproject.toml`, `flahax --version` prints `FlahaX 0.7.3.dev0`); changes with every release | version/date claim | handle in Arabic, as above. |
+| `python -m pip install flahax==0.7.2`, `Python 3.11 or newer` | version/date claim | none: the Arabic keeps both numbers and the inline command; no exemption comment. |
 | `flahax --version`, `python -m flahax --version`: both work. Real output `FlahaX 0.7.3.dev0` | quoted CLI text | none |
 | `.\.venv\Scripts\Activate.ps1`, `source .venv/bin/activate` in a bash block | quoted CLI text | none (fenced blocks stay identical) |
 | Links leaving the nine pages: `first-recipe.md`, `offline.md`, `../reference/manual.md#installing-and-upgrading` (anchor exists via the included user guide) | outbound link | handle in Arabic: link to the English page and say so |
