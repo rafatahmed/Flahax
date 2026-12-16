@@ -25,6 +25,7 @@ Development checkout: 0.7.3.dev0.
 - When the pH reagent refit changes the recipe, "Before adjustment" gives the pH of the recipe to weigh and names the first recipe's pH beside it, matching the reagent line (#520)
 - After a pH reagent refit, product notes describe the recipe to weigh: stored-assay notes and the counterion sodium note are written again from its products and doses, and an "is included" note stays only for a product still dosed (#521)
 - Result lines no longer contradict the inputs: `flahax mix` declares tanks A and B, the sheet names the assumed amounts when no maximum is declared, and `flahax batch` prints the status in the sheet's words instead of `ready`. Recipes, statuses and `summary.json` status values are unchanged (#542)
+- The result words no longer call the default 10 % range "declared": they say "the acceptable range", and with no range (`flahax batch --range-percent 0`, a Sonneveld batch in `flahax mix`) a miss is counted as "missed" instead of "outside the declared range". A miss inside the range still counts as met; statuses and recipes are unchanged (#540)
 
 ## [0.7.2] - 2026-12-05
 

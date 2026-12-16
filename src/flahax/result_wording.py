@@ -159,15 +159,23 @@ def missed_target(row):
     return row['target'] is not None and not met(row['target'], row['final'])
 
 
+def range_applies(summary):
+    """True when an acceptable range (declared or the default) covers at
+    least one target; ``--range-percent 0`` and a Sonneveld batch in
+    ``flahax mix`` have none.
+    """
+    return bool((summary.get('deviation_ranges') or {}).get('assessment'))
+
+
 def inside_range(summary):
-    """The nutrients whose final concentration is inside their declared range."""
+    """The nutrients whose final concentration is inside their acceptable range."""
     assessment = (summary.get('deviation_ranges') or {}).get('assessment') or []
     return {r['symbol'] for r in assessment if r['position'] == 'inside'}
 
 
 def missed_rows(summary):
     """The formulation rows whose final concentration misses the target
-    outside the declared range (every miss when no range applies). The
+    outside the acceptable range (every miss when no range applies). The
     status matrix, the sheets and the reports all name the same misses.
     """
     inside = inside_range(summary)
@@ -177,13 +185,20 @@ def missed_rows(summary):
 
 
 def target_attainment(summary):
-    """(missed, inside): how many targets miss outside the declared range,
+    """(missed, inside): how many targets miss outside the acceptable range,
     and how many miss the exact target but lie inside it (#519). The card,
     the status paragraph and the formulation explanation all use these.
     """
     missed = len(missed_rows(summary))
     strict = len([r for r in summary['formulation']['rows'] if missed_target(r)])
     return missed, strict - missed
+
+
+def _outside(summary):
+    """How a count of misses is described: outside the acceptable range
+    when one applies, otherwise simply missed (#540).
+    """
+    return 'outside the acceptable range' if range_applies(summary) else 'missed'
 
 
 def _joined(findings):
@@ -376,11 +391,11 @@ def status_explanations(summary):
             )
         elif missed == 0 and inside:
             explanations['formulation'] = (
-                f'Nutrient targets are met within the declared range: {inside} '
+                f'Nutrient targets are met within the acceptable range: {inside} '
                 f'inside the range, none outside. {rule} Other review reasons remain separate.'
             )
         else:
-            outside = f' {missed} outside the declared range' if missed else ''
+            outside = f' {missed} {_outside(summary)}' if missed else ''
             extra = f', {inside} inside it' if inside and missed else ''
             explanations['formulation'] = (
                 f'Nutrient targets are not all met{":" if outside else "."}{outside}'
@@ -493,11 +508,9 @@ def joint_verdict(summary):
         before = f'Before adjustment: pH {number(first, 2)}, '
     missed, inside = target_attainment(summary)
     if missed:
-        verdict = f'no, {missed} outside the declared range' + (
-            f', {inside} inside it' if inside else ''
-        )
+        verdict = f'no, {missed} {_outside(summary)}' + (f', {inside} inside it' if inside else '')
     else:
-        verdict = 'yes' + (f', {inside} inside the declared range' if inside else '')
+        verdict = 'yes' + (f', {inside} inside the acceptable range' if inside else '')
     return (
         before + f'target {number(ph["target_ph"], 2)}. '
         f'Search result: {joint["reason"].replace("_", " ")}{counts}. '

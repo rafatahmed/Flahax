@@ -420,7 +420,7 @@ TARGET_FIT_STAGES = ('formulation', 'ph_adjustment')
 
 def _target_reasons(recipe, deviation, water=None, amounts=None):
     """Why the weighed recipe needs target-fit review: the misses outside the
-    declared ranges, and the incidental nutrients with no declared maximum
+    acceptable ranges, and the incidental nutrients with no declared maximum
     for the part the products add beyond the stated amounts. Either is None.
     """
     inside = {
@@ -438,7 +438,7 @@ def _ph_findings(ph_stage, plan):
 
     A review status of the stage adds no finding: its message restates the
     misses and incidental nutrients of the chosen recipe, which target fit
-    already assesses with the declared ranges (the stage judges strictly).
+    already assesses with the acceptable ranges (the stage judges strictly).
     """
     if ph_stage is None:
         return [
@@ -789,7 +789,7 @@ def summarize_batch(
     else:
         recipe = workflow.recommendation
     # Report target misses and incidental contributions from the weighed
-    # recipe, once, with the declared ranges: the matrix findings and every
+    # recipe, once, with the acceptable ranges: the matrix findings and every
     # stage text and status below are written from these two reasons.
     deviation = range_assessment(
         workflow.deviation_ranges,

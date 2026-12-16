@@ -77,7 +77,7 @@ def check_grower_outputs(case, summary, report, sheet):
     sheet_text = unescape(re.sub('<[^>]+>', ' ', sheet))
     from flahax.result_wording import missed_rows
 
-    outside = {r['symbol'] for r in missed_rows(summary)}  # misses outside the declared range
+    outside = {r['symbol'] for r in missed_rows(summary)}  # misses outside the acceptable range
     misses = []
     for row in summary['formulation']['rows']:
         if row['target'] is None:

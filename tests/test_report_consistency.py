@@ -72,7 +72,7 @@ class FinalRecipeReportTests(unittest.TestCase):
         self.assertFalse(summary['formulation']['targets_met'])
         explanations = summary.get('status_explanations', {})
         self.assertIn('local stationarity', explanations.get('numerical', ''))
-        # #519: every miss is inside the declared range, so the targets are met there.
+        # #519: every miss is inside the acceptable range, so the targets are met there.
         missed, inside = target_attainment(summary)
         self.assertEqual(missed, 0)
         self.assertIn(f'{inside} inside the range, none outside', explanations['formulation'])

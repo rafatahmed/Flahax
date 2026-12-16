@@ -44,15 +44,19 @@ def summary(finals, inside=(), unadjusted=4.89, mixed=4.59):
 
 
 class TargetsMetWordingTests(unittest.TestCase):
-    """#519: a miss means outside the declared range, in every sentence."""
+    """#519: a miss means outside the acceptable range, in every sentence;
+    #540: with no range it is simply missed.
+    """
 
     def test_misses_inside_the_range_are_met_in_both_sentences(self):
         s = summary([99.0, 205.0], inside=('N', 'K'))
         self.assertEqual(target_attainment(s), (0, 2))
-        self.assertIn('Nutrient targets met: yes, 2 inside the declared range.', joint_verdict(s))
+        self.assertIn(
+            'Nutrient targets met: yes, 2 inside the acceptable range.', joint_verdict(s)
+        )
         self.assertTrue(
             status_explanations(s)['formulation'].startswith(
-                'Nutrient targets are met within the declared range: 2 inside the range, '
+                'Nutrient targets are met within the acceptable range: 2 inside the range, '
                 'none outside.'
             )
         )
@@ -60,22 +64,22 @@ class TargetsMetWordingTests(unittest.TestCase):
     def test_without_a_range_a_miss_is_still_a_miss(self):
         s = summary([99.0, 200.0])
         self.assertEqual(target_attainment(s), (1, 0))
-        self.assertIn('Nutrient targets met: no, 1 outside the declared range.', joint_verdict(s))
+        self.assertIn('Nutrient targets met: no, 1 missed.', joint_verdict(s))
         self.assertTrue(
             status_explanations(s)['formulation'].startswith(
-                'Nutrient targets are not all met: 1 outside the declared range. '
+                'Nutrient targets are not all met: 1 missed. '
             )
         )
 
     def test_misses_on_both_sides_of_the_range_are_counted(self):
         s = summary([99.0, 205.0], inside=('K',))
         self.assertIn(
-            'Nutrient targets met: no, 1 outside the declared range, 1 inside it.',
+            'Nutrient targets met: no, 1 outside the acceptable range, 1 inside it.',
             joint_verdict(s),
         )
         self.assertTrue(
             status_explanations(s)['formulation'].startswith(
-                'Nutrient targets are not all met: 1 outside the declared range, 1 inside it. '
+                'Nutrient targets are not all met: 1 outside the acceptable range, 1 inside it. '
             )
         )
 
@@ -175,7 +179,7 @@ class CucumberBatchTests(unittest.TestCase):
         missed, inside = target_attainment(s)
         self.assertEqual(missed, 0)
         self.assertGreater(inside, 0)
-        self.assertIn(f'Nutrient targets met: yes, {inside} inside the declared range.', sheet)
+        self.assertIn(f'Nutrient targets met: yes, {inside} inside the acceptable range.', sheet)
         self.assertNotIn('Nutrient targets are not all met', sheet)
         self.assertIn('for the recipe to weigh (the first recipe', sheet)
         dosed = {salt['name'] for salt in s['formulation']['salts']}

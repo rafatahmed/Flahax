@@ -156,7 +156,9 @@ def _card(label, value, note):
 
 
 def ranges_table(summary):
-    """The user's acceptable deviation ranges against the delivered recipe, or nothing."""
+    """The acceptable deviation ranges (declared or the default) against the
+    delivered recipe, or nothing.
+    """
     ranges = summary.get('deviation_ranges')
     if not ranges:
         return ''
@@ -183,7 +185,7 @@ def ranges_table(summary):
             )
             for r in ranges['assessment']
         ],
-        f'Acceptable deviation ranges you declared. {mode}',
+        f'Acceptable deviation ranges. {mode}',
     )
 
 
@@ -221,7 +223,8 @@ def render_report(summary):
         + _card(
             'Targets met',
             'No' if missed else 'Yes',
-            f'{len(missed)} missed' + (f', {inside} inside the declared range' if inside else ''),
+            f'{len(missed)} missed'
+            + (f', {inside} inside the acceptable range' if inside else ''),
         )
         + _card(
             'Feed pH',

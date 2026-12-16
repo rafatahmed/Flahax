@@ -255,7 +255,7 @@ class GrowerLayoutTests(unittest.TestCase):
             return text
 
         inside = card(self.ready)
-        self.assertRegex(inside, r'Targets met Yes 0 missed, \d+ inside the declared range')
+        self.assertRegex(inside, r'Targets met Yes 0 missed, \d+ inside the acceptable range')
         self.assertNotIn('Missed targets:', inside)
         self.assertNotIn('Not available', inside)
         outside = card(self.strict)

@@ -252,12 +252,12 @@ class JointFitTests(unittest.TestCase):
         phosphorus = next(row for row in formulation['rows'] if row['symbol'] == 'P')
         self.assertEqual(phosphorus['target'], 50)
         self.assertAlmostEqual(phosphorus['final'], 50.125, places=2)
-        # #519: the sentence counts misses outside the declared range, as the card does.
+        # #519: the sentence counts misses outside the acceptable range, as the card does.
         missed, inside = target_attainment(self.summary)
         verdict = (
-            f'no, {missed} outside the declared range'
+            f'no, {missed} outside the acceptable range'
             if missed
-            else f'yes, {inside} inside the declared range'
+            else f'yes, {inside} inside the acceptable range'
         )
         for render in (render_report, render_batch_sheet):
             self.assertIn(f'Nutrient targets met: {verdict}', render(self.summary))
