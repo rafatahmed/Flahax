@@ -29,10 +29,11 @@ The charge a product label's ions cannot balance, reported and not refused.
 _Avoid_: Label check, identity check, charge gate
 
 **Acceptable deviation range**:
-A range a user declares around a positive target (a symmetric percentage, with per-nutrient shortage and excess in percent or
-mg/L). None is a default. Assess classifies the result against it; Require constrains the search by it. It never relaxes a zero
-target or a declared maximum, and a miss is reported, not widened.
-_Avoid_: Tolerance, allowance, default range
+A range around a positive target (a symmetric percentage, with per-nutrient shortage and excess in percent or mg/L). The
+five-step interview of `flahax mix` and `flahax batch` apply 10 % by default (`DEFAULT_RANGE_PERCENT`); `flahax batch`
+can set another or turn it off, and a Sonneveld batch applies none. Assess classifies the result against it; Require
+constrains the search by it. It never relaxes a zero target or a declared maximum, and a miss is reported, not widened.
+_Avoid_: Tolerance, allowance
 
 **Acceptable pH interval**:
 A pair `(low, high)` given as the target pH. It is judged against its bounds: a mix inside needs no reagent, a mix outside
