@@ -54,6 +54,15 @@ article table.docutils tbody tr:nth-child(even) td {
 }
 article table.docutils code.literal { white-space: nowrap; }
 
+/* Inline code on every page: never break inside one token (Furo does not
+   load Sphinx's span.pre rule), so a flag such as --upgrade cannot split at
+   its hyphens. Spaces between tokens can still wrap; fenced blocks are
+   unaffected. */
+code.literal span.pre {
+  white-space: nowrap;
+  hyphens: none;
+}
+
 /* Code blocks. */
 .highlight pre { border-radius: 0.4rem; }
 
@@ -122,13 +131,6 @@ div[dir="rtl"][lang="ar"] table.command-table {
   direction: ltr;
   text-align: left;
   unicode-bidi: isolate;
-}
-/* Inline code: never break inside one token (Furo does not load Sphinx's
-   span.pre rule), so a flag such as --upgrade cannot split at its hyphens.
-   Spaces between tokens can still wrap; fenced blocks are unaffected. */
-div[dir="rtl"][lang="ar"] code.literal span.pre {
-  white-space: nowrap;
-  hyphens: none;
 }
 div[dir="rtl"][lang="ar"] ul,
 div[dir="rtl"][lang="ar"] ol { padding-right: 1.5rem; padding-left: 0; }
