@@ -9,9 +9,16 @@ the site tests run it over docs/site/ar. The last two site tests are
 the merge gate: no draft page and nothing pending.
 """
 
+from contextlib import redirect_stderr, redirect_stdout
+import io
+import os
 from pathlib import Path
+import shutil
+import subprocess
+import sys
 import tempfile
 import unittest
+from unittest import mock
 
 from tools import arabic_docs as ad
 
@@ -88,6 +95,17 @@ class ArabicToolTests(unittest.TestCase):
         )
         self.assertEqual(ad.front_matter('no block'), {})
 
+    def test_front_matter_skips_lines_without_a_colon(self):
+        self.assertEqual(ad.front_matter('---\nplain line\na: 1\n---\nbody'), {'a': '1'})
+
+    def test_unclosed_front_matter_is_body(self):
+        text = '---\na: 1\nbody'
+        self.assertEqual(ad.front_matter(text), {})
+        self.assertEqual(ad._body(text), text)
+
+    def test_unclosed_fence_still_counts_as_a_block(self):
+        self.assertEqual(ad.fenced_blocks('x\n```bash\nflahax mix  \n'), ['flahax mix\n'])
+
     def test_status_rules(self):
         def problems(**kw):
             return ad._status_problems(ad.front_matter(_page(**kw)), _page(**kw))
@@ -149,10 +167,134 @@ class ArabicFixtureTests(unittest.TestCase):
     def test_missing_page(self):
         self.assertEqual(ad.page_status(self.site / 'ar' / 'nope.md', self.site), 'missing')
 
+    def test_reviewed_page_with_missing_english_is_stale(self):
+        self._write(status='reviewed')
+        self.english.unlink()
+        self.assertEqual(ad.page_status(self.arabic, self.site), 'stale')
+
+    def test_check_page_without_english_needs_source_none(self):
+        self._write(status='draft', sha='', notice=True)
+        self.assertEqual(
+            ad.check_page(None, self.arabic), ['ar-source must name an English page or none']
+        )
+
+    def test_stamp_needs_front_matter(self):
+        self.arabic.write_bytes('بلا ترويسة\n'.encode('utf-8'))
+        with self.assertRaises(ValueError):
+            ad.stamp_file(self.arabic, self.site)
+        self.assertEqual(self.arabic.read_bytes(), 'بلا ترويسة\n'.encode('utf-8'))
+
     def test_pages_are_the_nine_in_scope(self):
         self.assertEqual(len(ad.PAGES), 9)
         for english in ad.PAGES:
             self.assertTrue((SITE / (english + '.md')).is_file(), english)
+
+
+def _git(root, *args):
+    """Run git in a throwaway repository, ignoring the user's git configuration."""
+    env = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM='1')
+    subprocess.run(
+        ['git', '-c', 'user.name=test', '-c', 'user.email=test@example.invalid', *args],
+        cwd=root,
+        env=env,
+        check=True,
+        capture_output=True,
+    )
+
+
+class ArabicCommandTests(unittest.TestCase):
+    """main, status, diff and stamp on a throwaway repository; ROOT and
+    SITE are patched so nothing is written under the real docs/site/ar.
+    """
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name).resolve()
+        self.site = self.root / 'docs' / 'site'
+        (self.site / 'start').mkdir(parents=True)
+        (self.site / 'ar').mkdir()
+        self.english = self.site / 'start' / 'install.md'
+        self.english.write_bytes(b'# Install\n\nRun `pip` for 10 s.\n')
+        self.arabic = self.site / 'ar' / 'install.md'
+        self.arabic.write_bytes(
+            _page(status='draft', sha='', notice=True, body='شغّل `pip` لمدة 10 ثوان.').encode(
+                'utf-8'
+            )
+        )
+        self.glossary = self.site / 'ar' / 'glossary.md'
+        self.glossary.write_bytes(
+            _page(source='none', status='draft', sha='', notice=True).encode('utf-8')
+        )
+        for name, value in (('ROOT', self.root), ('SITE', self.site)):
+            patcher = mock.patch.object(ad, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def run_main(self, *argv):
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            code = ad.main(argv)
+        return code, out.getvalue(), err.getvalue()
+
+    def test_status_lists_every_page_and_extra_arabic_pages(self):
+        code, out, err = self.run_main('status')
+        self.assertEqual((code, err), (0, ''))
+        rows = [line.split() for line in out.splitlines()]
+        self.assertIn(['draft', 'start/install'], rows)
+        self.assertIn(['missing', 'grower/inputs'], rows)
+        self.assertIn(['draft', 'ar/glossary'], rows)
+        self.assertEqual(len(rows), len(ad.PAGES) + 1)
+
+    def test_stamp_by_english_docname(self):
+        code, out, err = self.run_main('stamp', 'start/install')
+        self.assertEqual((code, out, err), (0, 'stamped docs/site/ar/install.md\n', ''))
+        self.assertEqual(ad.page_status(self.arabic, self.site), 'reviewed')
+
+    def test_unknown_page_returns_2(self):
+        for command in ('diff', 'stamp'):
+            code, out, err = self.run_main(command, 'ar/nope')
+            self.assertEqual((code, out), (2, ''))
+            self.assertIn('no Arabic page for ar/nope', err)
+
+    def test_no_or_wrong_arguments_print_usage(self):
+        for argv in ((), ('status', 'extra'), ('diff',), ('other', 'x')):
+            code, out, err = self.run_main(*argv)
+            self.assertEqual((code, out), (2, ''), argv)
+            self.assertIn('usage: arabic_docs.py', err)
+
+    def test_diff_on_a_source_none_page(self):
+        code, out, _ = self.run_main('diff', 'ar/glossary')
+        self.assertEqual((code, out), (0, 'no English source\n'))
+
+    @unittest.skipUnless(shutil.which('git'), 'git is needed for diff')
+    def test_diff_against_the_last_arabic_commit(self):
+        _git(self.root, 'init', '-q')
+        code, out, _ = self.run_main('diff', 'start/install')
+        self.assertEqual(
+            (code, out), (0, 'the Arabic page has no commit yet; nothing to compare\n')
+        )
+        _git(self.root, 'add', '-A')
+        _git(self.root, 'commit', '-q', '-m', 'pages')
+        code, out, _ = self.run_main('diff', 'start/install')
+        self.assertEqual(code, 0)
+        self.assertTrue(out.startswith('no English change since '), out)
+        self.english.write_bytes(b'# Install\n\nRun `pip` for 20 s.\n')
+        code, out, _ = self.run_main('diff', 'start/install')
+        self.assertEqual(code, 0)
+        self.assertIn('+Run `pip` for 20 s.', out)
+        self.assertIn('-Run `pip` for 10 s.', out)
+
+    def test_module_runs_as_a_script(self):
+        result = subprocess.run(
+            [sys.executable, '-m', 'tools.arabic_docs'],
+            cwd=Path(ad.__file__).resolve().parents[1],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertIn('usage: arabic_docs.py', result.stderr)
 
 
 class ArabicSiteTests(unittest.TestCase):

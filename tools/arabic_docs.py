@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 Flaha. Created by Rafat A. Al Khashan.
 # SPDX-License-Identifier: Apache-2.0
 # Disclaimer: planning software provided without warranty (Apache-2.0, section 7);
@@ -309,23 +310,23 @@ def _status_report(site=SITE):
 
 
 def main(argv):
-    """Command line: status, diff PAGE, stamp PAGE."""
+    """Command line: status, diff PAGE, stamp PAGE, on the module's SITE."""
     args = list(argv)
     command = args[0] if args else ''
     if command == 'status' and len(args) == 1:
-        rows = _status_report()
+        rows = _status_report(SITE)
         for name, state in rows:
             print(state.ljust(9), name)
         return 0
     if command in ('diff', 'stamp') and len(args) == 2:
-        path = _arabic_file(args[1])
+        path = _arabic_file(args[1], SITE)
         if not path.is_file():
             print('no Arabic page for', args[1], file=sys.stderr)
             return 2
         if command == 'diff':
-            print(_diff(path))
+            print(_diff(path, SITE))
         else:
-            stamp_file(path)
+            stamp_file(path, SITE)
             print('stamped', path.relative_to(ROOT).as_posix())
         return 0
     print('usage: arabic_docs.py status | diff PAGE | stamp PAGE', file=sys.stderr)
