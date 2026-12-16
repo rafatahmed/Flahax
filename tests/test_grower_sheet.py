@@ -212,6 +212,42 @@ class SheetTests(unittest.TestCase):
             self.assertGreater(float(dose_number(value, 1).replace(',', '')), 0)
 
 
+class UndeclaredMaximumTests(unittest.TestCase):
+    """With no maximum entered, depths 2 and 3 say whether the assumed
+    amounts in the status box apply (#542).
+    """
+
+    ASSUMED = 'No maximum concentrations declared; only the assumed amounts listed above apply.'
+    NONE = 'No maximum concentrations declared; none are assumed.'
+
+    def summary(self, **allowances):
+        return run_batch(
+            BatchOptions(
+                water='ro', formula='Tomato (Howard Resh)', tank_litres=TANKS, **allowances
+            )
+        )
+
+    def test_the_assumed_amounts_listed_above_apply(self):
+        summary = self.summary()
+        self.assertEqual(summary['limits'], [])
+        self.assertTrue(summary['assumed_limits'])
+        for depth in (2, 3):
+            sheet = render_mix_sheet(summary, depth)
+            self.assertIn('Assumed: ', sheet)
+            self.assertLess(sheet.index('Assumed: '), sheet.index(self.ASSUMED))
+            self.assertNotIn('none are assumed', sheet)
+        self.assertNotIn(self.ASSUMED, render_mix_sheet(summary, 1))
+
+    def test_none_are_assumed_only_without_assumed_amounts(self):
+        summary = self.summary(ammonium_allowance_percent=0, trace_sodium_mg_per_l=0)
+        self.assertEqual(summary['limits'], [])
+        self.assertFalse(summary.get('assumed_limits'))
+        for depth in (2, 3):
+            sheet = render_mix_sheet(summary, depth)
+            self.assertIn(self.NONE, sheet)
+            self.assertNotIn('Assumed: ', sheet)
+
+
 class OversizeReagentCardTests(unittest.TestCase):
     def test_a_dose_larger_than_the_reagent_stock_is_refused_on_the_card(self):
         volumes = {'prepared_litres': {'A': 100, 'acid': 100}}

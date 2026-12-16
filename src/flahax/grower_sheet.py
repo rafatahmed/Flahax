@@ -361,12 +361,19 @@ def _agronomist_section(summary):
     reasons = ''.join(
         f'<li>{text(readable(w))}</li>' for w in summary['warnings'] if w not in shown
     )
+    # The status box above lists each assumed amount with the status
+    # matrix (#542).
+    undeclared = (
+        'only the assumed amounts listed above apply'
+        if summary.get('assumed_limits') and summary.get('matrix')
+        else 'none are assumed'
+    )
     return (
         table
         + (
             f'<h2>Limits (laboratory basis)</h2><ul class="small">{limits}</ul>'
             if limits
-            else '<p class="small">No limits declared; none are assumed.</p>'
+            else f'<p class="small">No maximum concentrations declared; {undeclared}.</p>'
         )
         + (
             f'<h2>pH</h2><p>{" &rarr; ".join(path)}'
