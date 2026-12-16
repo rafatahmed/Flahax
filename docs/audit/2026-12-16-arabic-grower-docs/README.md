@@ -5,20 +5,22 @@ Tracking issue: #531 "Arabic documentation for growers: first batch" (no earlier
 Spec: `docs/superpowers/specs/2026-12-16-arabic-grower-docs-design.md` (section "Audit (before drafting)").
 Nothing in this audit changes an English page.
 
+Status after the audit: the audit was run against `fa3e2801`. The English fixes for #532 to #537 then landed in PR 538 (merge commit `3df99267`, all six issues closed), and this branch was rebased onto main after that merge, so the English pages now include them. Findings below are kept as found and marked "Resolved by PR 538"; the safety statements in the last sections were re-checked against the merged English (2026-12-16) and are the list the Arabic is checked against.
+
 The nine pages: `start/install`, `start/first-batch`, `start/choose-workflow`, `grower/index`, `grower/inputs`, `grower/run-a-batch`, `grower/batch-sheet`, `grower/mix-safely`, `explanation/scope-and-limits` (all under `docs/site/`).
 
 ## English issues filed
 
-| Issue | Page | Problem | Fix before translation? |
-|---|---|---|---|
-| #532 | `explanation/scope-and-limits` (also `grower/inputs`, `agronomist/batch-command`) | The command line applies a 10 % ammonium allowance by default as an assumption (#395, unreleased); the pages say the allowance is optional and must be selected | Yes. Validity statement: its own English PR first |
-| #533 | `grower/mix-safely` | Quotes the reason code `conflicting_targets`; the grower sheet and result screen print "conflicts with other targets" | Yes. Safety statement: its own English PR first |
-| #534 | `grower/run-a-batch` | Last sentence introduces `flahax batch` steps that no longer exist on the page | Yes |
-| #535 | `grower/run-a-batch` | Names a third output choice "Developer or manager"; the wizard offers "Full report" | Yes |
-| #536 | `grower/index`, `grower/run-a-batch`, `grower/batch-sheet` | The pH reagent container is called "acid container" and "reagent container"; the sheet heading is "pH reagent" | Yes |
-| #537 | `grower/inputs` | "Use `ro`" for RO water; `flahax mix` has no `ro` to type (it is the `--water` value of `flahax batch`) | Yes |
+| Issue | Page | Problem | Fix before translation? | Status |
+|---|---|---|---|---|
+| #532 | `explanation/scope-and-limits` (also `grower/inputs`, `agronomist/batch-command`) | The command line applies a 10 % ammonium allowance by default as an assumption (#395, unreleased); the pages say the allowance is optional and must be selected | Yes. Validity statement: its own English PR first | | Resolved by PR 538: `scope-and-limits` (lines 70-77) now says the commands apply the default ammonium allowance as an assumption (10 %, at most 1.5 mmol/L, listed as "Assumed", declined with `flahax batch --ammonium-allowance 0`); `grower/inputs` (line 10) says the same |
+| #533 | `grower/mix-safely` | Quotes the reason code `conflicting_targets`; the grower sheet and result screen print "conflicts with other targets" | Yes. Safety statement: its own English PR first | | Resolved by PR 538: `mix-safely` (lines 28-29) says "conflicts with other targets" and that the code `conflicting_targets` appears only in the agronomist report and `summary.json` |
+| #534 | `grower/run-a-batch` | Last sentence introduces `flahax batch` steps that no longer exist on the page | Yes | | Resolved by PR 538: the dangling sentence is gone from `run-a-batch` |
+| #535 | `grower/run-a-batch` | Names a third output choice "Developer or manager"; the wizard offers "Full report" | Yes | | Resolved by PR 538: `run-a-batch` (line 80) names **Full report** |
+| #536 | `grower/index`, `grower/run-a-batch`, `grower/batch-sheet` | The pH reagent container is called "acid container" and "reagent container"; the sheet heading is "pH reagent" | Yes | | Resolved by PR 538: `run-a-batch` (lines 18, 78) and `batch-sheet` (line 30) say "reagent container" for the vessel and "pH reagent" for the sheet heading; `grower/index` (line 35) says "pH reagent" |
+| #537 | `grower/inputs` | "Use `ro`" for RO water; `flahax mix` has no `ro` to type (it is the `--water` value of `flahax batch`) | Yes | | Resolved by PR 538: `inputs` (line 7) says choose *RO water (no ions)* in `flahax mix` and `--water ro` in `flahax batch` |
 
-Findings in `mix-safely` and `scope-and-limits` (#532, #533) must not be folded into the Arabic PR and the Arabic of those two pages is not written ahead of the English correction.
+Findings in `mix-safely` and `scope-and-limits` (#532, #533) were not folded into the Arabic PR; the English correction (PR 538) is merged and the Arabic of those two pages is now written against the corrected text.
 
 ## Findings table
 
@@ -54,7 +56,7 @@ Kinds: version/date claim, quoted CLI text, outbound link, term, safety/validity
 | Finding | Kind | Disposition |
 |---|---|---|
 | Mermaid diagram with English node labels (`flahax mix`, `flahax mix --sonneveld-batch`, `flahax batch`, `plan_fertilizer_workflow`); the page says the table replaces it when diagrams are unavailable | quoted CLI text | handle in Arabic: the table carries the content; diagram text is Arabic where it is prose and English where it is a command or function name. `plan_fertilizer_workflow` exists in `fertilizer_workflow.py` |
-| Nineteen links leave the nine pages (Sonneveld walkthrough and appendix, `batch-command`, `file-formats`, `first-recipe`, `water-to-delivery`, `api`, `reading-results`, `python-api`, `how-a-recipe-is-calculated`, `verification`, `migration`); all files and anchors exist | outbound link | handle in Arabic: link to the English pages and say so; the audience paths for agronomist and developer lead only to English pages |
+| From this page, twelve distinct pages are linked: `../agronomist/batch-command.md`, `../agronomist/reading-results.md`, `../agronomist/sonneveld-appendix-i.md` (also `#interpret-the-checks`), `../developer/python-api.md`, `../developer/verification.md`, `../developer/water-to-delivery.md`, `../explanation/how-a-recipe-is-calculated.md`, `../grower/sonneveld-walkthrough.md` (also three anchors), `../reference/api.md`, `../reference/file-formats.md` (also `#sonneveld-import-profile`), `first-recipe.md`, `migration.md`. Across the nine pages, links leave to twenty distinct English pages (recounted 2026-12-16 from the markdown links outside fenced blocks); all files and anchors exist | outbound link | handle in Arabic: link to the English pages and say so; the audience paths for agronomist and developer lead only to English pages |
 | Audience labels Grower, Agronomist, Developer | term | handle in Arabic (Task 3 table) |
 
 ### grower/index
@@ -63,15 +65,15 @@ Kinds: version/date claim, quoted CLI text, outbound link, term, safety/validity
 |---|---|---|
 | Mermaid diagram with five steps, labels in English | quoted CLI text | handle in Arabic |
 | Command `flahax mix sessions/NAME`: real, works | quoted CLI text | none |
-| Table row says "Tank A, tank B and the acid container" | term | fix in English first (#536) |
+| Table row says "Tank A, tank B and the acid container" | term | fix in English first (#536); resolved by PR 538 (#536), Arabic follows the corrected English |
 | Links leaving the nine pages: `sonneveld-walkthrough.md` (twice) | outbound link | handle in Arabic |
 
 ### grower/inputs
 
 | Finding | Kind | Disposition |
 |---|---|---|
-| "use `ro`" is the `flahax batch --water ro` value, not something to type in `flahax mix` | quoted CLI text | fix in English first (#537) |
-| "the incidental-ammonium allowance is an optional, separate policy" | safety/validity statement | fix in English first (#532); the Arabic is not written ahead of it |
+| "use `ro`" is the `flahax batch --water ro` value, not something to type in `flahax mix` | quoted CLI text | fix in English first (#537); resolved by PR 538 (#537), Arabic follows the corrected English |
+| "the incidental-ammonium allowance is an optional, separate policy" | safety/validity statement | fix in English first (#532); the Arabic is not written ahead of it; resolved by PR 538 (#532), Arabic follows the corrected English |
 | Link leaving the nine pages: `../agronomist/batch-command.md` | outbound link | handle in Arabic |
 | The lab report "entered as printed, in its own units": consistent with the real prompts `Enter = not measured, 0 = measured zero, <DL = below detection, e.g. <0.02` | quoted CLI text | none |
 | `python -m pip install flahax`, `--upgrade` | version/date claim | none |
@@ -80,9 +82,9 @@ Kinds: version/date claim, quoted CLI text, outbound link, term, safety/validity
 
 | Finding | Kind | Disposition |
 |---|---|---|
-| Last sentence "The steps below do the same with `flahax batch`..." has nothing below it | quoted CLI text | fix in English first (#534) |
-| "**Developer or manager**: both, plus the full report and `summary.json`" is not a wizard option (it is `Full report`) | quoted CLI text | fix in English first (#535) |
-| "the acid container" (twice) | term | fix in English first (#536) |
+| Last sentence "The steps below do the same with `flahax batch`..." has nothing below it | quoted CLI text | fix in English first (#534); resolved by PR 538 (#534), Arabic follows the corrected English |
+| "**Developer or manager**: both, plus the full report and `summary.json`" is not a wizard option (it is `Full report`) | quoted CLI text | fix in English first (#535); resolved by PR 538 (#535), Arabic follows the corrected English |
+| "the acid container" (twice) | term | fix in English first (#536); resolved by PR 538 (#536), Arabic follows the corrected English |
 | "Enter means not measured, `0` a measured zero, and `<0.02` below detection": matches the real prompt text | quoted CLI text | none |
 | "at least 80 x 24": `mix_tui.MIN_WIDTH, MIN_HEIGHT = 80, 24` | version/date claim | handle in Arabic: keep `80 x 24` in digits |
 | `flahax mix`, `flahax mix sessions/tomato-ro`, `flahax mix sessions/tomato-ro --review-reagents`, `flahax mix --plain`, `flahax mix --sonneveld-batch profile.json --output results`: all accepted by `flahax mix --help`; `--review-reagents` runs and saves `<name> reviewed` | quoted CLI text | none |
@@ -96,7 +98,7 @@ Kinds: version/date claim, quoted CLI text, outbound link, term, safety/validity
 | Finding | Kind | Disposition |
 |---|---|---|
 | Statuses `Calculation complete.`, `Review required.`, `Not usable as planned.`, `Preparation: does not fit.`: all appear in the real output (`Calculation complete, not physically validated.`, `Review required: unresolved qualifications remain.`, `Not usable as planned: ...`, `Preparation: does not fit`) | quoted CLI text | none |
-| Card names `What the solution will contain`, `Check after mixing`, `Scientific qualifications`, `Full calculation evidence`: all appear in the real sheet. The pH reagent card is headed `pH reagent` on the sheet, not "Reagent container" | quoted CLI text | fix in English first (#536) for the container wording |
+| Card names `What the solution will contain`, `Check after mixing`, `Scientific qualifications`, `Full calculation evidence`: all appear in the real sheet. The pH reagent card is headed `pH reagent` on the sheet, not "Reagent container" | quoted CLI text | container wording fixed in English first (#536); resolved by PR 538: the page now says the heading is "pH reagent" and the vessel is the reagent container |
 | Worked example (100 L tanks, 10 L reagent tank, 1:100): real run gives `Irrigation supplied: 10,000 L at 1:100`, `Each full fill: add 15.9 mL to water and make up to 10 L.`, `Use 10 fills total (9 refills) at 1:100 injection.` | quoted CLI text | none |
 | Real sheet also prints `Never add acid to tank A.` and, in the tank A list, a line `Ammonium Nitrate numerical residue: 1.11029e-12 g`. The page is correct; the residue line is existing behaviour, not an English page problem (a similar console case was #472, closed) | quoted CLI text | none |
 | `add acid to water, never water to acid` and `tank A must never be acidified` | safety/validity statement | none; listed under "Safety statements" below so the Arabic is checked claim by claim |
@@ -109,7 +111,7 @@ Kinds: version/date claim, quoted CLI text, outbound link, term, safety/validity
 
 | Finding | Kind | Disposition |
 |---|---|---|
-| "the reason `conflicting_targets`": the grower sheet prints "conflicts with other targets" (`grower_sheet.REASON_WORDS`); the code appears only in `summary.json`, the evidence block and the agronomist report | safety/validity statement | fix in English first (#533); the Arabic is not written ahead of it |
+| "the reason `conflicting_targets`": the grower sheet prints "conflicts with other targets" (`grower_sheet.REASON_WORDS`); the code appears only in `summary.json`, the evidence block and the agronomist report | safety/validity statement | fix in English first (#533); the Arabic is not written ahead of it; resolved by PR 538 (#533), Arabic follows the corrected English |
 | No link leaves the nine pages | outbound link | none |
 | Terms: precipitation note, charge-imbalance warning, drainage EC | term | handle in Arabic (Task 3 table) |
 
@@ -117,7 +119,7 @@ Kinds: version/date claim, quoted CLI text, outbound link, term, safety/validity
 
 | Finding | Kind | Disposition |
 |---|---|---|
-| "no ammonium maximum is added unless the optional incidental-ammonium allowance is selected" | safety/validity statement | fix in English first (#532); the Arabic is not written ahead of it |
+| "no ammonium maximum is added unless the optional incidental-ammonium allowance is selected" | safety/validity statement | fix in English first (#532); the Arabic is not written ahead of it; resolved by PR 538 (#532), Arabic follows the corrected English |
 | "Checked against pinned PHREEQC 3.8.6 (USGS)": matches `catalogue_chemistry.PHREEQC_MINTEQ_V4` | version/date claim | handle in Arabic: keep `3.8.6` as digits |
 | "25 °C", "ionic strength up to 0.1 mol/kg water", "1 L of finished solution as 1 kg": match `aqueous_model` (limit 0.1) and the user guide | version/date claim | handle in Arabic: digits |
 | "The available tank count" | term | none: the glossary avoids "Tank count" as a name for Required/Available tanks; here it is a plain count in a sentence. The Arabic says "available tanks" |
@@ -126,7 +128,7 @@ Kinds: version/date claim, quoted CLI text, outbound link, term, safety/validity
 
 ## Quoted CLI text: method
 
-Run on the base commit (`fa3e2801`) in a clean worktree, `PYTHONPATH=src`, `py -3.13 -m flahax ...`, a scratch `FLAHAX_HOME`.
+Run on the base commit (`fa3e2801`, before PR 538; the later English edits touch wording only and were re-read, not re-run) in a clean worktree, `PYTHONPATH=src`, `py -3.13 -m flahax ...`, a scratch `FLAHAX_HOME`.
 
 - `flahax mix --plain` with every prompt left at its default (RO water, Cucumber formula, whole catalogue, pH 5.8, grower depth): menus, defaults and result lines recorded above. Version line: `FlahaX 0.7.3.dev0 mix: five steps. Enter keeps the value in brackets; Ctrl+C stops.`
 - Same with 100 L tanks, a 10 L reagent container, ratio 100: the batch-sheet example reproduces (`10 fills total (9 refills)`).
@@ -136,7 +138,7 @@ Run on the base commit (`fa3e2801`) in a clean worktree, `PYTHONPATH=src`, `py -
 
 ## Safety statements to check claim by claim
 
-### grower/mix-safely (every claim)
+### grower/mix-safely (every claim, re-checked against the merged English)
 
 1. FlahaX plans a batch; it does not dose anything; results are calculations to check; after mixing, measure.
 2. Measure pH and EC of the final solution at the dripper or tank outlet after a few minutes of mixing; write both on the sheet.
@@ -144,9 +146,9 @@ Run on the base commit (`fa3e2801`) in a clean worktree, `PYTHONPATH=src`, `py -
 4. EC: compare with the estimated EC and its range; if substantially different, check weighing, product grade, water analysis and measurement conditions; use individual nutrient analysis to verify delivered concentrations.
 5. Each concentrate tank is checked for undissolved product or cloudiness; tank A must not be cloudy.
 6. Keep the sheet with its measured values; re-run with a new analysis when the water source, the season or the product grade changes.
-7. Call an agronomist when: the sheet is blocked and the reason is not fixable by the grower; the sheet requires review and a reason (especially a precipitation note or the chemistry assumption) cannot be judged; a large charge-imbalance warning cannot be explained or the water breaks a limit even at a small share; targets are missed with reason `conflicting_targets` (the search has not found a satisfactory fit; review products and constraints; this does not prove the formula impossible); measured pH or EC differs a lot with no weighing or product error found; plants show deficiency or toxicity symptoms or drainage EC or pH drifts between irrigations.
+7. Call an agronomist when: the sheet is blocked and the reason is not fixable by the grower; the sheet requires review and a reason (especially a precipitation note or the chemistry assumption) cannot be judged; a large charge-imbalance warning cannot be explained or the water breaks a limit even at a small share; targets are missed with the reason "conflicts with other targets" (the code `conflicting_targets` appears only in the agronomist report and `summary.json`; the search has not found a satisfactory fit; review products and constraints; this does not prove the formula impossible); measured pH or EC differs a lot with no weighing or product error found; plants show deficiency or toxicity symptoms or drainage EC or pH drifts between irrigations.
 
-### explanation/scope-and-limits (every claim)
+### explanation/scope-and-limits (every claim, re-checked against the merged English)
 
 1. FlahaX turns targets, source water and products into a practical batch recipe; the user reviews and chooses.
 2. Supported workflows (six rows): finished-feed recipe; feed targets revised from observations (auditable Sonneveld A to D targets and a preview bound to grower approval); alternative recipe within a search budget; verified rounded preparation; concentrate delivery plan; review and repeat.
@@ -157,15 +159,16 @@ Run on the base commit (`fa3e2801`) in a clean worktree, `PYTHONPATH=src`, `py -
 7. Chemistry model: 25 °C, Davies activity coefficients, ionic strength up to 0.1 mol/kg water; concentrated stock tanks are outside the model; oxidation states and carbon condition explicit; 1 L of solution taken as 1 kg of solvent; speciation and saturation indices support a thermodynamic assessment, and precipitation rates and what forms during mixing need physical evidence; checked against PHREEQC 3.8.6.
 8. Preparation and measurement table (four rows): nutrient delivery, pH and EC, stock assignment, feed suitability, each with the physical qualification that remains.
 9. Concentrated mixtures need applicable evidence through the stock qualification workflow; single-product solubility alone leaves a shared stock mixture unqualified; products without applicable data are identified.
-10. User-declared maxima apply as supplied; when no ammonium requirement is declared no ammonium maximum is added unless the allowance is selected (see #532); review the limits actually used.
+10. User-declared maxima apply as supplied; when no ammonium requirement is declared no ammonium maximum is added to the fit, yet `flahax mix` and `flahax batch` apply a default ammonium allowance as an assumption (10 % of the nitrogen target, at most 1.5 mmol/L, Dutch soilless practice), listed as "Assumed", not changing the recipe; `flahax batch --ammonium-allowance 0` declines it and then added ammonium nitrogen needs a declared maximum or the recipe requires review; the library preset `max_ammonium_fraction` is separate and stays opt-in; review the limits actually used (re-based on the corrected English, #532).
 11. Validation status: computational reference and software-test evidence; laboratory and field validation remain open; the author's assessment records its scope.
 12. Read review notes; for a blocked preparation resolve the input, equipment or constraint issue and recalculate; record measured pH and EC with the sheet; analyse individual nutrients when checking delivered composition; the full-screen TUI supports the tested console interactions, `flahax mix --plain` otherwise.
 
 ### Safety statements in other pages (checked against the Arabic as well)
 
-- `grower/batch-sheet`: tank A never takes acid and is never acidified; calcium and micronutrients stay together, apart from sulfates and phosphates; for acid products add acid to water, never water to acid; "Calculation complete" does not establish physical validation, supplier compatibility or measured performance; a blocked or non-fitting plan gives diagnostic quantities only, no preparation instructions or tick boxes; a positive small dose is never shown as zero; digits are computational precision, not measurement accuracy; the reagent is split into one-tenth fills, not the whole amount in the first fill.
+- `grower/inputs`: the commands apply a default ammonium allowance (10 % of the nitrogen target, at most 1.5 mmol/L) as an assumption shown as "Assumed"; maxima such as Na and Cl are declared explicitly; for RO water choose *RO water (no ions)* in `flahax mix` (`--water ro` in `flahax batch`), and no lab report is needed for RO or desalinated water alone.
+- `grower/batch-sheet`: tank A never takes acid and is never acidified; calcium and micronutrients stay together, apart from sulfates and phosphates; for acid products add acid to water, never water to acid; "Calculation complete" does not establish physical validation, supplier compatibility or measured performance; a blocked or non-fitting plan gives diagnostic quantities only, no preparation instructions or tick boxes; a positive small dose is never shown as zero; digits are computational precision, not measurement accuracy; the reagent is split into one-tenth fills, not the whole amount in the first fill; the sheet heading is "pH reagent" and the vessel is the reagent container.
 - `start/first-batch`: read every status and qualification before using a result; an old acceptance does not authorise a changed result; blocked quantities are diagnostic.
-- `grower/run-a-batch`: a blocked batch shows diagnostic quantities without preparation instructions; capacity never waives an incompatibility; missing or condition-limited solubility evidence stays qualified; changed inputs or model sources need review; no terminal action grants result acceptance.
+- `grower/run-a-batch`: the wizard's third output choice is "Full report" (everything in Agronomist plus the complete report and `summary.json`); a blocked batch shows diagnostic quantities without preparation instructions; capacity never waives an incompatibility; missing or condition-limited solubility evidence stays qualified; changed inputs or model sources need review; no terminal action grants result acceptance.
 
 ## Review by a second reader
 
@@ -180,8 +183,8 @@ Match with `GLOSSARY.md`: "yes" means the term and its meaning are the glossary'
 | formula, crop formula, packaged formula | yes (Formula) | mg/L targets in the finished feed |
 | recipe | yes (Recipe) | |
 | catalogue, The whole catalogue | yes (Catalogue) | the menu label stays English |
-| pH reagent, pH reagents | yes (pH reagent) | pages also say "acid", "acids and bases", "acid container" (#536) |
-| reagent container | no | the vessel; sheet heading is "pH reagent" (#536) |
+| pH reagent, pH reagents | yes (pH reagent) | pages also say "acid" and "acids and bases" ("acid container" was removed by PR 538, #536) |
+| reagent container | no | the vessel; sheet heading is "pH reagent" (#536, resolved by PR 538) |
 | Tank A, Tank B, tank A / tank B | yes (Tank A / Tank B) | calcium and micronutrients in A, sulfates, phosphates, magnesium sulfate in B |
 | stock assignment, tank assignments | yes (Stock assignment) | |
 | available tanks ("tank count") | yes (Available tanks) | page wording "tank count" only in a sentence |
@@ -194,7 +197,7 @@ Match with `GLOSSARY.md`: "yes" means the term and its meaning are the glossary'
 | EC range, estimated EC | yes (EC range) | |
 | stated model condition, chemistry model conditions | partly (Stated model condition) | |
 | acceptable range, acceptable deviation range | partly (Acceptable deviation range) | page says "your acceptable range" |
-| ammonium allowance, incidental-ammonium allowance | yes (Ammonium allowance) | see #532 |
+| ammonium allowance, incidental-ammonium allowance | yes (Ammonium allowance) | see #532 (resolved by PR 538: default allowance, declinable) |
 | Sonneveld target design, Sonneveld profile | yes (Sonneveld target design) | |
 | root-zone feedback, root-zone sample, guide values | yes (Root-zone feedback) | |
 | rounded preparation, rounded quantities | yes (Rounded preparation) | |
