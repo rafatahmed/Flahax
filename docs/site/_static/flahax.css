@@ -105,3 +105,23 @@ article table.docutils code.literal { white-space: nowrap; }
   article table.docutils code.literal { white-space: normal; overflow-wrap: anywhere; }
   article .highlight pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 }
+
+/* Arabic pages: the body is wrapped in <div dir="rtl" lang="ar">. Code and
+   command tables stay left-to-right. System fonts only, no web font fetch. */
+div[dir="rtl"][lang="ar"] {
+  direction: rtl;
+  text-align: right;
+  font-family: "Segoe UI", "Noto Naskh Arabic", "Noto Sans Arabic", Tahoma,
+    "Geeza Pro", "Droid Arabic Naskh", Arial, system-ui, sans-serif;
+  line-height: 1.85;
+}
+div[dir="rtl"][lang="ar"] pre,
+div[dir="rtl"][lang="ar"] code,
+div[dir="rtl"][lang="ar"] .highlight,
+div[dir="rtl"][lang="ar"] table.command-table {
+  direction: ltr;
+  text-align: left;
+  unicode-bidi: isolate;
+}
+div[dir="rtl"][lang="ar"] ul,
+div[dir="rtl"][lang="ar"] ol { padding-right: 1.5rem; padding-left: 0; }
