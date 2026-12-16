@@ -57,7 +57,7 @@ from .output_folder import check_writable, write_folder
 from .planning_cli import serializable
 from .report_format import display_residue
 from .report_html import render_batch_sheet, render_report
-from .result_wording import reagent_amount
+from .result_wording import STATUS_WORDS, reagent_amount
 from .sonneveld import design_targets
 
 
@@ -417,7 +417,7 @@ def main(argv=None):
     except (DeliveryError, ValueError, OSError) as exc:
         print(f'flahax batch: {exc}', file=sys.stderr)
         return 1
-    print(f'FlahaX {__version__}: {summary["title"]} - {summary["status"].replace("_", " ")}')
+    print(f'FlahaX {__version__}: {summary["title"]} - {STATUS_WORDS[summary["status"]]}')
     for tank in summary['tanks']['tanks']:
         print(f'  Tank {tank["name"]}: ' + ', '.join(map(listed_product, tank['products'])))
     selected = summary['ph'] and summary['ph']['selected']

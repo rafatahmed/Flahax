@@ -270,11 +270,30 @@ class EntryInputTests(unittest.TestCase):
     def test_valid_input_returns_the_current_result(self):
         code, text = self.batch('--acid', 'HNO3:0.60:1.37:Nitric acid 60%')
         self.assertEqual(code, 0, text)
-        self.assertIn(' - ready', text)
+        self.assertIn(' - calculation complete, not physically validated', text)
         self.assertNotIn('mL Nitric acid 60%', text)
         summary = json.loads((self.dir / 'out/summary.json').read_text(encoding='utf-8'))
         self.assertEqual(summary['status'], 'ready')
         self.assertEqual(summary['ph']['selected']['direction'], 'base')
+
+    def test_the_status_line_uses_the_sheet_words(self):
+        # flahax batch prints the status as flahax mix and the sheets word
+        # it, never the raw value (#542); summary.json keeps the value.
+        from flahax import __version__
+        from flahax.result_wording import STATUS_WORDS
+
+        code, text = self.batch('--quiet')
+        self.assertEqual(code, 0, text)
+        summary = json.loads((self.dir / 'out/summary.json').read_text(encoding='utf-8'))
+        self.assertEqual(summary['status'], 'ready')
+        self.assertEqual(
+            text.splitlines()[0],
+            f'FlahaX {__version__}: Tomato (Howard Resh) - {STATUS_WORDS["ready"]}',
+        )
+        self.assertNotIn(' - ready', text)
+        # No tank count was declared, so the sheet still says two were assumed.
+        sheet = (self.dir / 'out/batch-sheet.html').read_text(encoding='utf-8')
+        self.assertIn('(two tanks assumed; none declared)', sheet)
 
 
 if __name__ == '__main__':
