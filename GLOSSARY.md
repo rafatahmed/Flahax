@@ -49,12 +49,12 @@ _Avoid_: Total N conversion, N split
 
 **Ammonium allowance**:
 Two separate settings share the amount: the smaller of 10 % of the nitrogen target and 1.5 mmol/L ammonium, applied
-when the NH₄ target is absent or zero. The five-step interview of `flahax mix` and `flahax batch` assume it by default:
-NH₄-N the products add up to that amount needs no declared maximum, the result lists it as "Assumed", and the recipe does
-not change. `flahax batch --ammonium-allowance 0` declines it; then such ammonium needs a declared maximum or the recipe requires review. The library
-preset `max_ammonium_fraction` is the other setting, off by default: it adds the amount as an NH₄-N maximum that limits
-the fit. An absent or zero NH₄ target is otherwise no requirement and no maximum. A declared NH₄-N maximum takes
-precedence over both.
+when the NH₄ target is absent or zero. The five-step interview of `flahax mix` and `flahax batch` assume it by
+default: NH₄-N the products add up to that amount needs no declared maximum, the result lists it as "Assumed", and the
+recipe does not change. `flahax batch --ammonium-allowance 0` declines it; then such ammonium needs a declared maximum
+or the recipe requires review. The library preset `max_ammonium_fraction` is the other setting, off by default: it
+adds the amount as an NH₄-N maximum that limits the fit. An absent or zero NH₄ target is otherwise no requirement and
+no maximum. A declared NH₄-N maximum takes precedence over both.
 _Avoid_: Ammonium ban, zero ammonium
 
 **Precipitation risk**:

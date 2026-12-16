@@ -250,7 +250,9 @@ reported (next section).
 
 `recommend(..., deviation_ranges=...)` and `plan_fertilizer_workflow(..., deviation_ranges=...)` take
 `dict(percent=..., overrides={symbol: {shortage_percent | shortage_mg_per_l, excess_percent |
-excess_mg_per_l}}, mode='assess' | 'require')`. None is a default: no setting means no range. A range
+excess_mg_per_l}}, mode='assess' | 'require')`. The API has no default: no setting means no range.
+`flahax batch` and the `flahax mix` interview apply `DEFAULT_RANGE_PERCENT` (10 %) unless told
+otherwise (`flahax batch --range-percent`). A range
 exists only for a positive target; an override for a nutrient with no positive target raises
 `range_without_positive_target`, and a zero target is never relaxed. The result's `deviationRanges`
 holds the `effective` ranges (`low`, `high`, None for an open side), the `assessment` (each nutrient

@@ -345,7 +345,9 @@ Read it from top to bottom before you weigh anything.
 
 4. **Limits.** Each maximum you declared, with the final concentration from
    your laboratory values and the decision. If you declared none, the sheet
-   says that nothing was checked.
+   says so and names the assumed ammonium and sodium amounts listed in the
+   status box as the only ones that apply, or says that none are assumed
+   when there are none.
 
 5. **Read before mixing.** Every warning and review reason, in plain words.
 
