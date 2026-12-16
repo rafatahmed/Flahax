@@ -515,8 +515,8 @@ class PromptInterfaceTests(unittest.TestCase):
         p.step(5)
         p.answered('Tanks', 'A 20 L')
         self.assertEqual(lines, [])
-        p.step(5, '5/5 pH requirement')
-        self.assertEqual(lines, ['5/5 pH requirement'])
+        p.step(5, '5/5 pH reagents and target pH')
+        self.assertEqual(lines, ['5/5 pH reagents and target pH'])
 
 
 if __name__ == '__main__':

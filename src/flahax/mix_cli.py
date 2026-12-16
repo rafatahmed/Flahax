@@ -732,10 +732,10 @@ def interview(p, store):
     p.answered('Formula', formula_title)
     product_store, products = ask_products(p, store, pending, library)
     p.answered('Fertilizers', f'{len(products)} products')
-    p.step(5)
+    p.step(5, '5/5 pH reagents and target pH')
     reagent_store, reagents = ask_reagents(p, store, pending)
     p.answered('pH reagents', ', '.join(r['name'] for r in reagents) or 'none available')
-    p.step(5, '5/5 pH requirement')
+    p.step(5)
     ph = p.number('Target pH of the final solution', 5.8, high=14, positive=True)
     p.answered('Target pH', f'{ph:g}')
     depth = 1 + p.choose(
@@ -936,7 +936,7 @@ def summarize(summary, say):
         say(reagent_line(summary))
     elif selected and not blocked:
         acid = selected.get('direction') == 'acid'
-        say(f'pH reagent: {selected["product"]}')
+        say(f'{"Acid" if acid else "pH reagent"}: {selected["product"]}')
         for line in reagent_preparation_lines(summary):
             say(line)
         if acid:
