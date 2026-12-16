@@ -21,9 +21,13 @@ so the next batch is one command:
 2. **Water analysis**: RO water, a saved analysis, or a new one typed from the
    lab report in its own units (mg/L, meq/L or mmol/L; NO3 and SO4 as printed).
    Enter means *not measured*, `0` a measured zero, and `<0.02` below detection,
-   as the lab prints it. The charge balance is shown at once.
-3. **Crop formula**: a packaged formula, a saved one, or a packaged one changed
-   value by value.
+   as the lab prints it. The charge balance is shown at once. For a saved or new
+   analysis it then asks the share of this water in the irrigation, in % (the
+   rest is RO water). Every time it asks the maximum concentrations in the final
+   solution, in mg/L, typed like `Na=69 Cl=106`; Enter means none. If a result
+   says a nutrient "has no declared maximum", this is where you declare one.
+3. **Crop formula**: a packaged formula, a saved one, a packaged one changed
+   value by value, or a new one typed in mg/L (nitrogen as NO3-N and NH4-N).
 4. **Fertilizers available**: the catalogue, a saved store, or ticking what you
    have. A product you add is either a **chemical** (MKP, calcium nitrate) with
    the label on your bag, or a **compound** (an NPK 20-20-20 + TE) typed from its
@@ -73,7 +77,8 @@ session migration first.
 In a terminal window (Windows Terminal, the Windows console, or a Linux or macOS
 terminal of at least 80 x 24) `flahax mix` opens full screen. The arrow keys
 move, Enter chooses, typing narrows a long list such as the crop formulas, Space
-ticks the fertilizers you have, and Esc asks before quitting. The steps go
+ticks the fertilizers you have (while a filter is typed, Tab ticks instead; tick
+at least one), and Esc asks before quitting. The steps go
 forward only. In a wide window your answers so far stay on the left. When the
 batch is calculated the result opens on **Tanks** (tank A, tank B and the pH reagent
 with what to weigh); Tab shows **Nutrients** (the agronomist table and

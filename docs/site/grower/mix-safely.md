@@ -24,7 +24,8 @@ FlahaX plans a batch; it does not dose anything, and its results are calculation
 - The sheet **requires review** and you cannot judge a reason, especially a
   precipitation note or the chemistry assumption.
 - Your water analysis has a large charge-imbalance warning that you cannot
-  explain, or your water breaks a limit even at a small share.
+  explain, or your water breaks a limit even at a small share (the water share
+  asked in step 2 of `flahax mix`).
 - Targets are missed with the reason "conflicts with other targets" (the code
   `conflicting_targets` appears only in the agronomist report and `summary.json`): the search
   has not found a satisfactory fit. Review available products and constraints; this
