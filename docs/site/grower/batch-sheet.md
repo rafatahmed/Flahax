@@ -24,7 +24,9 @@ flowchart LR
   Under **Scientific qualifications** the sheet currently calls this "the declared range", even
   when you declared none. Below the cards, one line counts the chemistry notes kept for your agronomist
   (ion balance, assay differences, saturation, model limits); they are in the agronomist report,
-  output 2 of `flahax mix`. Only what changes what you do stays on the page: the reason a recipe
+  output 2 of `flahax mix`. The output choice is saved with the session, so for output 2 of the
+  same batch answer the five steps again and choose it; `summary.json` in the same folder
+  already records every note. Only what changes what you do stays on the page: the reason a recipe
   needs review, a limit that is exceeded and a stock that does not dissolve.
 - **Tank A and tank B.** How many litres to prepare in your tank, then each product with the grams
   to weigh and a box to tick. In fill mode the smaller nutrient tank sets the batch; a larger

@@ -42,7 +42,8 @@ FlahaX writes the result files. A blocked calculation opens **Notes** first and 
 Other results open **Tanks**; assignments may require additional equipment or review.
 Tab shows **Nutrients** and **Notes**. Read every status and qualification before using
 the result for planning. A line such as **Preparation: not verified** is explained in
-[Read the batch sheet](../grower/batch-sheet.md#calculation-status). Press Q and then Y to leave; the output folder is named on the last line.
+[Read the batch sheet](../grower/batch-sheet.md#calculation-status). Press Q and then Y to leave; the output folder is named on the last line. It is a new
+`flahax-mix-<session>` folder in the folder where you ran `flahax mix`.
 
 ## 4. Next time
 

@@ -20,6 +20,7 @@ flowchart LR
 ```
 
 FlahaX saves your answers, so the next batch is one command: `flahax mix sessions/NAME`.
+[Run a batch](run-a-batch.md) says where the answers and the sheets are saved.
 
 Need help choosing between the five-step interview and a prepared profile?
 Use [Choose a workflow](../start/choose-workflow.md). After reviewing quantities,

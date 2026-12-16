@@ -44,7 +44,17 @@ so the next batch is one command:
 ```bash
 flahax mix                          # first time: answers the five steps
 flahax mix sessions/tomato-ro       # next time: no questions
+flahax mix sessions                 # list the saved sessions
 ```
+
+Your answers are saved in `~/.flahax` (the `.flahax` folder in your home folder), or in the
+folder named by `FLAHAX_HOME` when it is set. The sheets go to a new folder,
+`flahax-mix-<session>`, in the folder where you run the command. If that folder
+already exists, a number is added (`-2`, `-3`). `--output DIR` names another
+folder that does not exist yet. The last line says where the files went. The
+output choice (grower, agronomist or full report) is saved with the session, so
+a replay gives the same output. For another output of the same batch, answer
+the five steps again.
 
 Sessions created before reagent availability was recorded need explicit review:
 
@@ -73,12 +83,14 @@ same as in the line-by-line mode. `flahax mix --plain` keeps the line-by-line
 questions, which are also used automatically when the output is not a terminal
 (a script, a pipe or an editor's output panel).
 
-At the end choose who the result is for. **Grower**: the batch sheet with tank
-A and tank B (prepared litres and grams to weigh, with tick boxes), the pH reagent
-(reagent container) and the checks after mixing. **Agronomist**: the same, plus the
-nutrient table (target, from water, required, achieved, final, difference),
-the limits and the pH path. **Full report**: everything above, plus the
-complete report and `summary.json`. Use the calculated tank assignments: calcium and
+At the end choose who the result is for. **Grower**: the batch sheet with a short
+table of what the solution will contain, tank A and tank B (prepared litres and
+grams to weigh, with tick boxes), the pH reagent (reagent container) and the
+checks after mixing. **Agronomist**: the same tank cards with the full nutrient
+table (target, from water, required, achieved, final, difference) in place of the
+short one, plus the limits, the pH path and every note. **Full report**: the
+agronomist sheet plus the complete report, `report.html`. Every choice writes
+`batch-sheet.html` and `summary.json`. Use the calculated tank assignments: calcium and
 micronutrients in tank A, phosphates and magnesium sulfate in tank B. If a third tank is
 needed, the sheet names the pair and the rule, and capacity never waives an
 incompatibility. A blocked
