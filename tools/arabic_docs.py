@@ -83,30 +83,41 @@ def _body(text):
 
 
 def _scan(text):
-    """Split into (fenced blocks, text outside the fences)."""
-    blocks, outside, current, marker = [], [], None, None
+    """Split into (fenced blocks, text outside the fences).
+
+    Each block is (info string, content); the info string is what
+    follows the opening fence, such as ``bash`` or ``{mermaid}``.
+    """
+    blocks, outside, current, marker, info = [], [], None, None, ''
     for line in _lf(text).split('\n'):
         match = _FENCE.match(line)
         if current is None:
             if match:
                 marker, current = match.group(1), []
+                info = line.strip()[len(marker):].strip()
             else:
                 outside.append(line)
         elif match and match.group(1)[0] == marker[0] \
                 and len(match.group(1)) >= len(marker) \
                 and line.strip() == match.group(1):
-            blocks.append('\n'.join(current))
+            blocks.append((info, '\n'.join(current)))
             current = None
         else:
             current.append(line.rstrip())
     if current is not None:
-        blocks.append('\n'.join(current))
+        blocks.append((info, '\n'.join(current)))
     return blocks, '\n'.join(outside)
 
 
 def fenced_blocks(text):
-    """Contents of every fenced code block, trailing blanks stripped."""
-    return _scan(text)[0]
+    """Contents of every fenced code block, trailing blanks stripped.
+
+    ``{mermaid}`` diagrams are left out: their labels are prose, written
+    in Arabic on the Arabic page, so they are neither matched against
+    the English nor checked for Arabic letters.
+    """
+    return [content for info, content in _scan(text)[0]
+            if info.split(' ', 1)[0] != '{mermaid}']
 
 
 def inline_spans(text):

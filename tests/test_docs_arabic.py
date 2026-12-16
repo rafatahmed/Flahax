@@ -83,6 +83,14 @@ class ArabicToolTests(unittest.TestCase):
                 [p for p in ad.compare(text, text) if 'inside a code' in p],
                 bad)
 
+    def test_mermaid_labels_may_be_translated(self):
+        english = '```{mermaid}\nflowchart LR\n    A[Tank A] --> B[Water]\n```'
+        arabic = '```{mermaid}\nflowchart LR\n    A[الخزان A] --> B[الماء]\n```'
+        self.assertEqual(ad.compare(english, arabic), [])
+        self.assertEqual(ad.fenced_blocks(arabic), [])
+        bash = '```bash\nflahax mix\n```'
+        self.assertTrue(ad.compare(english + '\n' + bash, arabic))
+
     def test_front_matter(self):
         self.assertEqual(
             ad.front_matter('---\r\na: 1\r\nb: x: y\r\n---\r\nbody'),
