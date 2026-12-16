@@ -65,8 +65,7 @@ python -m pip install --force-reinstall --no-deps "git+https://github.com/rafata
 راجع [قسم التثبيت والترقية (Installing and upgrading)](../reference/manual.md#installing-and-upgrading)
 في فصل حل المشكلات من دليل الاستخدام (manual)، وهو بالإنجليزية.
 
-**التالي:** [أول دفعة لك](../start/first-batch.md) بالأمر `flahax mix` (بالإنجليزية إلى أن تُنشر
-صفحتها العربية)، أو [أول وصفة لك بلغة Python](../start/first-recipe.md) (بالإنجليزية).
+**التالي:** [أول دفعة لك](first-batch.md) بالأمر `flahax mix`، أو [أول وصفة لك بلغة Python](../start/first-recipe.md) (بالإنجليزية).
 
 قبل أن تعمل دون اتصال بالإنترنت، اتبع [استعمال FlahaX دون اتصال (Use FlahaX offline)](../start/offline.md)
 (بالإنجليزية) لتحتفظ بالدليل المثبّت، والموقع كاملًا، وملف Sonneveld المرفق مثالًا (example profile)، والمدخلات
