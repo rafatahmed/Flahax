@@ -22,8 +22,8 @@ flowchart LR
   you cannot change it there; only `flahax batch` can (`--range-percent`). A Sonneveld batch
   (`flahax mix --sonneveld-batch`) uses no range: every target is judged strictly. A difference inside the range is not marked red
   and does not by itself make the recipe need review. A difference outside it is marked red.
-  Under **Scientific qualifications** the sheet currently calls this "the declared range",
-  although `flahax mix` gives you no way to declare one. Below the cards, one line counts the chemistry notes kept for your agronomist
+  Under **Scientific qualifications** the sheet calls this "the acceptable range"; with no range,
+  as in a Sonneveld batch, it counts each miss as "missed". Below the cards, one line counts the chemistry notes kept for your agronomist
   (ion balance, assay differences, saturation, model limits); they are in the agronomist report,
   output 2 of `flahax mix`. The output choice is saved with the session, so for output 2 of the
   same batch answer the five steps again and choose it; `summary.json` in the same folder

@@ -79,7 +79,7 @@ stability, model basis), and every finding names its cell. Preparation is a sepa
 _Avoid_: Verdict, safety rating, approval
 
 **Ready**:
-Every target is met within the numerical tolerance or the declared acceptable deviation range, every declared maximum holds,
+Every target is met within the numerical tolerance or the acceptable deviation range, every declared maximum holds,
 and the chemistry model covers the recipe. Preparation is reported separately and never changes it. The calculation is complete;
 the mix is not thereby safe or physically validated.
 _Avoid_: Safe to mix, approved, validated

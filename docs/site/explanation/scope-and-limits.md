@@ -91,7 +91,7 @@ range. In `flahax batch`, `--range-percent` sets another percentage
 (`--range-percent 0` turns the range off) and `--range` sets one nutrient's range. The range
 judges the result only; it changes the recipe only with `flahax batch --require-ranges`. It never
 relaxes a zero target or a declared maximum. The sheet does not list this range with the
-"Assumed" lines; under Scientific qualifications it currently calls it "the declared range".
+"Assumed" lines; under Scientific qualifications it calls it "the acceptable range".
 
 ## Validation status and review actions
 
