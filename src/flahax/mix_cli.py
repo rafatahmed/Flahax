@@ -677,6 +677,8 @@ def options_for(store, session):
         limit=list(session['limits'].items()),
         products=None if session['store'] == 'catalogue' else path('stores', session['store']),
         tank_litres=spec['tank_litres'],
+        # Step 1 declares the two nutrient tanks, A and B (#542).
+        available_tanks=2,
         mode=spec['mode'],
         irrigation_litres=spec['irrigation_litres'],
         temperature_c=spec['temperature_c'],
