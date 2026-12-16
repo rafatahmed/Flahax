@@ -41,10 +41,7 @@ _LINK = re.compile(r'\[[^\]]*\]\([^)]*\)')
 _SPAN = re.compile(r'(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)')
 _NUMBER = re.compile(r'[0-9]+(?:\.[0-9]+)*')
 _EXEMPT = re.compile(r'<!--\s*ar-literal-exempt:\s*([^|]*?)\s*\|[^>]*?-->')
-_ARABIC_LETTERS = re.compile(
-    '[؀-ٟ٪-ۯۺ-ۿݐ-ݿ'
-    'ࢠ-ࣿﭐ-﷿ﹰ-﻿]'
-)
+_ARABIC_LETTERS = re.compile('[؀-ٟ٪-ۯۺ-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿]')
 _ARABIC_INDIC_DIGITS = re.compile('[٠-٩۰-۹]')
 
 
@@ -64,7 +61,7 @@ def _split_front_matter(text):
         return [], '\n'.join(lines)
     for i in range(1, len(lines)):
         if lines[i].strip() == '---':
-            return lines[1:i], '\n'.join(lines[i + 1:])
+            return lines[1:i], '\n'.join(lines[i + 1 :])
     return [], '\n'.join(lines)
 
 
@@ -94,12 +91,15 @@ def _scan(text):
         if current is None:
             if match:
                 marker, current = match.group(1), []
-                info = line.strip()[len(marker):].strip()
+                info = line.strip()[len(marker) :].strip()
             else:
                 outside.append(line)
-        elif match and match.group(1)[0] == marker[0] \
-                and len(match.group(1)) >= len(marker) \
-                and line.strip() == match.group(1):
+        elif (
+            match
+            and match.group(1)[0] == marker[0]
+            and len(match.group(1)) >= len(marker)
+            and line.strip() == match.group(1)
+        ):
             blocks.append((info, '\n'.join(current)))
             current = None
         else:
@@ -116,8 +116,7 @@ def fenced_blocks(text):
     in Arabic on the Arabic page, so they are neither matched against
     the English nor checked for Arabic letters.
     """
-    return [content for info, content in _scan(text)[0]
-            if info.split(' ', 1)[0] != '{mermaid}']
+    return [content for info, content in _scan(text)[0] if info.split(' ', 1)[0] != '{mermaid}']
 
 
 def inline_spans(text):
@@ -143,20 +142,14 @@ def _literal_problems(english, arabic):
     ar_blocks = fenced_blocks(arabic)
     for block in en_blocks:
         if block not in ar_blocks:
-            problems.append(
-                'code block missing from the Arabic page: ' + _short(block)
-            )
+            problems.append('code block missing from the Arabic page: ' + _short(block))
     for block in ar_blocks:
         if block not in en_blocks:
-            problems.append(
-                'code block only in the Arabic page: ' + _short(block)
-            )
+            problems.append('code block only in the Arabic page: ' + _short(block))
     ar_spans = set(inline_spans(arabic))
     for span in inline_spans(english):
         if span not in ar_spans and span not in exempt:
-            problems.append(
-                'inline code missing from the Arabic page: ' + span
-            )
+            problems.append('inline code missing from the Arabic page: ' + span)
     ar_numbers = numbers(arabic)
     for number in sorted(numbers(english)):
         if number not in ar_numbers and number not in exempt:
@@ -174,13 +167,9 @@ def compare(english, arabic):
     problems = _literal_problems(_body(english), _body(arabic))
     for block in fenced_blocks(_body(arabic)):
         if _ARABIC_LETTERS.search(block):
-            problems.append(
-                'Arabic letters inside a code block: ' + _short(block)
-            )
+            problems.append('Arabic letters inside a code block: ' + _short(block))
         if _ARABIC_INDIC_DIGITS.search(block):
-            problems.append(
-                'Arabic-Indic digits inside a code block: ' + _short(block)
-            )
+            problems.append('Arabic-Indic digits inside a code block: ' + _short(block))
     return problems
 
 
@@ -272,15 +261,10 @@ def stamp_file(arabic_path, site=SITE):
     lines = _lf(text).split('\n')
     if not lines or lines[0].strip() != '---':
         raise ValueError('page has no front matter')
-    end = next(
-        i for i in range(1, len(lines)) if lines[i].strip() == '---'
-    )
-    head = [
-        line for line in lines[1:end]
-        if line.partition(':')[0].strip() not in values
-    ]
+    end = next(i for i in range(1, len(lines)) if lines[i].strip() == '---')
+    head = [line for line in lines[1:end] if line.partition(':')[0].strip() not in values]
     head += [key + ': ' + value for key, value in values.items()]
-    rest = [line for line in lines[end + 1:] if line.strip() != DRAFT_NOTICE]
+    rest = [line for line in lines[end + 1 :] if line.strip() != DRAFT_NOTICE]
     out = '\n'.join(['---'] + head + ['---'] + rest)
     with open(arabic_path, 'w', encoding='utf-8', newline='\n') as handle:
         handle.write(out)
@@ -293,14 +277,19 @@ def _diff(arabic_path, site=SITE):
     rel = Path(arabic_path).resolve().relative_to(ROOT).as_posix()
     commit = subprocess.run(
         ['git', 'log', '-1', '--format=%H', '--', rel],
-        cwd=ROOT, capture_output=True, text=True, check=False,
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
     ).stdout.strip()
     if not commit:
         return 'the Arabic page has no commit yet; nothing to compare'
     result = subprocess.run(
-        ['git', 'diff', commit, '--', english.resolve().relative_to(
-            ROOT).as_posix()],
-        cwd=ROOT, capture_output=True, text=True, check=False,
+        ['git', 'diff', commit, '--', english.resolve().relative_to(ROOT).as_posix()],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
     )
     return result.stdout or 'no English change since ' + commit[:8]
 
@@ -312,8 +301,7 @@ def _status_report(site=SITE):
     extra = sorted(
         p.relative_to(site).with_suffix('').as_posix()
         for p in (Path(site) / 'ar').glob('*.md')
-        if p.relative_to(site).with_suffix('').as_posix()
-        not in PAGES.values()
+        if p.relative_to(site).with_suffix('').as_posix() not in PAGES.values()
     )
     for docname in extra:
         rows.append((docname, page_status(_arabic_file(docname, site), site)))
@@ -340,8 +328,7 @@ def main(argv):
             stamp_file(path)
             print('stamped', path.relative_to(ROOT).as_posix())
         return 0
-    print('usage: arabic_docs.py status | diff PAGE | stamp PAGE',
-          file=sys.stderr)
+    print('usage: arabic_docs.py status | diff PAGE | stamp PAGE', file=sys.stderr)
     return 2
 
 
