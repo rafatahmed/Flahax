@@ -18,11 +18,12 @@ flowchart LR
 
 - **What the solution will contain.** Each nutrient with a target: the target, what the recipe
   achieves in mg/L and the difference in percent. A target counts as met when the result is
-  within 10 % of it, either side. You do not set this range: `flahax mix` always uses 10 %, and
-  only `flahax batch` can change it (`--range-percent`). A difference inside the range is not marked red
+  within 10 % of it, either side. The five-step interview of `flahax mix` always uses 10 % and
+  you cannot change it there; only `flahax batch` can (`--range-percent`). A Sonneveld batch
+  (`flahax mix --sonneveld-batch`) uses no range: every target is judged strictly. A difference inside the range is not marked red
   and does not by itself make the recipe need review. A difference outside it is marked red.
-  Under **Scientific qualifications** the sheet currently calls this "the declared range", even
-  when you declared none. Below the cards, one line counts the chemistry notes kept for your agronomist
+  Under **Scientific qualifications** the sheet currently calls this "the declared range",
+  although `flahax mix` gives you no way to declare one. Below the cards, one line counts the chemistry notes kept for your agronomist
   (ion balance, assay differences, saturation, model limits); they are in the agronomist report,
   output 2 of `flahax mix`. The output choice is saved with the session, so for output 2 of the
   same batch answer the five steps again and choose it; `summary.json` in the same folder
@@ -38,7 +39,7 @@ flowchart LR
   can weigh it.
 - **Tank A never takes acid.** Calcium stays apart from sulfates and phosphates, and the
   micronutrients stay with calcium, so tank A must never be acidified.
-- **pH reagent.** The card is headed "Acid" when the reagent is an acid and "pH reagent"
+- **pH reagent.** The card is headed "Acid" when an acid is dosed and "pH reagent"
   otherwise, for example for a base such as potassium hydroxide; the vessel you fill with it is
   the reagent container. The card gives the total liquid reagent amount, the amount per fill, and the number
   of fills at the same injection ratio as A and B. A final partial fill has its own scaled dose.
@@ -71,8 +72,8 @@ view of the full screen shows all of them on its top line, for example
   reagent dose is within its limit, and each product was checked against its own solubility value
   at your stock temperature and stays below it. This still does not prove that the mixed stock
   dissolves and stays clear.
-- **Preparation: not verified.** A product's solubility could not be checked: it has no value,
-  or its value was recorded at another temperature. The line names the products. This is common.
+- **Preparation: not verified.** A product's solubility could not be checked: it has no usable
+  value, or its value was recorded at another temperature or at one the source does not state. The line names the products. This is common.
   The tick boxes stay: this verdict alone does not stop preparation. After mixing, check each
   tank for undissolved product or cloudiness ([Mix safely](mix-safely.md), step 4).
 - **Preparation: does not fit.** The recipe keeps its status, but the stock cannot be made with your declared
