@@ -19,7 +19,7 @@ SITE = ad.SITE
 AR = SITE / 'ar'
 
 # English docnames whose Arabic page is not written yet. Empty at merge.
-PENDING = set(ad.PAGES) - {'start/install', 'start/first-batch'}
+PENDING = set(ad.PAGES) - {'start/install', 'start/first-batch', 'start/choose-workflow'}
 
 
 def _page(status='reviewed', source='start/install', sha='abc', notice=False,
