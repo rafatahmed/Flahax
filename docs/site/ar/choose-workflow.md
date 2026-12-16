@@ -1,13 +1,13 @@
 ---
 ar-source: start/choose-workflow
-ar-status: draft
+ar-status: reviewed
+ar-source-sha256: 1920feafd6aa98a5ea3a7d19755f3ab11df730520239c6293554351abcd392c5
 ---
 
 <div dir="rtl" lang="ar">
 
 # اختيار طريقة العمل
 
-هذه الصفحة مسودة قيد المراجعة.
 
 ابدأ من المدخلات التي لديك ومن المهمة التي تريد إنجازها. المزارع (grower) في العادة يراجع ويحضّر،
 والمهندس الزراعي (agronomist) يختار أهداف المحصول وسجلات المياه والمنتجات، والمطوّر (developer)

@@ -1,13 +1,13 @@
 ---
 ar-source: grower/run-a-batch
-ar-status: draft
+ar-status: reviewed
+ar-source-sha256: fb204caeee6596800a73c071a77e8cff2c40c7efce701153aedde72d7620db61
 ---
 
 <div dir="rtl" lang="ar">
 
 # حساب دفعة بالأمر `flahax mix`
 
-هذه الصفحة مسودة قيد المراجعة.
 
 إن كان لديك ملف Sonneveld (Sonneveld profile) أعدّه المهندس الزراعي، فاتبع
 [مراجعة دفعة Sonneveld (Review a Sonneveld batch)](../grower/sonneveld-walkthrough.md) (بالإنجليزية).

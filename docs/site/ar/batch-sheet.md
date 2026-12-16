@@ -1,13 +1,13 @@
 ---
 ar-source: grower/batch-sheet
-ar-status: draft
+ar-status: reviewed
+ar-source-sha256: 89ea630e4bf17560b54d2c05a58b3c221e8b2399e44617dba8715e73aa4d5d3e
 ---
 
 <div dir="rtl" lang="ar">
 
 # قراءة ورقة الدفعة
 
-هذه الصفحة مسودة قيد المراجعة.
 
 ورقة الدفعة (batch sheet)، أي الملف `batch-sheet.html`، سجلّ قابل للطباعة للخطة المحسوبة. وتعرض
 واجهة ملء الشاشة المحتوى نفسه في صفحتها `Tanks`.

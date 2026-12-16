@@ -1,13 +1,13 @@
 ---
 ar-source: start/first-batch
-ar-status: draft
+ar-status: reviewed
+ar-source-sha256: 7004446e963b932340a6e72e5df4018cf50d9b337f62a07f1821e4a486d3a165
 ---
 
 <div dir="rtl" lang="ar">
 
 # أول دفعة لك
 
-هذه الصفحة مسودة قيد المراجعة.
 
 تشرح هذه الصفحة دفعة (batch) واحدة بالأمر `flahax mix` ومياه التناضح العكسي (RO water)، وهي أبسط
 حالة، وتستغرق نحو خمس دقائق. تحتاج إلى FlahaX [مثبّتًا](install.md) وإلى طرفية (terminal):

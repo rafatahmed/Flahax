@@ -1,14 +1,12 @@
 ---
 orphan: true
 ar-source: none
-ar-status: draft
+ar-status: reviewed
 ---
 
 <div dir="rtl" lang="ar">
 
 # FlahaX بالعربية: دليل المزارع
-
-هذه الصفحة مسودة قيد المراجعة.
 
 هذا القسم للمزارع الذي يحضّر أول دفعة من محلول التسميد مع الري (fertigation) بالأمر
 `flahax mix` أو بالأمر `flahax batch`. في نهايته تستطيع أن تثبّت FlahaX، وتحسب دفعة، وتقرأ

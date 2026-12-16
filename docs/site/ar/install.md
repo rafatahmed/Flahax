@@ -1,13 +1,13 @@
 ---
 ar-source: start/install
-ar-status: draft
+ar-status: reviewed
+ar-source-sha256: 4c87723fc7f07f37c420b0bd45c0df441be8206765c92e7886b7729626d9b904
 ---
 
 <div dir="rtl" lang="ar">
 
 # التثبيت
 
-هذه الصفحة مسودة قيد المراجعة.
 
 يحتاج FlahaX إلى Python 3.11 أو أحدث، ولا يعتمد عند التشغيل على أي حزمة من طرف ثالث. ثبّته في
 بيئة افتراضية (virtual environment)، وهي مجلد مستقل يُثبَّت فيه FlahaX مع Python الخاص به بعيدًا

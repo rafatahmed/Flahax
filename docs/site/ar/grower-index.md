@@ -1,13 +1,13 @@
 ---
 ar-source: grower/index
-ar-status: draft
+ar-status: reviewed
+ar-source-sha256: 5efa90ead2907c15cee3507cf5be3212cc823c17a8e734bb8f0d6de59a353ba9
 ---
 
 <div dir="rtl" lang="ar">
 
 # دليل المزارع
 
-هذه الصفحة مسودة قيد المراجعة.
 
 هذا الدليل لمن يحضّر الدفعة (batch). أسئلة الأمر `flahax mix` المعتادة خمسة، عن الخزانات والمياه
 وأهداف المحصول والمنتجات المتوفرة. وحين يقدّم لك المهندس الزراعي ملف Sonneveld (Sonneveld

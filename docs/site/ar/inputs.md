@@ -1,13 +1,13 @@
 ---
 ar-source: grower/inputs
-ar-status: draft
+ar-status: reviewed
+ar-source-sha256: b7b274f7e7476f46f6fcfd3cd521805dd22772a15e6b2eaf36a77d47f55eaa9c
 ---
 
 <div dir="rtl" lang="ar">
 
 # ما تحتاجه قبل البدء
 
-هذه الصفحة مسودة قيد المراجعة.
 
 جهّز ما يلي قبل أن تشغّل `flahax mix`. إن كنت تستعمل مياه التناضح العكسي (RO water) أو مياهًا
 محلّاة وحدها، فلا تحتاج إلى تقرير مختبر.
