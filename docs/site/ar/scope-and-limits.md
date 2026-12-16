@@ -1,13 +1,13 @@
 ---
 ar-source: explanation/scope-and-limits
-ar-status: draft
+ar-status: reviewed
+ar-source-sha256: b923c2e91791c8862eeb5edbfa748ad5b218f1368c1f1000bef9b00d656241fb
 ---
 
 <div dir="rtl" lang="ar">
 
 # نطاق FlahaX وحدوده
 
-هذه الصفحة مسودة قيد المراجعة.
 
 يساعد FlahaX المزارعين والمهندسين الزراعيين على تحويل أهداف تغذية المحصول، وتحاليل مياه المصدر،
 والمنتجات المتوفرة، إلى وصفة دفعة (batch recipe) عملية. فهو يصوغ وصفات مرشّحة (candidates)، ويحتسب

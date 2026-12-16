@@ -1,13 +1,13 @@
 ---
 ar-source: grower/mix-safely
-ar-status: draft
+ar-status: reviewed
+ar-source-sha256: da9bbe7e0e25172f8e7d978eb374018e1e3804fd61c8daeb60b1a13a38335e62
 ---
 
 <div dir="rtl" lang="ar">
 
 # اخلط بأمان وافحص النتيجة
 
-هذه الصفحة مسودة قيد المراجعة.
 
 يخطط FlahaX الدفعة (batch)؛ لا يضيف أي جرعة بنفسه، ونتائجه حسابات يجب فحصها. بعد أن تخلط، قِس.
 
