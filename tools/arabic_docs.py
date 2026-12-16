@@ -34,7 +34,7 @@ PAGES = {
     'explanation/scope-and-limits': 'ar/scope-and-limits',
 }
 
-DRAFT_NOTICE = 'هذه الصفحة مسودة قيد المراجعة ولا يُعتمد عليها بعد.'
+DRAFT_NOTICE = 'هذه الصفحة مسودة قيد المراجعة.'
 
 _FENCE = re.compile(r'^[ \t]*(`{3,}|~{3,})')
 _LINK = re.compile(r'\[[^\]]*\]\([^)]*\)')
