@@ -13,6 +13,8 @@
 **Plant-nutrient chemistry engine in Python: fertilizer formulation, aqueous equilibrium
 chemistry and auditable delivery planning.**
 
+Arabic grower guide: [FlahaX بالعربية](ar/index.md).
+
 Growers and agronomists need a practical batch recipe from crop-feed targets, source-water
 analyses and available fertilizers. Water nutrients, pH-reagent contributions, product
 composition and dispensing uncertainty affect the finished feed.

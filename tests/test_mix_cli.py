@@ -349,6 +349,19 @@ class MixTests(MixCliCase):
             sorted(p.name for p in (self.home / 'waters').iterdir()), ['well-104.json']
         )
 
+    def test_the_interview_declares_tanks_a_and_b(self):
+        # Step 1 asks for the tank A and tank B capacities, so the result
+        # never says the two tanks were assumed (#542).
+        code, lines, target = self.full()
+        self.assertIn(code, (0, 3), lines)
+        summary = json.loads((target / 'summary.json').read_text(encoding='utf-8'))
+        self.assertEqual(summary['tanks']['available_tanks'], 2)
+        self.assertTrue(summary['tanks']['available_tanks_declared'])
+        self.assertTrue(any(line.startswith('  Preparation: ') for line in lines), lines)
+        self.assertFalse(any('none declared' in line for line in lines), lines)
+        sheet = (target / 'batch-sheet.html').read_text(encoding='utf-8')
+        self.assertNotIn('none declared', sheet)
+
 
 class LineModeTranscriptTests(unittest.TestCase):
     def test_plain_transcript_with_explicit_only_ammonium_policy(self):
@@ -502,8 +515,8 @@ class PromptInterfaceTests(unittest.TestCase):
         p.step(5)
         p.answered('Tanks', 'A 20 L')
         self.assertEqual(lines, [])
-        p.step(5, '5/5 pH requirement')
-        self.assertEqual(lines, ['5/5 pH requirement'])
+        p.step(5, '5/5 pH reagents and target pH')
+        self.assertEqual(lines, ['5/5 pH reagents and target pH'])
 
 
 if __name__ == '__main__':

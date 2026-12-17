@@ -4,11 +4,13 @@
 # its results are calculations, not dosing instructions.
 """User-declared acceptable deviation ranges (contract Q24, Q26, Q28, Q30).
 
-A range is a setting the user gives. No percentage is a default: with no setting there is
-no range. A symmetric ``percent`` applies to every positive target; ``overrides`` set one
-nutrient's shortage or excess side in percent or mg/L. A side nobody set is open. Ranges
-exist only for positive targets: an explicit zero target is a hard zero and a range never
-relaxes it, and a range never relaxes a declared maximum.
+A range is a setting the user gives. No percentage is a default here: with no setting there
+is no range, in this module and the Python API. ``flahax batch`` and the ``flahax mix``
+interview apply ``batch_request.DEFAULT_RANGE_PERCENT`` (10 %) unless told otherwise. A
+symmetric ``percent`` applies to every positive target; ``overrides`` set one nutrient's
+shortage or excess side in percent or mg/L. A side nobody set is open. Ranges exist only for
+positive targets: an explicit zero target is a hard zero and a range never relaxes it, and
+a range never relaxes a declared maximum.
 
 ``mode`` is ``assess`` (classify the result against the ranges) or ``require`` (constrain
 the search by them). The numerical criterion for being on a bound is the one used for a met

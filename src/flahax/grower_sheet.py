@@ -146,8 +146,8 @@ def difference_cell(row):
 def target_rows(summary):
     """Per nutrient with a target: name, target and achieved (the final
     concentration) written alike, and the difference in percent;
-    ``outside`` marks a miss outside the declared range, or any miss when
-    no range is declared.
+    ``outside`` marks a miss outside the acceptable range, or any miss when
+    no range applies.
     """
     missed = {r['symbol'] for r in missed_rows(summary)}
     rows = []
@@ -337,7 +337,7 @@ def _agronomist_section(summary):
         f'<tbody>{body}</tbody></table></div><p class="small">Required = target - water; '
         f'achieved = fertilizers '
         '+ pH reagent; final = water + achieved; diff = final - target (in red when the target is '
-        'missed outside the declared range, or not met within the numerical tolerance when no '
+        'missed outside the acceptable range, or not met within the numerical tolerance when no '
         'range applies).</p>' + nitrogen_paragraphs(summary)
     )
     limits = ''.join(
@@ -361,12 +361,19 @@ def _agronomist_section(summary):
     reasons = ''.join(
         f'<li>{text(readable(w))}</li>' for w in summary['warnings'] if w not in shown
     )
+    # The status box above lists each assumed amount with the status
+    # matrix (#542).
+    undeclared = (
+        'only the assumed amounts listed above apply'
+        if summary.get('assumed_limits') and summary.get('matrix')
+        else 'none are assumed'
+    )
     return (
         table
         + (
             f'<h2>Limits (laboratory basis)</h2><ul class="small">{limits}</ul>'
             if limits
-            else '<p class="small">No limits declared; none are assumed.</p>'
+            else f'<p class="small">No maximum concentrations declared; {undeclared}.</p>'
         )
         + (
             f'<h2>pH</h2><p>{" &rarr; ".join(path)}'

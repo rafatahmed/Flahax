@@ -21,9 +21,13 @@ so the next batch is one command:
 2. **Water analysis**: RO water, a saved analysis, or a new one typed from the
    lab report in its own units (mg/L, meq/L or mmol/L; NO3 and SO4 as printed).
    Enter means *not measured*, `0` a measured zero, and `<0.02` below detection,
-   as the lab prints it. The charge balance is shown at once.
-3. **Crop formula**: a packaged formula, a saved one, or a packaged one changed
-   value by value.
+   as the lab prints it. The charge balance is shown at once. For a saved or new
+   analysis it then asks the share of this water in the irrigation, in % (the
+   rest is RO water). Every time it asks the maximum concentrations in the final
+   solution, in mg/L, typed like `Na=69 Cl=106`; Enter means none. If a result
+   says a nutrient "has no declared maximum", this is where you declare one.
+3. **Crop formula**: a packaged formula, a saved one, a packaged one changed
+   value by value, or a new one typed in mg/L (nitrogen as NO3-N and NH4-N).
 4. **Fertilizers available**: the catalogue, a saved store, or ticking what you
    have. A product you add is either a **chemical** (MKP, calcium nitrate) with
    the label on your bag, or a **compound** (an NPK 20-20-20 + TE) typed from its
@@ -44,7 +48,17 @@ so the next batch is one command:
 ```bash
 flahax mix                          # first time: answers the five steps
 flahax mix sessions/tomato-ro       # next time: no questions
+flahax mix sessions                 # list the saved sessions
 ```
+
+Your answers are saved in `~/.flahax` (the `.flahax` folder in your home folder), or in the
+folder named by `FLAHAX_HOME` when it is set. The sheets go to a new folder,
+`flahax-mix-<session>`, in the folder where you run the command. If that folder
+already exists, a number is added (`-2`, `-3`). `--output DIR` names another
+folder that does not exist yet. The last line says where the files went. The
+output choice (grower, agronomist or full report) is saved with the session, so
+a replay gives the same output. For another output of the same batch, answer
+the five steps again.
 
 Sessions created before reagent availability was recorded need explicit review:
 
@@ -63,7 +77,8 @@ session migration first.
 In a terminal window (Windows Terminal, the Windows console, or a Linux or macOS
 terminal of at least 80 x 24) `flahax mix` opens full screen. The arrow keys
 move, Enter chooses, typing narrows a long list such as the crop formulas, Space
-ticks the fertilizers you have, and Esc asks before quitting. The steps go
+ticks the fertilizers you have (while a filter is typed, Tab ticks instead; tick
+at least one), and Esc asks before quitting. The steps go
 forward only. In a wide window your answers so far stay on the left. When the
 batch is calculated the result opens on **Tanks** (tank A, tank B and the pH reagent
 with what to weigh); Tab shows **Nutrients** (the agronomist table and
@@ -73,12 +88,14 @@ same as in the line-by-line mode. `flahax mix --plain` keeps the line-by-line
 questions, which are also used automatically when the output is not a terminal
 (a script, a pipe or an editor's output panel).
 
-At the end choose who the result is for. **Grower**: the batch sheet with tank
-A and tank B (prepared litres and grams to weigh, with tick boxes), the pH reagent
-(reagent container) and the checks after mixing. **Agronomist**: the same, plus the
-nutrient table (target, from water, required, achieved, final, difference),
-the limits and the pH path. **Full report**: everything above, plus the
-complete report and `summary.json`. Use the calculated tank assignments: calcium and
+At the end choose who the result is for. **Grower**: the batch sheet with a short
+table of what the solution will contain, tank A and tank B (prepared litres and
+grams to weigh, with tick boxes), the pH reagent (reagent container) and the
+checks after mixing. **Agronomist**: the same tank cards with the full nutrient
+table (target, from water, required, achieved, final, difference) in place of the
+short one, plus the limits, the pH path and every note. **Full report**: the
+agronomist sheet plus the complete report, `report.html`. Every choice writes
+`batch-sheet.html` and `summary.json`. Use the calculated tank assignments: calcium and
 micronutrients in tank A, phosphates and magnesium sulfate in tank B. If a third tank is
 needed, the sheet names the pair and the rule, and capacity never waives an
 incompatibility. A blocked

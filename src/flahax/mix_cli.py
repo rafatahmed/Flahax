@@ -11,7 +11,7 @@
 
 Steps: 1/5 specification (tanks, injection ratio, temperature, how stock
 is prepared), 2/5 water analysis, 3/5 crop formula, 4/5 fertilizers, 5/5
-available acids and bases and target pH. Defaults are shown in brackets;
+pH reagents (acids and bases) and target pH. Defaults are shown in brackets;
 Enter keeps them. Typed items are saved under ``$FLAHAX_HOME`` (else
 ``~/.flahax``) as files ``flahax batch`` reads, and only once every step
 is answered: Ctrl+C or end of input saves nothing.
@@ -677,6 +677,8 @@ def options_for(store, session):
         limit=list(session['limits'].items()),
         products=None if session['store'] == 'catalogue' else path('stores', session['store']),
         tank_litres=spec['tank_litres'],
+        # Step 1 declares the two nutrient tanks, A and B (#542).
+        available_tanks=2,
         mode=spec['mode'],
         irrigation_litres=spec['irrigation_litres'],
         temperature_c=spec['temperature_c'],
@@ -730,10 +732,10 @@ def interview(p, store):
     p.answered('Formula', formula_title)
     product_store, products = ask_products(p, store, pending, library)
     p.answered('Fertilizers', f'{len(products)} products')
-    p.step(5)
+    p.step(5, '5/5 pH reagents and target pH')
     reagent_store, reagents = ask_reagents(p, store, pending)
     p.answered('pH reagents', ', '.join(r['name'] for r in reagents) or 'none available')
-    p.step(5, '5/5 pH requirement')
+    p.step(5)
     ph = p.number('Target pH of the final solution', 5.8, high=14, positive=True)
     p.answered('Target pH', f'{ph:g}')
     depth = 1 + p.choose(
@@ -934,7 +936,7 @@ def summarize(summary, say):
         say(reagent_line(summary))
     elif selected and not blocked:
         acid = selected.get('direction') == 'acid'
-        say(f'pH reagent: {selected["product"]}')
+        say(f'{"Acid" if acid else "pH reagent"}: {selected["product"]}')
         for line in reagent_preparation_lines(summary):
             say(line)
         if acid:

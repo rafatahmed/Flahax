@@ -29,10 +29,11 @@ The charge a product label's ions cannot balance, reported and not refused.
 _Avoid_: Label check, identity check, charge gate
 
 **Acceptable deviation range**:
-A range a user declares around a positive target (a symmetric percentage, with per-nutrient shortage and excess in percent or
-mg/L). None is a default. Assess classifies the result against it; Require constrains the search by it. It never relaxes a zero
-target or a declared maximum, and a miss is reported, not widened.
-_Avoid_: Tolerance, allowance, default range
+A range around a positive target (a symmetric percentage, with per-nutrient shortage and excess in percent or mg/L). The
+five-step interview of `flahax mix` and `flahax batch` apply 10 % by default (`DEFAULT_RANGE_PERCENT`); `flahax batch`
+can set another or turn it off, and a Sonneveld batch applies none. Assess classifies the result against it; Require
+constrains the search by it. It never relaxes a zero target or a declared maximum, and a miss is reported, not widened.
+_Avoid_: Tolerance, allowance
 
 **Acceptable pH interval**:
 A pair `(low, high)` given as the target pH. It is judged against its bounds: a mix inside needs no reagent, a mix outside
@@ -47,9 +48,13 @@ or an assay.
 _Avoid_: Total N conversion, N split
 
 **Ammonium allowance**:
-An optional preset, off by default, that caps incidental NH₄-N when the NH₄ target is absent or zero at the smaller
-of 10% of total target nitrogen and 1.5 mmol/L ammonium. An absent or zero NH₄ target is otherwise no requirement and no
-maximum. A declared NH₄-N maximum takes precedence over the preset.
+Two separate settings share the amount: the smaller of 10 % of the nitrogen target and 1.5 mmol/L ammonium, applied
+when the NH₄ target is absent or zero. The five-step interview of `flahax mix` and `flahax batch` assume it by
+default: NH₄-N the products add up to that amount needs no declared maximum, the result lists it as "Assumed", and the
+recipe does not change. `flahax batch --ammonium-allowance 0` declines it; then such ammonium needs a declared maximum
+or the recipe requires review. The library preset `max_ammonium_fraction` is the other setting, off by default: it
+adds the amount as an NH₄-N maximum that limits the fit. An absent or zero NH₄ target is otherwise no requirement and
+no maximum. A declared NH₄-N maximum takes precedence over both.
 _Avoid_: Ammonium ban, zero ammonium
 
 **Precipitation risk**:
@@ -74,7 +79,7 @@ stability, model basis), and every finding names its cell. Preparation is a sepa
 _Avoid_: Verdict, safety rating, approval
 
 **Ready**:
-Every target is met within the numerical tolerance or the declared acceptable deviation range, every declared maximum holds,
+Every target is met within the numerical tolerance or the acceptable deviation range, every declared maximum holds,
 and the chemistry model covers the recipe. Preparation is reported separately and never changes it. The calculation is complete;
 the mix is not thereby safe or physically validated.
 _Avoid_: Safe to mix, approved, validated

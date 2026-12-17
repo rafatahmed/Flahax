@@ -62,7 +62,7 @@ usage: flahax mix [-h] [--output OUTPUT] [--plain] [--review-reagents]
 
 Steps: 1/5 specification (tanks, injection ratio, temperature, how stock
 is prepared), 2/5 water analysis, 3/5 crop formula, 4/5 fertilizers, 5/5
-available acids and bases and target pH. Defaults are shown in brackets;
+pH reagents (acids and bases) and target pH. Defaults are shown in brackets;
 Enter keeps them. Typed items are saved under ``$FLAHAX_HOME`` (else
 ``~/.flahax``) as files ``flahax batch`` reads, and only once every step
 is answered: Ctrl+C or end of input saves nothing.

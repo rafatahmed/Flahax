@@ -66,6 +66,25 @@ python tools/verify_distribution.py
 Run the last command with a development interpreter containing `build`.
 It creates isolated installs and does not upload packages.
 
+## Arabic pages
+
+The Arabic grower pages under `docs/site/ar` translate nine English pages;
+the English page is the source and the Arabic page follows it. Each Arabic
+page names its source and, once reviewed, the hash of that English file.
+
+```text
+python tools/arabic_docs.py status       # every page: draft, reviewed, stale or missing
+python tools/arabic_docs.py diff PAGE    # English changes since the Arabic page last changed
+python tools/arabic_docs.py stamp PAGE   # mark reviewed, record the English hash
+```
+
+- A changed English page fails `tests.test_docs_arabic` until its Arabic
+  page is reviewed again and stamped.
+- A release edit of `start/install` therefore requires re-stamping
+  `ar/install` after its Arabic text is checked.
+- A page stays a draft until the author reviews it. `ar/mix-safely` and
+  `ar/scope-and-limits` also need a second reader from the field.
+
 ## 0.3.1 documentation audit findings
 
 - Corrected the manual and formulation guide: `recommend` filters/reorders

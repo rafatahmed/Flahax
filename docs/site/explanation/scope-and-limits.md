@@ -68,8 +68,9 @@ Single-product solubility data alone leaves a shared stock mixture unqualified.
 Products without applicable data are identified in the result.
 
 User-declared nutrient maxima apply as supplied. When no ammonium requirement is declared,
-no ammonium maximum is added to the fit. The `flahax mix` and `flahax batch` commands
-nevertheless assume two small amounts, and the result lists each as "Assumed":
+no ammonium maximum is added to the fit. The five-step interview of `flahax mix` and
+`flahax batch` nevertheless assume two small amounts, and the result lists each as "Assumed";
+a Sonneveld batch (`flahax mix --sonneveld-batch`) assumes neither:
 
 - **Ammonium.** Ammonium nitrogen the products add needs no declared maximum up to 10 % of
   the nitrogen target, at most 1.5 mmol/L (Dutch soilless practice).
@@ -77,9 +78,21 @@ nevertheless assume two small amounts, and the result lists each as "Assumed":
 
 Neither amount changes the recipe. In `flahax batch`, `--ammonium-allowance 0` declines the
 ammonium amount and `--trace-sodium 0` declines the sodium amount. Once declined, that
-nutrient needs a declared maximum or the recipe requires review. `flahax mix` has no way to
-decline either. The library preset `max_ammonium_fraction` is separate and stays opt-in.
-Review the limits actually used before selecting a candidate.
+nutrient needs a declared maximum or the recipe requires review. The five-step interview has
+no way to decline either. The library preset `max_ammonium_fraction` is separate and stays
+opt-in. Review the limits actually used before selecting a candidate.
+
+The five-step interview of `flahax mix` and `flahax batch` also apply an acceptable range of
+10 % either side of every positive target by default. A result inside that range counts as
+meeting its target: it is not a target miss, the sheet does not mark it red, and it does not
+by itself make the recipe need review. So a "calculation complete" result can be up to 10 %
+away from a target. The five-step interview always uses 10 % and cannot change it; a
+Sonneveld batch (`flahax mix --sonneveld-batch`) uses no range. In `flahax batch`,
+`--range-percent` sets another percentage (`--range-percent 0` turns the range off) and
+`--range` sets one nutrient's range. The range judges the result only; it changes the recipe
+only with `flahax batch --require-ranges`. It never relaxes a zero target or a declared
+maximum. The sheet does not list this range with the "Assumed" lines; under Scientific
+qualifications it calls it "the acceptable range".
 
 ## Validation status and review actions
 
