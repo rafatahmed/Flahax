@@ -84,6 +84,31 @@ For each increment, record who is responsible, its acceptance cases, dependency,
 
 Before the next release, require the [publishing checklist](publishing.md), reviewed changelog, supported-version evidence and explicit publication approval. Keep package, record-schema and chemistry-model versions independent. Broader operational claims require separately authorized measurement evidence.
 
+## Comparing search performance
+
+From a clean Git checkout, use the same Python environment and an idle runner for both runs.
+Run these commands sequentially. Each starts a fresh process and can take several minutes.
+
+```console
+python -m tools.performance_budgets time-searches --repeats 3 --output build/search-a.json
+python -m tools.performance_budgets time-searches --repeats 3 --output build/search-b.json
+```
+
+Each run counts one Tomato Stage 2 RO batch and one standard Steiner search
+(`examples/steiner-ratio-search.json`) as warm-up. The counters are then removed.
+Each repeat times the batch followed by the search in the same process. Wall times in
+seconds cover the Python calls, excluding input loading, outcome checks and report writing.
+Every pass must converge for Tomato and find a recipe that passes rounded verification
+for Steiner. A failed outcome stops the command before it writes the report.
+
+Check `metadata` for the revision, tracked edits, interpreter, runner and sample count.
+Match `inputs` across reports. Compare `counts` first, then inspect `samples_s` and
+`median_s` for each workload. Repeat the same revision to estimate local variation
+before comparing revisions. Equal counts with slower samples can reflect either runner
+load or more work per solve. Repeat under comparable conditions before attributing a
+change to code. The timings are informational. Routine PR checks retain their existing
+work ceilings and do not run this command.
+
 ## First three work items
 
 1. Prepare the field-trial protocol inputs (water analyses with measured pH and alkalinity) and record build-tool versions (H8).
