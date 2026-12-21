@@ -109,6 +109,52 @@ load or more work per solve. Repeat under comparable conditions before attributi
 change to code. The timings are informational. Routine PR checks retain their existing
 work ceilings and do not run this command.
 
+### Where the Steiner searches spend work (#554)
+
+Run either profile from the repository root in its own process. The profiler temporarily
+wraps solver and verification functions, so do not use it alongside other calculations
+in the same interpreter. Neither command is part of routine CI.
+
+```console
+python -m tools.ratio_search_profile standard --output build/standard.json
+python -m tools.ratio_search_profile reserve --output build/reserve.json
+```
+
+The JSON lists candidates in execution order, including failed attempts. Strength is
+in mmol/L. Each stage sums its candidates. Within each candidate, add the entries in
+`work` once to reproduce `total`. Allocation includes recipe setup before verification.
+The `nominal` and `scenario` entries exclude their pH grids. The corresponding
+`_grid` entries count original grid points and `_refinement` counts additional points.
+The profiler checks the sums against the whole-search counters before writing the file.
+
+Observed with CPython 3.14.0 on Windows, using the shipped inputs and solver at
+`7556c544`. These are observations, not new budget ceilings.
+
+| Search | Stage | Recipe calls | Completed scenarios | Equilibrium solves | Newton iterations |
+|---|---|---:|---:|---:|---:|
+| Standard | Scan | 33 | 0 | 2,475 | 42,343 |
+| Standard | Transition refinement | 17 | 0 | 1,358 | 20,132 |
+| Standard | Rebuild | 1 | 0 | 72 | 1,066 |
+| **Standard** | **Total** | **51** | **0** | **3,905** | **63,541** |
+| Reserve | Scan | 33 | 128 | 8,401 | 77,745 |
+| Reserve | Transition refinement | 7 | 512 | 26,678 | 199,238 |
+| Reserve | Rebuild | 1 | 128 | 6,617 | 48,953 |
+| **Reserve** | **Total** | **41** | **768** | **41,696** | **325,936** |
+
+The standard search evaluated 50 distinct strengths. Of its 3,905 solves, 882 went to
+allocation, 427 to other nominal checks, 2,193 to the nominal pH grid and 403 to adaptive
+points. A follow-up experiment could seed neighbouring nominal pH solves with the
+existing `warm_started` helper, scoped to one recipe. The scenario path already does this.
+Compare Newton iterations and check every verdict, sampled pH, bracket, selected strength
+and saturation result against cold starts before adopting it. Retain the cold fallback,
+current tolerances and independent rebuild.
+
+For reserve, four of 40 strengths passed (1, 1.2265625, 1.2548828125 and 1.261962890625).
+Each took 6,616–6,617 solves and completed 128 scenarios. The failed 1.26904296875 point
+also completed 128, as did the separate rebuild at 1.261962890625. The other 35 attempts
+completed none. Scenario pH work alone cost 33,024 base-grid and 5,376 adaptive solves.
+These counts do not establish that any scenario can safely be omitted.
+
 ## First three work items
 
 1. Prepare the field-trial protocol inputs (water analyses with measured pH and alkalinity) and record build-tool versions (H8).
