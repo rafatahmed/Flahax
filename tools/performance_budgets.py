@@ -13,8 +13,8 @@ Run from the repository root:
 
 Counts (modules loaded, equilibrium solves, Newton iterations, and the work of one RO batch's
 joint pH and recipe search and of the shipped ratio strength search) do not depend on the
-machine, so
-``check`` fails when one exceeds its ceiling in ``benchmarks/budgets.json``. Timings depend on the
+machine, so ``check`` fails when one exceeds its ceiling in ``benchmarks/budgets.json``.
+All commands reject failed searches before writing measurements or budgets. Timings depend on the
 machine, so each is divided by a fixed pure-Python calibration loop timed in the same run; a
 relative median above its budget is reported, and fails only with ``--strict-timing``. The
 standard library only; compiled bytecode is created first so imports are not recompiled.
@@ -182,6 +182,35 @@ def counted_search_work():
         joint_active_set._face_direction = refine
 
 
+class SearchOutcomeError(RuntimeError):
+    """The workload did not produce the result its budget measures."""
+
+
+def _require_status(workload, result, expected):
+    status = result.get('status') if isinstance(result, dict) else None
+    if status != expected:
+        raise SearchOutcomeError(f'{workload}: expected status {expected}, got {status!r}')
+
+
+def _converged_joint(summary):
+    _require_status(SEARCH, summary, 'ready')
+    try:
+        joint = summary['ph']['selected']['joint']
+    except (KeyError, TypeError) as exc:
+        raise SearchOutcomeError(f'{SEARCH}: missing selected joint result') from exc
+    reason = joint.get('reason') if isinstance(joint, dict) else None
+    if reason != 'first_order_stationarity':
+        raise SearchOutcomeError(
+            f'{SEARCH}: expected joint reason first_order_stationarity, got {reason!r}'
+        )
+    residual = joint.get('stationarityResidual')
+    if type(residual) not in (int, float) or not 0 <= residual <= 1e-7:
+        raise SearchOutcomeError(
+            f'{SEARCH}: expected stationarityResidual in [0, 1e-7], got {residual!r}'
+        )
+    return joint
+
+
 def measure_search_counts():
     """Work in one ``flahax batch`` on RO water (its joint pH and recipe search) and in the
     shipped ratio strength search example, each with the search's own counts.
@@ -192,12 +221,19 @@ def measure_search_counts():
 
     with counted_search_work() as batch:
         summary = run_batch(BatchOptions(water='ro', formula=SEARCH_FORMULA, acid=[SEARCH_ACID]))
-    joint = summary['ph']['selected']['joint']
+    joint = _converged_joint(summary)
     batch['joint_evaluations'] = joint['evaluations']
     batch['joint_iterations'] = joint['iterations']
     payload = json.loads((ROOT / RATIO_EXAMPLE).read_text(encoding='utf-8'))
     with counted_search_work() as ratio:
         result = execute('ratio', payload)
+    _require_status(RATIO_SEARCH, result, 'found')
+    recipe = result.get('recipe')
+    if not isinstance(recipe, dict):
+        raise SearchOutcomeError(f'{RATIO_SEARCH}: missing selected recipe')
+    _require_status(
+        f'{RATIO_SEARCH} rounded_verification', recipe.get('rounded_verification'), 'passed'
+    )
     ratio['strength_evaluations'] = result['evaluation_count']
     # The ratio search has no joint charge search: its gradient and refinement counts are 0.
     del ratio['charge_gradients'], ratio['refinements']
@@ -352,7 +388,11 @@ def main(argv=None):
     parser.add_argument('--output', type=Path)
     parser.add_argument('--strict-timing', action='store_true')
     args = parser.parse_args(argv)
-    measured = measure(args.repeats)
+    try:
+        measured = measure(args.repeats)
+    except SearchOutcomeError as exc:
+        print(f'FAIL: {exc}')
+        return 1
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(measured, indent=1, sort_keys=True) + '\n', 'utf-8')

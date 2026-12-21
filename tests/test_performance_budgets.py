@@ -36,6 +36,22 @@ def run_main(arguments):
     return code, out.getvalue()
 
 
+def ready_batch(**changes):
+    joint = dict(
+        reason='first_order_stationarity', stationarityResidual=1e-7, evaluations=1, iterations=1
+    )
+    joint.update(changes)
+    return {'status': 'ready', 'ph': {'selected': {'joint': joint}}}
+
+
+def found_ratio():
+    return {
+        'status': 'found',
+        'recipe': {'rounded_verification': {'status': 'passed'}},
+        'evaluation_count': 1,
+    }
+
+
 class PerformanceBudgetTests(unittest.TestCase):
     def test_work_counts_stay_inside_their_ceilings(self):
         budgets = json.loads(pb.BUDGETS.read_text(encoding='utf-8'))
@@ -112,6 +128,44 @@ class PerformanceBudgetTests(unittest.TestCase):
         self.assertEqual(pb.count_ceiling(f'{pb.SEARCH}.refinements', 2), 4)
         self.assertEqual(pb.count_ceiling(f'{pb.RATIO_SEARCH}.solves', 3905), 4296)
 
+    def test_invalid_batch_stops_before_the_ratio_search(self):
+        for summary, reason in (
+            (None, 'status'),
+            ({'status': 'blocked'}, 'blocked'),
+            ({'status': 'ready', 'ph': {'selected': None}}, 'joint'),
+            (ready_batch(reason='iteration_limit'), 'iteration_limit'),
+            (ready_batch(stationarityResidual=None), 'stationarityResidual'),
+            (ready_batch(stationarityResidual=1e-6), 'stationarityResidual'),
+            (ready_batch(stationarityResidual=float('nan')), 'stationarityResidual'),
+        ):
+            with (
+                self.subTest(summary=summary),
+                patch('flahax.batch_request.run_batch', return_value=summary),
+                patch('flahax.planning_cli.execute') as execute,
+            ):
+                with self.assertRaisesRegex(RuntimeError, f'{pb.SEARCH}.*{reason}'):
+                    pb.measure_search_counts()
+                execute.assert_not_called()
+
+    def test_invalid_ratio_cannot_pass_with_low_counts(self):
+        for result, reason in (
+            (None, 'status'),
+            ({'status': 'incomplete', 'evaluation_count': 1}, 'incomplete'),
+            ({'status': 'found', 'recipe': None}, 'recipe'),
+            ({'status': 'found', 'recipe': {}}, 'rounded_verification'),
+            (
+                {'status': 'found', 'recipe': {'rounded_verification': {'status': 'failed'}}},
+                'failed',
+            ),
+        ):
+            with (
+                self.subTest(result=result),
+                patch('flahax.batch_request.run_batch', return_value=ready_batch()),
+                patch('flahax.planning_cli.execute', return_value=result),
+                self.assertRaisesRegex(RuntimeError, f'{pb.RATIO_SEARCH}.*{reason}'),
+            ):
+                pb.measure_search_counts()
+
     def test_search_counting_restores_the_solver_after_an_error(self):
         from flahax import aqueous_model, joint_active_set, joint_sensitivity
 
@@ -144,16 +198,19 @@ class PerformanceBudgetTests(unittest.TestCase):
 
     def test_running_the_file_as_a_script_measures_and_exits_cleanly(self):
         # The script run uses stand-ins for the two searches, which the count test measures.
-        batch = {'ph': {'selected': {'joint': {'evaluations': 1, 'iterations': 1}}}}
         with (
             patch('sys.argv', ['performance_budgets', 'measure', '--repeats', '1']),
-            patch('flahax.batch_request.run_batch', return_value=batch),
-            patch('flahax.planning_cli.execute', return_value={'evaluation_count': 1}),
+            patch('flahax.batch_request.run_batch', return_value=ready_batch()) as batch,
+            patch('flahax.planning_cli.execute', return_value=found_ratio()) as ratio,
         ):
             with contextlib.redirect_stdout(io.StringIO()):
                 with self.assertRaises(SystemExit) as raised:
                     runpy.run_path(pb.__file__, run_name='__main__')
         self.assertEqual(raised.exception.code, 0)
+        batch.assert_called_once()
+        ratio.assert_called_once_with(
+            'ratio', json.loads((pb.ROOT / pb.RATIO_EXAMPLE).read_text('utf-8'))
+        )
 
 
 class CommandTests(unittest.TestCase):
@@ -169,6 +226,22 @@ class CommandTests(unittest.TestCase):
     def run_with(self, measured, arguments):
         with patch.object(pb, 'measure', return_value=measured):
             return run_main(arguments)
+
+    def test_invalid_search_leaves_measurements_and_budgets_untouched(self):
+        target = self.folder / 'result.json'
+        self.budgets.write_bytes(b'original')
+        for command in ('measure', 'check', 'write-budgets'):
+            with (
+                self.subTest(command=command),
+                patch.object(
+                    pb, 'measure', side_effect=pb.SearchOutcomeError('ratio: incomplete')
+                ),
+            ):
+                code, text = run_main([command, '--output', str(target)])
+                self.assertEqual(code, 1)
+                self.assertIn('FAIL: ratio: incomplete', text)
+                self.assertFalse(target.exists())
+                self.assertEqual(self.budgets.read_bytes(), b'original')
 
     def test_measure_prints_and_can_write_a_file(self):
         measured = measurement({'a.solves': 1})
