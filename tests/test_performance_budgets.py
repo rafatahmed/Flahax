@@ -227,6 +227,78 @@ class CommandTests(unittest.TestCase):
         with patch.object(pb, 'measure', return_value=measured):
             return run_main(arguments)
 
+    def test_search_timings_exclude_the_counted_warmup(self):
+        from flahax import aqueous_model
+
+        original = aqueous_model._solve
+        calls = []
+
+        def batch(options):
+            calls.append((pb.SEARCH, aqueous_model._solve is original))
+            self.assertEqual(options.formula, pb.SEARCH_FORMULA)
+            self.assertEqual(options.water, 'ro')
+            self.assertEqual(options.acid, [pb.SEARCH_ACID])
+            return ready_batch()
+
+        def ratio(command, payload):
+            calls.append((pb.RATIO_SEARCH, aqueous_model._solve is original))
+            self.assertEqual(command, 'ratio')
+            self.assertEqual(payload, json.loads((pb.ROOT / pb.RATIO_EXAMPLE).read_text('utf-8')))
+            return found_ratio()
+
+        with (
+            patch('flahax.batch_request.run_batch', side_effect=batch),
+            patch('flahax.planning_cli.execute', side_effect=ratio),
+            patch.object(pb, 'measure') as routine,
+            patch.object(pb, 'time') as clock,
+            patch.object(pb, 'subprocess') as processes,
+        ):
+            clock.perf_counter.side_effect = [0, 1, 2, 6, 7, 10, 11, 13]
+            processes.check_output.side_effect = ['abcdef\n', b'']
+            target = self.folder / 'timings.json'
+            code, text = run_main(['time-searches', '--repeats', '2', '--output', str(target)])
+        self.assertEqual(json.loads(target.read_text('utf-8')), json.loads(text))
+        self.assertEqual(code, 0)
+        routine.assert_not_called()
+        self.assertEqual(
+            calls,
+            [
+                (name, timed)
+                for timed in (False, True, True)
+                for name in (pb.SEARCH, pb.RATIO_SEARCH)
+            ],
+        )
+        report = json.loads(text)
+        self.assertEqual(report['counts'][f'{pb.SEARCH}.joint_evaluations'], 1)
+        self.assertEqual(report['counts'][f'{pb.RATIO_SEARCH}.strength_evaluations'], 1)
+        self.assertEqual(report['timings'][pb.SEARCH], {'samples_s': [1, 3], 'median_s': 2})
+        self.assertEqual(report['timings'][pb.RATIO_SEARCH], {'samples_s': [4, 2], 'median_s': 3})
+        self.assertEqual(report['metadata']['repeats'], 2)
+        self.assertEqual(report['metadata']['revision'], 'abcdef')
+        self.assertFalse(report['metadata']['tracked_changes'])
+        self.assertEqual(report['inputs'][pb.SEARCH]['formula'], pb.SEARCH_FORMULA)
+        self.assertEqual(report['inputs'][pb.RATIO_SEARCH]['strength_range'], [1, 30])
+
+    def test_failed_timed_samples_are_rejected_after_a_successful_warmup(self):
+        for workload, batch, ratio in (
+            (pb.SEARCH, {'status': 'blocked'}, found_ratio()),
+            (pb.RATIO_SEARCH, ready_batch(), {'status': 'found', 'recipe': None}),
+        ):
+            with (
+                self.subTest(workload=workload),
+                patch.object(pb, 'subprocess'),
+                patch('flahax.batch_request.run_batch', side_effect=[ready_batch(), batch]),
+                patch('flahax.planning_cli.execute', side_effect=[found_ratio(), ratio]),
+            ):
+                code, text = run_main(['time-searches', '--repeats', '1'])
+                self.assertEqual(code, 1)
+                self.assertIn(workload, text)
+
+    def test_empty_timing_sample_is_rejected(self):
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as raised:
+            run_main(['time-searches', '--repeats', '0'])
+        self.assertEqual(raised.exception.code, 2)
+
     def test_invalid_search_leaves_measurements_and_budgets_untouched(self):
         target = self.folder / 'result.json'
         self.budgets.write_bytes(b'original')

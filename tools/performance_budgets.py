@@ -8,6 +8,7 @@
 Run from the repository root:
 
     python -m tools.performance_budgets check
+    python -m tools.performance_budgets time-searches --repeats 3 --output build/searches.json
     python -m tools.performance_budgets measure --output build/performance.json
     python -m tools.performance_budgets write-budgets
 
@@ -211,22 +212,7 @@ def _converged_joint(summary):
     return joint
 
 
-def measure_search_counts():
-    """Work in one ``flahax batch`` on RO water (its joint pH and recipe search) and in the
-    shipped ratio strength search example, each with the search's own counts.
-    """
-    sys.path.insert(0, str(ROOT / 'src'))
-    from flahax.batch_request import BatchOptions, run_batch
-    from flahax.planning_cli import execute
-
-    with counted_search_work() as batch:
-        summary = run_batch(BatchOptions(water='ro', formula=SEARCH_FORMULA, acid=[SEARCH_ACID]))
-    joint = _converged_joint(summary)
-    batch['joint_evaluations'] = joint['evaluations']
-    batch['joint_iterations'] = joint['iterations']
-    payload = json.loads((ROOT / RATIO_EXAMPLE).read_text(encoding='utf-8'))
-    with counted_search_work() as ratio:
-        result = execute('ratio', payload)
+def _verified_ratio(result):
     _require_status(RATIO_SEARCH, result, 'found')
     recipe = result.get('recipe')
     if not isinstance(recipe, dict):
@@ -234,12 +220,81 @@ def measure_search_counts():
     _require_status(
         f'{RATIO_SEARCH} rounded_verification', recipe.get('rounded_verification'), 'passed'
     )
+
+
+def _search_inputs():
+    return {
+        SEARCH: dict(water='ro', formula=SEARCH_FORMULA, acid=[SEARCH_ACID]),
+        RATIO_SEARCH: json.loads((ROOT / RATIO_EXAMPLE).read_text(encoding='utf-8')),
+    }
+
+
+def measure_search_counts(inputs=None):
+    """Count one RO batch and one shipped strength search, validating both outcomes."""
+    sys.path.insert(0, str(ROOT / 'src'))
+    from flahax.batch_request import BatchOptions, run_batch
+    from flahax.planning_cli import execute
+
+    if inputs is None:
+        inputs = _search_inputs()
+    with counted_search_work() as batch:
+        summary = run_batch(BatchOptions(**inputs[SEARCH]))
+    joint = _converged_joint(summary)
+    batch['joint_evaluations'] = joint['evaluations']
+    batch['joint_iterations'] = joint['iterations']
+    with counted_search_work() as ratio:
+        result = execute('ratio', inputs[RATIO_SEARCH])
+    _verified_ratio(result)
     ratio['strength_evaluations'] = result['evaluation_count']
     # The ratio search has no joint charge search: its gradient and refinement counts are 0.
     del ratio['charge_gradients'], ratio['refinements']
     counts = {f'{SEARCH}.{name}': value for name, value in batch.items()}
     counts.update({f'{RATIO_SEARCH}.{name}': value for name, value in ratio.items()})
     return counts
+
+
+def _time_call(samples, function, *args):
+    start = time.perf_counter()
+    result = function(*args)
+    samples.append(time.perf_counter() - start)
+    return result
+
+
+def time_searches(repeats):
+    """Use the counted pair as warm-up, then time alternating uninstrumented calls."""
+    revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+    changes = subprocess.check_output(['git', 'status', '--porcelain', '-uno'], cwd=ROOT)
+    inputs = _search_inputs()
+    counts = measure_search_counts(inputs)
+    from flahax.batch_request import BatchOptions, run_batch
+    from flahax.planning_cli import execute
+
+    samples = {SEARCH: [], RATIO_SEARCH: []}
+    for _ in range(repeats):
+        _converged_joint(_time_call(samples[SEARCH], run_batch, BatchOptions(**inputs[SEARCH])))
+        _verified_ratio(_time_call(samples[RATIO_SEARCH], execute, 'ratio', inputs[RATIO_SEARCH]))
+
+    return {
+        'metadata': {
+            'revision': revision,
+            'tracked_changes': bool(changes),
+            'python': platform.python_version(),
+            'implementation': platform.python_implementation(),
+            'platform': platform.platform(),
+            'machine': platform.machine(),
+            'processor': platform.processor(),
+            'logical_cpus': os.cpu_count(),
+            'warmup': 'one counted run per workload, excluded from samples',
+            'order': list(samples),
+            'repeats': repeats,
+        },
+        'inputs': inputs,
+        'counts': counts,
+        'timings': {
+            name: {'samples_s': values, 'median_s': statistics.median(values)}
+            for name, values in samples.items()
+        },
+    }
 
 
 def run_process(repeats):
@@ -383,20 +438,26 @@ def budgets_from(measured):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    parser.add_argument('command', choices=('measure', 'check', 'write-budgets'))
+    parser.add_argument('command', choices=('measure', 'check', 'write-budgets', 'time-searches'))
     parser.add_argument('--repeats', type=int, default=7)
     parser.add_argument('--output', type=Path)
     parser.add_argument('--strict-timing', action='store_true')
     args = parser.parse_args(argv)
+    if args.repeats < 1:
+        parser.error('--repeats must be positive')
     try:
-        measured = measure(args.repeats)
+        measured = (
+            time_searches(args.repeats)
+            if args.command == 'time-searches'
+            else measure(args.repeats)
+        )
     except SearchOutcomeError as exc:
         print(f'FAIL: {exc}')
         return 1
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(measured, indent=1, sort_keys=True) + '\n', 'utf-8')
-    if args.command == 'measure':
+    if args.command in ('measure', 'time-searches'):
         print(json.dumps(measured, indent=1, sort_keys=True))
         return 0
     if args.command == 'write-budgets':
