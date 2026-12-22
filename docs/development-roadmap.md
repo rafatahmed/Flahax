@@ -217,6 +217,66 @@ also completed 128, as did the separate rebuild at 1.261962890625. The other 35 
 completed none. Scenario pH work alone cost 33,024 base-grid and 5,376 adaptive solves.
 These counts do not establish that any scenario can safely be omitted.
 
+### Source hashing in batches and saved sessions (#558)
+
+Run from the checkout root with `src` on `PYTHONPATH` in a dedicated
+CPython process. Run the profile twice, sequentially. It temporarily wraps
+`canonical_result.package_sources` and prints JSON to stdout. No files in
+the user's session store are touched.
+
+```console
+python -B -m timeit -n 1 -r 10 -v -s "from flahax.canonical_result import package_sources" "package_sources()"
+python -B -m tools.source_hash_profile
+```
+
+Measured on `ef7c785c` with unchanged package sources, CPython 3.14.0 x64,
+Windows 11 build 26200, Intel family 6 model 140, eight logical CPUs.
+Each scan enumerated the package and read and hashed 111 Python and JSON
+files. The ten standalone calls took 27.7–34.6 ms. Filesystem caches were
+not flushed. The following measurements use actual in-operation calls.
+
+Each process discards one warm-up per path and records five rounds in
+the order below. The timer covers the complete operation, including its
+scans. Each scan timer covers only the original function. The profiler
+records the direct caller, file count and nanoseconds per scan.
+
+- **Batch** runs the #552 Tomato Stage 2 RO benchmark through `run_batch`.
+  Capture records the source map and summary verification reads it again.
+  The ready and joint convergence checks run after timing. Rendering is excluded.
+- **Fresh** saves the Cucumber fixture's answers with catalogue reagents in
+  a temporary store, reloads them and calls `verify_session`. Binding and
+  verification each scan once. Loading alone checks structure and input
+  integrity. Store setup and saving the referenced acid certificate are excluded.
+- **Reviewed** explicitly migrates the historical Cucumber fixture with the
+  same reagent selection, saves over the fresh file, reloads and verifies.
+  Migration binds the current sources. Saving a bound session verifies it
+  again before writing. Both session paths include the atomic write and
+  flush, exclude recalculation and check the returned answers after timing.
+
+Each sample shows cumulative scan time / elapsed time in milliseconds.
+The final column is the median of the five individual percentages.
+
+| Path | Scans | 1 | 2 | 3 | 4 | 5 | Median share |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Batch A | 2 | 30.28 / 6468.45 | 28.67 / 6075.83 | 32.21 / 6650.49 | 39.53 / 6545.71 | 44.36 / 6778.54 | 0.48% |
+| Batch B | 2 | 42.40 / 6726.40 | 36.61 / 5991.48 | 42.10 / 6318.07 | 34.75 / 6703.12 | 61.80 / 6744.79 | 0.63% |
+| Fresh A | 2 | 40.31 / 63.82 | 31.69 / 49.28 | 31.62 / 49.06 | 38.05 / 63.81 | 50.45 / 70.64 | 64.30% |
+| Fresh B | 2 | 31.77 / 47.88 | 40.58 / 60.71 | 43.14 / 69.04 | 38.51 / 58.10 | 32.42 / 46.25 | 66.35% |
+| Reviewed A | 3 | 61.66 / 98.55 | 48.15 / 71.76 | 46.76 / 65.57 | 62.75 / 82.70 | 72.21 / 97.83 | 71.32% |
+| Reviewed B | 3 | 62.28 / 86.46 | 70.26 / 103.41 | 53.23 / 78.34 | 51.98 / 78.96 | 52.05 / 71.35 | 67.95% |
+
+**Decision.** Keep every check. Scans took under 1% of each measured
+batch. They dominated these short session operations, costing 32–72 ms
+in total per round trip. These samples cannot establish a timing budget.
+Capture, save and later use are distinct points where the sources can
+change. Even the read between explicit migration and save protects
+callers that hold the reviewed record before writing it. No measured
+pair is safe to combine under the current API. A future optimization
+would need separate evidence and equivalent drift detection (#177).
+The regression in `tests/test_source_hash_profile.py` changes Python
+and JSON contents while preserving size and modification time. Both
+canonical verification and saved-session verification reject the change.
+
 ## First three work items
 
 1. Prepare the field-trial protocol inputs (water analyses with measured pH and alkalinity) and record build-tool versions (H8).
