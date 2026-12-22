@@ -89,7 +89,9 @@ class PlanningInputBoundaryTests(unittest.TestCase):
         self.assertEqual(planning.serializable(float('inf')), 'inf')
         # Parser passes an invalid remedy shape through to the
         # workflow's own validator.
-        with patch.object(planning, 'plan_fertilizer_workflow', return_value='sentinel') as target:
+        with patch(
+            'flahax.planning_request.plan_fertilizer_workflow', return_value='sentinel'
+        ) as target:
             self.assertEqual(
                 planning.execute('workflow', payload | dict(remedy_options=None)), 'sentinel'
             )
