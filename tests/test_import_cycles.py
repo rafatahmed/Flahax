@@ -21,7 +21,7 @@ BASELINE = (
         'nutrient_acceptance',
         'product_conversion',
     },
-    {'mix_cli', 'mix_results', 'mix_store', 'mix_tui'},
+    {'mix_cli', 'mix_results', 'mix_tui'},
     {'joint_polishing', 'joint_solver'},
     {'joint_workflow', 'ph_adjustment'},
     {'fertilizer_equilibrium', 'mixed_equilibrium', 'trace_equilibrium'},
@@ -110,6 +110,12 @@ def violations(sources, baseline):
 
 
 class ImportCycleTests(unittest.TestCase):
+    def test_application_modules_do_not_import_cli_adapters(self):
+        for name in ('mix_store', 'mix_session', 'lab_workbook', 'planning_request'):
+            path = PACKAGE / f'{name}.py'
+            for target, line, _ in imports(ast.parse(path.read_bytes())):
+                self.assertFalse(target.endswith('_cli'), f'{path.name}:{line} -> {target}')
+
     def test_package_imports(self):
         sources = {path.stem: path.read_bytes() for path in PACKAGE.glob('*.py')}
         self.assertIn('__init__', sources)
