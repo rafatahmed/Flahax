@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Disclaimer: planning software provided without warranty (Apache-2.0, section 7);
 # its results are calculations, not dosing instructions.
-"""Validate saved mix answers and metadata without reading files or prompting."""
+"""Check saved mix answers and metadata without prompts or file I/O."""
 
 from .delivery_contracts import DeliveryError
 from .inputs import finite

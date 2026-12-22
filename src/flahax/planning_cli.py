@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Disclaimer: planning software provided without warranty (Apache-2.0, section 7);
 # its results are calculations, not dosing instructions.
-"""Interactive planning prompts and the existing JSON adapter entry points."""
+"""Provide interactive planning prompts and JSON entry points."""
 
 import sys
 
