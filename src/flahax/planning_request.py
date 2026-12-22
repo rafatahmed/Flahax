@@ -2,8 +2,9 @@
 # SPDX-License-Identifier: Apache-2.0
 # Disclaimer: planning software provided without warranty (Apache-2.0, section 7);
 # its results are calculations, not dosing instructions.
-"""Execute planning requests and convert calculation results to JSON values."""
+"""Run planning requests and convert results to JSON values."""
 
+from copy import deepcopy
 from dataclasses import asdict, is_dataclass
 import math
 
@@ -32,8 +33,9 @@ def serializable(value):
 
 
 def _check_salt_rows(salts):
-    """Each fertilizer row needs an id, a name and an elements map; a row without them used to
-    end in a KeyError traceback inside the solver (#417).
+    """Require an ID, a name and an elements map for each fertilizer.
+
+    Check these fields before the solver can raise KeyError (#417).
     """
     for index, salt in enumerate(salts, 1):
         if not isinstance(salt, dict):
@@ -127,9 +129,17 @@ def _stock_config(stocks):
 
 
 def execute(command, payload):
-    """Run one planning command (``workflow``, ``ec`` or ``size``) on a
-    JSON payload; raises DeliveryError for an unknown command or
-    field.
+    """Run a planning command on a decoded JSON object.
+
+    ``workflow`` returns a ``FertilizerWorkflow`` with stage results.
+    The other commands return dictionaries. ``ratio`` returns a recipe
+    at a fixed strength or a search result when ``strength_range`` is
+    supplied. ``ec`` returns a conductivity estimate or explains why
+    one is unavailable. ``size`` returns the stock volume and flow
+    requirements for each injector channel.
+
+    Unknown commands and unsupported ``workflow`` or ``ratio`` fields
+    raise ``DeliveryError``.
     """
     if not isinstance(payload, dict):
         raise DeliveryError('invalid_type', 'expected a JSON object')
@@ -209,8 +219,6 @@ def execute(command, payload):
     stocks = _stock_config(payload.get('stocks'))
     options = payload.get('remedy_options', ())
     if isinstance(options, (list, tuple)):
-        from copy import deepcopy
-
         options = deepcopy(options)
         for option in options:
             if isinstance(option, dict) and option.get('kind') == 'equipment':

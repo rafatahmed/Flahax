@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Disclaimer: planning software provided without warranty (Apache-2.0, section 7);
 # its results are calculations, not dosing instructions.
-"""Saved answers and laboratory reports work without the interactive adapters (#556)."""
+"""Check saved answers and lab reports without CLI adapters (#556)."""
 
 from contextlib import redirect_stdout
 import io
