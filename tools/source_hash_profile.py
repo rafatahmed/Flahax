@@ -65,8 +65,8 @@ def _session(store, session, *, review):
 
 def profile(repeats=5):
     """Return individual samples after one excluded warm-up per path."""
-    if repeats < 1:
-        raise ValueError('Expected a positive repeat count')
+    if isinstance(repeats, bool) or not isinstance(repeats, int) or repeats < 1:
+        raise ValueError('Expected a positive integer repeat count')
     fixtures = budgets.ROOT / 'tests' / 'fixtures' / 'grower'
     original = json.loads((fixtures / 'cucumber-session.json').read_text(encoding='utf-8'))
     session = original | {'reagent_store': 'catalogue'}
