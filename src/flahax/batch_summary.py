@@ -12,6 +12,7 @@ from . import __version__
 from .canonical_result import result_statuses, seal_summary
 from .delivery_contracts import DeliveryError
 from .deviation_ranges import assessment as range_assessment
+from .evaluated_remedies import weighed_recommendation
 from .fertilizer_workflow import (
     OUT_OF_RANGE_CODE,
     PH_NOT_PLANNED,
@@ -174,8 +175,6 @@ class EquipmentCheck:
 
     def __call__(self, workflow):
         """None when the workflow's recipe fits the equipment, else the first problem."""
-        from .evaluated_remedies import weighed_recommendation
-
         try:
             salts = weighed_recommendation(workflow)['salts']
             grouping = group_tanks(salts, self._products, rules=self._rules)
@@ -782,12 +781,7 @@ def summarize_batch(
             (c for c in plan.candidates if c.target is not None and c.direction == plan.direction),
             None,
         )
-    if chosen is not None:
-        recipe = chosen.recommendation
-    elif plan is not None and plan.unadjusted_recommendation is not None:
-        recipe = plan.unadjusted_recommendation
-    else:
-        recipe = workflow.recommendation
+    recipe = weighed_recommendation(workflow)
     # Report target misses and incidental contributions from the weighed
     # recipe, once, with the acceptable ranges: the matrix findings and every
     # stage text and status below are written from these two reasons.

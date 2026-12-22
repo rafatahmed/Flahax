@@ -15,10 +15,17 @@ from unittest.mock import patch
 
 from flahax import load_library, plan_fertilizer_workflow, VolumeLitres, summarize_batch
 from flahax.delivery_contracts import DeliveryError
-from flahax.canonical_result import CanonicalResult, seal_summary, verify_summary, result_statuses
+from flahax.canonical_result import (
+    CanonicalResult,
+    digest,
+    result_statuses,
+    seal_summary,
+    verify_summary,
+)
 from flahax.report_html import render_report, render_batch_sheet
 from flahax.grower_sheet import render_mix_sheet
 from flahax.batch_cli import render
+from flahax.evaluated_remedies import weighed_recommendation
 
 
 class CanonicalResultTests(unittest.TestCase):
@@ -60,15 +67,23 @@ class CanonicalResultTests(unittest.TestCase):
 
     def test_independent_mass_assay_and_output_identity(self):
         s = self.summary()
+        original = self.workflow.recommendation
+        self.assertIs(weighed_recommendation(self.workflow), original)
+        self.assertEqual(s['calculation_identity']['recipe_sha256'], digest(original))
+        self.assertTrue(set(original['warnings']) <= set(s['warnings']))
         salt = s['formulation']['salts'][0]
+        self.assertEqual(salt['gramsPerLitre'], original['salts'][0]['gramsPerLitre'])
         dose = Fraction(str(salt['gramsPerLitre']))
         self.assertAlmostEqual(salt['gramsPerBatch'], float(dose * 100), places=12)
         for row in s['formulation']['rows']:
             oracle = dose * Fraction(str(self.product['elements'][row['symbol']])) * 10
             self.assertAlmostEqual(row['final'], float(oracle), places=12)
         for fn in (render_report, render_batch_sheet, render_mix_sheet):
-            self.assertIn('Witness', fn(s))
-            self.assertIn(self.workflow.canonical_result.result_id, fn(s))
+            page = fn(s)
+            self.assertIn('Witness', page)
+            self.assertIn(self.workflow.canonical_result.result_id, page)
+            self.assertIn('Potassium Nitrate', page)
+            self.assertIn('All nutrient targets met', page)
         exported = json.loads(render(s)['summary.json'])
         self.assertEqual(exported['export_identity'], s['export_identity'])
         self.assertEqual(
