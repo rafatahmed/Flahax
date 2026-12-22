@@ -37,17 +37,19 @@ RANKING_PREFERENCES = ('relative_residual', 'incidental_mg_l', 'product_count')
 
 
 def weighed_recommendation(workflow):
-    """The recipe that is weighed: the selected pH candidate, else the unadjusted
-    recipe, else the workflow's own.
+    """Return the recipe for equipment, remedies and batch reports.
+
+    A selected pH candidate owns the doses, rows and warnings. Without
+    one, use the plan's unadjusted recipe if present, then the original
+    workflow fit. Rejected candidates provide diagnostics only.
     """
     stage = workflow.stages.get('ph_adjustment')
     plan = stage.value if stage is not None else None
     chosen = getattr(plan, 'selected', None)
-    return (
-        chosen.recommendation
-        if chosen is not None
-        else (getattr(plan, 'unadjusted_recommendation', None) or workflow.recommendation)
-    )
+    if chosen is not None:
+        return chosen.recommendation
+    unadjusted = getattr(plan, 'unadjusted_recommendation', None)
+    return unadjusted if unadjusted is not None else workflow.recommendation
 
 
 def unresolved_requirements(workflow, request=None):

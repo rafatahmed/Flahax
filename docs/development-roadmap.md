@@ -122,6 +122,30 @@ use it. The store still binds and verifies references and model sources.
 `planning_request` executes requests and converts results to JSON values for both
 `lab_workbook` and `planning_cli`. Existing CLI helper imports remain available.
 
+## Which recipe to weigh (#557)
+
+`plan_fertilizer_workflow` keeps the first fit in `workflow.recommendation`
+and records the pH plan separately. `CanonicalResult.capture` preserves both.
+After canonical verification, `summarize_batch` uses the same
+`evaluated_remedies.weighed_recommendation` as equipment checks and remedy
+evaluation. A selected candidate takes precedence, then the plan's unadjusted
+fit, then the original workflow fit. Rejected candidates supply diagnostics only.
+
+| Evidence | Source |
+| --- | --- |
+| Weights and product warnings | Multiply the weighed recipe's salt doses by batch litres. Start with its warnings, then add the applicable chemistry, equipment and stage notes. |
+| Before-adjustment pH | Use the selected candidate's mixed state before adding reagent. Keep the first fit's pH separately as `unadjusted_ph`. The selected target state supplies final chemistry and EC. |
+| Nutrient verdict | Assess the weighed rows against the requested ranges. `result_wording.target_attainment` distinguishes strict misses inside a range from misses outside it. |
+| Identity | The calculation ID covers the captured workflow, inputs and sources. The summary binds the weighed recipe and final state individually. Renderers verify the sealed summary. |
+
+Two regression cases trace this through the grower sheet and HTML reports.
+In `test_canonical_result.py`, a 100 L batch without a pH plan keeps the
+original potassium nitrate dose (10.1 g displayed). In
+`test_weighed_recipe_wording.py`, Cucumber on RO water at pH 5.8 drops
+potassium nitrate and adds Calmag. The first recipe mixes at pH 4.89 and
+the weighed recipe at 4.59 before adjustment. Six strict misses are within
+the acceptable range and none are outside it.
+
 ## Comparing search performance
 
 From a clean Git checkout, use the same Python environment and an idle runner for both runs.

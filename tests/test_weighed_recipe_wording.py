@@ -6,12 +6,23 @@
 (#519 targets met, #520 the pH before adjustment, #521 product notes).
 """
 
+import contextlib
+import io
+import json
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 
+from flahax import batch_request
+from flahax.batch_cli import main
+from flahax.canonical_result import digest
 from flahax.engine import counterion_note, load_library
+from flahax.evaluated_remedies import weighed_recommendation
+from flahax.grower_sheet import render_mix_sheet, target_rows
 from flahax.ph_adjustment import _product_notes
+from flahax.report_format import grams, number
 from flahax.result_wording import joint_verdict, status_explanations, target_attainment
 
 JOINT = dict(
@@ -156,32 +167,99 @@ class ProductNoteTests(unittest.TestCase):
         self.assertIn('Potassium Nitrate (KNO3) was dosed from its stored assay:', notes[0])
 
 
+class RecipeSelectionTests(unittest.TestCase):
+    def test_no_selection_prefers_the_unadjusted_fit_over_rejected_candidates(self):
+        initial, unadjusted = {'salts': ['initial']}, {'salts': []}
+        rejected = SimpleNamespace(recommendation={'salts': ['rejected']})
+        plan = SimpleNamespace(
+            selected=None, candidates=[rejected], unadjusted_recommendation=unadjusted
+        )
+        workflow = SimpleNamespace(
+            recommendation=initial, stages={'ph_adjustment': SimpleNamespace(value=plan)}
+        )
+        self.assertIs(weighed_recommendation(workflow), unadjusted)
+        # A present but incomplete record must not silently select
+        # the original doses.
+        plan.unadjusted_recommendation = {}
+        self.assertIs(weighed_recommendation(workflow), plan.unadjusted_recommendation)
+        plan.unadjusted_recommendation = None
+        self.assertIs(weighed_recommendation(workflow), initial)
+
+
 class CucumberBatchTests(unittest.TestCase):
-    """The trial run in #519, #520 and #521 (Cucumber on RO water, pH 5.8)."""
+    """The trial run in #519 to #521 (Cucumber on RO water, pH 5.8)."""
 
-    def test_the_report_and_sheet_describe_the_recipe_to_weigh(self):
-        import contextlib
-        import io
-        import json
-
-        from flahax.batch_cli import main
-
+    @classmethod
+    def setUpClass(cls):
         with tempfile.TemporaryDirectory() as temp:
             out = Path(temp) / 'out'
             arguments = ['--formula', 'Cucumber (Howard Resh)', '--water', 'ro', '--ph', '5.8']
-            with contextlib.redirect_stdout(io.StringIO()):
+            with (
+                contextlib.redirect_stdout(io.StringIO()),
+                patch.object(
+                    batch_request, 'summarize_batch', wraps=batch_request.summarize_batch
+                ) as summarize,
+            ):
                 code = main(
                     [*arguments, '--available-tanks', '2', '--output', str(out), '--quiet']
                 )
-            s = json.loads((out / 'summary.json').read_text(encoding='utf-8'))
-            sheet = (out / 'batch-sheet.html').read_text(encoding='utf-8')
-        self.assertEqual(code, 0)
+            cls.summary = json.loads((out / 'summary.json').read_text(encoding='utf-8'))
+            cls.sheet = (out / 'batch-sheet.html').read_text(encoding='utf-8')
+            cls.report = (out / 'report.html').read_text(encoding='utf-8')
+        cls.code = code
+        cls.workflow = summarize.call_args.args[0]
+
+    def test_selected_doses_warnings_and_identity(self):
+        workflow, s = self.workflow, self.summary
+        plan = workflow.stages['ph_adjustment'].value
+        recipe = plan.selected.recommendation
+        self.assertIs(weighed_recommendation(workflow), recipe)
+        identity = s['calculation_identity']
+        self.assertEqual(identity['result_id'], workflow.canonical_result.result_id)
+        self.assertEqual(identity['recipe_sha256'], digest(recipe))
+        self.assertEqual(identity['state_sha256'], digest(plan.selected.target))
+        initial = workflow.recommendation
+        self.assertIn('Potassium Nitrate', {p['name'] for p in initial['salts']})
+        self.assertTrue(set(recipe['warnings']) <= set(s['warnings']))
+        self.assertFalse((set(initial['warnings']) - set(recipe['warnings'])) & set(s['warnings']))
+        doses = {p['name']: p['gramsPerLitre'] * s['batch_litres'] for p in recipe['salts']}
+        self.assertEqual({p['name']: p['gramsPerBatch'] for p in s['formulation']['salts']}, doses)
+        targets = {r['symbol']: r['final'] for r in recipe['rows'] if r['target'] is not None}
+        rows = s['formulation']['rows']
+        self.assertEqual(
+            {r['symbol']: r['final'] for r in rows if r['target'] is not None}, targets
+        )
+        self.assertNotIn('Calmag', {p['name'] for p in initial['salts']})
+        grower = render_mix_sheet(s)
+        for page in (self.sheet, self.report, grower):
+            visible = page.split('<pre id="flahax-result-data">')[0]
+            self.assertIn('Calmag', visible)
+            self.assertIn(grams(doses['Calmag']).split()[0], visible)
+            self.assertNotIn('Potassium Nitrate', visible)
+
+    def test_the_report_and_sheet_describe_the_recipe_to_weigh(self):
+        self.assertEqual(self.code, 0)
+        s = self.summary
+        plan = self.workflow.stages['ph_adjustment'].value
+        self.assertEqual(s['ph']['unadjusted_ph'], plan.unadjusted_ph)
+        self.assertEqual(s['ph']['mixed_ph'], plan.selected.mixed.ph)
+        first, mixed = number(plan.unadjusted_ph, 2), number(plan.selected.mixed.ph, 2)
+        self.assertNotEqual(first, mixed)
+        grower = render_mix_sheet(s, depth=2)
+        self.assertIn(f'after fertilizers {mixed}', grower)
+        self.assertFalse(any(row['outside'] for row in target_rows(s)))
         missed, inside = target_attainment(s)
         self.assertEqual(missed, 0)
         self.assertGreater(inside, 0)
-        self.assertIn(f'Nutrient targets met: yes, {inside} inside the acceptable range.', sheet)
-        self.assertNotIn('Nutrient targets are not all met', sheet)
-        self.assertIn('for the recipe to weigh (the first recipe', sheet)
+        for page in (self.report, self.sheet):
+            self.assertIn(f'Before adjustment: pH {mixed} for the recipe to weigh', page)
+            self.assertIn(
+                f'the first recipe, fitted without the reagent, mixed at pH {first}', page
+            )
+            self.assertIn(
+                f'Nutrient targets met: yes, {inside} inside the acceptable range.', page
+            )
+            self.assertNotIn('Nutrient targets are not all met', page)
         dosed = {salt['name'] for salt in s['formulation']['salts']}
         self.assertNotIn('Potassium Nitrate', dosed)
         self.assertFalse(any('Potassium Nitrate (KNO3) was dosed' in w for w in s['warnings']))
