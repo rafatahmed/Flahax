@@ -106,9 +106,32 @@ class SourceHashProfileTests(unittest.TestCase):
                         verify_session(store, saved)
                     self.assertEqual(session.exception.code, 'stale_session')
 
+    def test_invalid_repeats_fail_before_reading_fixtures_or_running_a_batch(self):
+        for repeats in (True, False, 1.5, 1.0, 0, -1, '2', None):
+            with (
+                self.subTest(repeats=repeats),
+                patch.object(Path, 'read_text') as read,
+                patch.object(profile, 'run_batch') as run,
+            ):
+                with self.assertRaisesRegex(ValueError, 'positive'):
+                    profile.profile(repeats)
+                read.assert_not_called()
+                run.assert_not_called()
+
+    def test_one_repeat_keeps_the_second_round_only(self):
+        summary = ready_batch() | {'calculation_identity': {'source_sha256': 'test'}}
+        with (
+            patch.object(
+                profile, '_measure', side_effect=[(summary, 'warmup'), (summary, 'timed')]
+            ),
+            patch.object(
+                profile, '_session', side_effect=['first', 'second', 'fresh', 'reviewed']
+            ),
+        ):
+            samples = profile.profile(1)['samples']
+        self.assertEqual(samples, [dict(batch='timed', fresh='fresh', reviewed='reviewed')])
+
     def test_invalid_measurements_are_rejected(self):
-        with self.assertRaisesRegex(ValueError, 'positive'):
-            profile.profile(0)
         with self.assertRaisesRegex(ValueError, 'No package'):
             profile._measure(lambda: None)
         with patch.object(profile, '_measure', return_value=({}, {})):
