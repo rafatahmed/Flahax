@@ -84,6 +84,36 @@ For each increment, record who is responsible, its acceptance cases, dependency,
 
 Before the next release, require the [publishing checklist](publishing.md), reviewed changelog, supported-version evidence and explicit publication approval. Keep package, record-schema and chemistry-model versions independent. Broader operational claims require separately authorized measurement evidence.
 
+## Internal import cycles (#555)
+
+Run `python -m unittest tests.test_import_cycles` from the repository root. CI discovers
+the same check. It parses the top-level Python files in `src/flahax` without importing
+them. At `b24a2d02`, 103 files had no module-level cycles. Including imports inside
+functions gave six strongly connected groups covering 20 modules.
+
+The check counts explicit imports, including aliases such as `from . import joint_solver as solver`.
+Class bodies and conditional blocks outside functions count at module scope, even if a
+condition is false at runtime. Dynamic lookups such as the lazy public API in
+`__init__.py` are outside this static check. Only groups of two or more modules count.
+
+The following dependencies cross module boundaries today.
+
+| Group | Ownership and deferred calls |
+|---|---|
+| Catalogue and formulation | `engine` owns `load_library` and `catalogue_salts_by_name`. `catalogue_chemistry` defines `ProductChemistry` and calls `material_chemistry` for resolved chemistry. `materials` owns identity loading and grade resolution, used by `label_reconciliation` and `product_conversion`. The latter owns ion totals and `material_inventory`, used by `nutrient_acceptance`. |
+| Mix interface | `mix_store` persists sessions and calls `mix_cli.check_session`. `mix_cli` owns the interview and calls `mix_tui.run_tui`. `mix_tui` supplies screen helpers to `mix_results` and calls its result handlers. Track session validation separately in #556. |
+| Joint polishing | `joint_solver` calls `joint_polishing.block_polish_direction`. Polishing calls back into the solver for chemical widths, feasible step fractions and the implicit matrix. |
+| Joint pH fitting | `ph_adjustment` calls `joint_workflow.joint_candidate`. The workflow uses the adjustment module's `make_joint_problem`, `blend_recipe` and `judge_candidate`. |
+| Equilibrium | `fertilizer_equilibrium` supplies fertilizer result types and `trace_equilibrium` supplies trace types. Both use `mixed_equilibrium` for the shared solve or its views. |
+| Evidence | `ph_evidence` uses record checks from `stock_evidence`. Stock verification calls back for `preparation_fingerprint` and `check_batch_ph`. |
+
+Failures list group members and the internal import sites. Module-level cycles always
+fail. With deferred imports included, each group must fit wholly inside one group in
+`BASELINE` in `tests/test_import_cycles.py`. When a group shrinks, splits or disappears,
+narrow the baseline in the same change so the old cycle cannot return unnoticed.
+Keep numerical modules separate when their interfaces remain small, as described in
+[ADR 0002](adr/0002-small-single-entry-modules-stay-separate.md).
+
 ## Comparing search performance
 
 From a clean Git checkout, use the same Python environment and an idle runner for both runs.
