@@ -96,12 +96,13 @@ Class bodies and conditional blocks outside functions count at module scope, eve
 condition is false at runtime. Dynamic lookups such as the lazy public API in
 `__init__.py` are outside this static check. Only groups of two or more modules count.
 
-The following dependencies cross module boundaries today.
+After #556, `mix_store` no longer belongs to the interface cycle. The six groups
+now cover 19 modules. The following dependencies cross module boundaries today.
 
 | Group | Ownership and deferred calls |
 |---|---|
 | Catalogue and formulation | `engine` owns `load_library` and `catalogue_salts_by_name`. `catalogue_chemistry` defines `ProductChemistry` and calls `material_chemistry` for resolved chemistry. `materials` owns identity loading and grade resolution, used by `label_reconciliation` and `product_conversion`. The latter owns ion totals and `material_inventory`, used by `nutrient_acceptance`. |
-| Mix interface | `mix_store` persists sessions and calls `mix_cli.check_session`. `mix_cli` owns the interview and calls `mix_tui.run_tui`. `mix_tui` supplies screen helpers to `mix_results` and calls its result handlers. Track session validation separately in #556. |
+| Mix interface | `mix_cli` owns the interview and calls `mix_tui.run_tui`. `mix_tui` supplies screen helpers to `mix_results` and calls its result handlers. |
 | Joint polishing | `joint_solver` calls `joint_polishing.block_polish_direction`. Polishing calls back into the solver for chemical widths, feasible step fractions and the implicit matrix. |
 | Joint pH fitting | `ph_adjustment` calls `joint_workflow.joint_candidate`. The workflow uses the adjustment module's `make_joint_problem`, `blend_recipe` and `judge_candidate`. |
 | Equilibrium | `fertilizer_equilibrium` supplies fertilizer result types and `trace_equilibrium` supplies trace types. Both use `mixed_equilibrium` for the shared solve or its views. |
@@ -113,6 +114,13 @@ fail. With deferred imports included, each group must fit wholly inside one grou
 narrow the baseline in the same change so the old cycle cannot return unnoticed.
 Keep numerical modules separate when their interfaces remain small, as described in
 [ADR 0002](adr/0002-small-single-entry-modules-stay-separate.md).
+
+## Saved answers and planning requests
+
+`mix_session` checks answer fields and saved metadata. Both `mix_cli` and `mix_store`
+use it. The store still binds and verifies references and model sources.
+`planning_request` executes requests and converts results to JSON values for both
+`lab_workbook` and `planning_cli`. Existing CLI helper imports remain available.
 
 ## Comparing search performance
 

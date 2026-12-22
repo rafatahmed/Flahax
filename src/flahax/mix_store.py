@@ -23,6 +23,7 @@ import tempfile
 import time
 
 from .delivery_contracts import DeliveryError
+from .mix_session import check_saved_state, check_session, session_inputs as session_inputs
 
 KINDS = ('waters', 'formulas', 'stores', 'acids', 'reagents', 'sessions', 'results')
 
@@ -91,16 +92,12 @@ class Store:
 
             load_result(data)
         if kind == 'sessions':
-            from .mix_cli import check_session
-
             check_session(data, path)
         return data
 
     def save(self, kind, name, data):
         """Write a saved item atomically and return its path."""
         if kind == 'sessions':
-            from .mix_cli import check_session
-
             check_session(data, name)
             data = bind_session(self, data)
         if kind == 'results':
@@ -162,36 +159,6 @@ def _create_new(temp, path, kind, name):
     else:
         with contextlib.suppress(OSError):  # the item is saved; a leftover copy is harmless
             Path(temp).unlink()
-
-
-def session_inputs(data):
-    """User answers only; stored metadata cannot grant result
-    acceptance.
-    """
-    return {k: v for k, v in data.items() if k != 'saved_state'}
-
-
-def check_saved_state(data):
-    """Validate versioned answers; legacy inputs have no asserted
-    provenance.
-    """
-    from .canonical_result import digest
-
-    if 'acceptance' in data or 'accepted' in data:
-        raise DeliveryError('invalid_session', 'acceptance belongs to an exact saved result')
-    if 'saved_state' not in data:
-        return
-    state = data['saved_state']
-    if (
-        not isinstance(state, dict)
-        or set(state) != {'schema_version', 'inputs_sha256', 'references', 'sources'}
-        or type(state['schema_version']) is not int
-        or state['schema_version'] != 1
-        or not isinstance(state['references'], dict)
-        or not isinstance(state['sources'], dict)
-        or state['inputs_sha256'] != digest(session_inputs(data))
-    ):
-        raise DeliveryError('invalid_session', 'saved session metadata or inputs changed')
 
 
 def _references(store, data):
@@ -259,8 +226,6 @@ def migrate_session(store, data):
     claiming its history. Call Store.save only after reviewing the
     returned answers and referenced inputs.
     """
-    from .mix_cli import check_session
-
     if not isinstance(data, dict):
         raise DeliveryError('invalid_session', 'session must be an object')
     answers = {k: v for k, v in data.items() if k not in ('saved_state', 'acceptance', 'accepted')}

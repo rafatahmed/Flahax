@@ -38,7 +38,7 @@ COMPUTED_ONLY = {
     'joint_polishing.py',
     'joint_sensitivity.py',
     'joint_solver.py',
-    'planning_cli.py',
+    'planning_request.py',
     'root_finding.py',
 }
 

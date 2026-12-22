@@ -710,7 +710,7 @@ def verify_lab_workbook(path, *, prepare=False):
     """Recompute chemistry, preparation verification and observed
     stability from XLSX.
     """
-    from .planning_cli import execute
+    from .planning_request import execute
 
     request, provenance = load_lab_workbook(path, prepare=prepare)
     result = execute('ratio', request)
@@ -753,7 +753,7 @@ def main(argv=None):
             issues=exc.issues if isinstance(exc, WorkbookImportError) else [str(exc)],
         )
         code = 2
-    from .planning_cli import serializable
+    from .planning_request import serializable
 
     text = json.dumps(serializable(result), allow_nan=False, indent=2) + '\n'
     if args.output:
