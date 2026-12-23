@@ -49,7 +49,21 @@ def found_ratio():
         'status': 'found',
         'recipe': {'rounded_verification': {'status': 'passed'}},
         'evaluation_count': 1,
+        'evaluations': [{'strength_mmol_l': 1, 'status': 'passed'}],
     }
+
+
+def with_solve(*results):
+    """Exercise the real counter without running a full search."""
+    responses = iter(results)
+
+    def run(*args):
+        from flahax import aqueous_model
+
+        aqueous_model.solve({}, 7.0)
+        return next(responses)
+
+    return run
 
 
 class PerformanceBudgetTests(unittest.TestCase):
@@ -73,12 +87,36 @@ class PerformanceBudgetTests(unittest.TestCase):
         failures, _ = pb.compare({'counts': {}, 'timings': {}}, budgets)
         self.assertEqual(failures, ['a: not measured'])
 
+    def test_comparison_rejects_invalid_counts_below_the_ceiling(self):
+        for name in (
+            f'{pb.SEARCH}.solves',
+            f'{pb.SEARCH}.newton_iterations',
+            f'{pb.SEARCH}.joint_evaluations',
+            f'{pb.RATIO_SEARCH}.solves',
+            f'{pb.RATIO_SEARCH}.newton_iterations',
+            f'{pb.RATIO_SEARCH}.strength_evaluations',
+        ):
+            for value in (False, True, -1, 0, 1.0, '1', None):
+                with self.subTest(name=name, value=value):
+                    failures, _ = pb.compare(measurement({name: value}), {'counts': {name: 5}})
+                    self.assertEqual(len(failures), 1)
+                    self.assertIn(name, failures[0])
+
     def test_a_warm_start_that_saves_too_little_fails(self):
         budgets = {'counts': {}, 'max_warm_over_cold': 0.6}
         saved = {'ph_grid.cold_iterations': 100, 'ph_grid.warm_iterations': 60}
         self.assertEqual(pb.compare({'counts': saved, 'timings': {}}, budgets)[0], [])
         wasted = {'ph_grid.cold_iterations': 100, 'ph_grid.warm_iterations': 61}
         self.assertEqual(len(pb.compare({'counts': wasted, 'timings': {}}, budgets)[0]), 1)
+
+    def test_invalid_grid_count_fails_before_ratio_arithmetic(self):
+        for name in ('ph_grid.warm_iterations', 'ph_grid.cold_iterations'):
+            counts = {'ph_grid.warm_iterations': 2, 'ph_grid.cold_iterations': 5}
+            failures, _ = pb.compare(
+                measurement(counts | {name: 'bad'}), {'counts': counts, 'max_warm_over_cold': 0.6}
+            )
+            self.assertEqual(len(failures), 1)
+            self.assertIn(name, failures[0])
 
     def test_a_slow_timing_warns_and_fails_only_when_strict(self):
         budgets = {'counts': {}, 'timings_relative_median': {'first_call': 3.0}}
@@ -137,6 +175,7 @@ class PerformanceBudgetTests(unittest.TestCase):
             (ready_batch(stationarityResidual=None), 'stationarityResidual'),
             (ready_batch(stationarityResidual=1e-6), 'stationarityResidual'),
             (ready_batch(stationarityResidual=float('nan')), 'stationarityResidual'),
+            (ready_batch(evaluations=0), 'joint_evaluations'),
         ):
             with (
                 self.subTest(summary=summary),
@@ -153,6 +192,7 @@ class PerformanceBudgetTests(unittest.TestCase):
             ({'status': 'incomplete', 'evaluation_count': 1}, 'incomplete'),
             ({'status': 'found', 'recipe': None}, 'recipe'),
             ({'status': 'found', 'recipe': {}}, 'rounded_verification'),
+            (found_ratio() | {'evaluation_count': 0, 'evaluations': []}, 'strength_evaluations'),
             (
                 {'status': 'found', 'recipe': {'rounded_verification': {'status': 'failed'}}},
                 'failed',
@@ -160,11 +200,40 @@ class PerformanceBudgetTests(unittest.TestCase):
         ):
             with (
                 self.subTest(result=result),
-                patch('flahax.batch_request.run_batch', return_value=ready_batch()),
+                patch('flahax.batch_request.run_batch', side_effect=with_solve(ready_batch())),
                 patch('flahax.planning_cli.execute', return_value=result),
                 self.assertRaisesRegex(RuntimeError, f'{pb.RATIO_SEARCH}.*{reason}'),
             ):
                 pb.measure_search_counts()
+
+    def test_search_metadata_requires_integer_counts_and_matching_evaluations(self):
+        for field in ('evaluations', 'iterations', 'evaluation_count'):
+            for value in (True, -1, 1.0, '1', None):
+                batch, ratio = ready_batch(), found_ratio()
+                if field == 'evaluation_count':
+                    source, name = ratio, f'{pb.RATIO_SEARCH}.strength_evaluations'
+                else:
+                    source = batch['ph']['selected']['joint']
+                    name = f'{pb.SEARCH}.joint_{field}'
+                if value is None:
+                    del source[field]
+                else:
+                    source[field] = value
+                with (
+                    self.subTest(field=field, value=value),
+                    patch('flahax.batch_request.run_batch', side_effect=with_solve(batch)),
+                    patch('flahax.planning_cli.execute', side_effect=with_solve(ratio)),
+                    self.assertRaisesRegex(pb.SearchOutcomeError, name),
+                ):
+                    pb.measure_search_counts()
+
+    def test_evaluation_count_must_match_a_list(self):
+        for rows in (None, [], [{}, {}], 'x'):
+            with (
+                self.subTest(rows=rows),
+                self.assertRaisesRegex(pb.SearchOutcomeError, f'{pb.RATIO_SEARCH}.*evaluations'),
+            ):
+                pb._verified_ratio(found_ratio() | {'evaluations': rows})
 
     def test_search_counting_restores_the_solver_after_an_error(self):
         from flahax import aqueous_model, joint_active_set, joint_sensitivity
@@ -200,8 +269,10 @@ class PerformanceBudgetTests(unittest.TestCase):
         # The script run uses stand-ins for the two searches, which the count test measures.
         with (
             patch('sys.argv', ['performance_budgets', 'measure', '--repeats', '1']),
-            patch('flahax.batch_request.run_batch', return_value=ready_batch()) as batch,
-            patch('flahax.planning_cli.execute', return_value=found_ratio()) as ratio,
+            patch(
+                'flahax.batch_request.run_batch', side_effect=with_solve(ready_batch())
+            ) as batch,
+            patch('flahax.planning_cli.execute', side_effect=with_solve(found_ratio())) as ratio,
         ):
             with contextlib.redirect_stdout(io.StringIO()):
                 with self.assertRaises(SystemExit) as raised:
@@ -227,6 +298,32 @@ class CommandTests(unittest.TestCase):
         with patch.object(pb, 'measure', return_value=measured):
             return run_main(arguments)
 
+    def test_disconnected_solver_fails_before_publishing_counts_or_timings(self):
+        target = self.folder / 'report.json'
+        for command in ('check', 'time-searches'):
+            for workload in (pb.SEARCH, pb.RATIO_SEARCH):
+                batch, ratio = ready_batch(), found_ratio()
+                with (
+                    self.subTest(command=command, workload=workload),
+                    patch.object(pb, 'subprocess'),
+                    patch.object(pb, 'compile_package'),
+                    patch.object(
+                        pb, 'run_process', return_value=[{f'{k}_ms': 1 for k in pb.TIMED}]
+                    ),
+                    patch.object(pb, 'calibration', return_value=1),
+                    patch.object(pb, 'measure_counts', return_value={}),
+                    patch('flahax.batch_request.run_batch', return_value=batch) as run,
+                    patch('flahax.planning_cli.execute', return_value=ratio) as execute,
+                ):
+                    if workload == pb.RATIO_SEARCH:
+                        run.side_effect = with_solve(batch)
+                    code, text = run_main([command, '--output', str(target)])
+                    self.assertEqual(code, 1)
+                    self.assertIn(f'{workload}.solves', text)
+                    self.assertFalse(target.exists())
+                    run.assert_called_once()
+                    self.assertEqual(execute.call_count, 1 if workload == pb.RATIO_SEARCH else 0)
+
     def test_search_timings_exclude_the_counted_warmup(self):
         from flahax import aqueous_model
 
@@ -238,12 +335,14 @@ class CommandTests(unittest.TestCase):
             self.assertEqual(options.formula, pb.SEARCH_FORMULA)
             self.assertEqual(options.water, 'ro')
             self.assertEqual(options.acid, [pb.SEARCH_ACID])
-            return ready_batch()
+            aqueous_model.solve({}, 7.0)
+            return ready_batch(iterations=0)
 
         def ratio(command, payload):
             calls.append((pb.RATIO_SEARCH, aqueous_model._solve is original))
             self.assertEqual(command, 'ratio')
             self.assertEqual(payload, json.loads((pb.ROOT / pb.RATIO_EXAMPLE).read_text('utf-8')))
+            aqueous_model.solve({}, 7.0)
             return found_ratio()
 
         with (
@@ -270,6 +369,8 @@ class CommandTests(unittest.TestCase):
         )
         report = json.loads(text)
         self.assertEqual(report['counts'][f'{pb.SEARCH}.joint_evaluations'], 1)
+        self.assertEqual(report['counts'][f'{pb.SEARCH}.joint_iterations'], 0)
+        self.assertEqual(report['counts'][f'{pb.SEARCH}.refinements'], 0)
         self.assertEqual(report['counts'][f'{pb.RATIO_SEARCH}.strength_evaluations'], 1)
         self.assertEqual(report['timings'][pb.SEARCH], {'samples_s': [1, 3], 'median_s': 2})
         self.assertEqual(report['timings'][pb.RATIO_SEARCH], {'samples_s': [4, 2], 'median_s': 3})
@@ -283,16 +384,24 @@ class CommandTests(unittest.TestCase):
         for workload, batch, ratio in (
             (pb.SEARCH, {'status': 'blocked'}, found_ratio()),
             (pb.RATIO_SEARCH, ready_batch(), {'status': 'found', 'recipe': None}),
+            (pb.SEARCH, ready_batch(evaluations=False), found_ratio()),
+            (pb.RATIO_SEARCH, ready_batch(), found_ratio() | {'evaluations': []}),
         ):
             with (
                 self.subTest(workload=workload),
                 patch.object(pb, 'subprocess'),
-                patch('flahax.batch_request.run_batch', side_effect=[ready_batch(), batch]),
-                patch('flahax.planning_cli.execute', side_effect=[found_ratio(), ratio]),
+                patch(
+                    'flahax.batch_request.run_batch', side_effect=with_solve(ready_batch(), batch)
+                ) as run,
+                patch(
+                    'flahax.planning_cli.execute', side_effect=with_solve(found_ratio(), ratio)
+                ) as execute,
             ):
                 code, text = run_main(['time-searches', '--repeats', '1'])
                 self.assertEqual(code, 1)
                 self.assertIn(workload, text)
+                self.assertEqual(run.call_count, 2)
+                self.assertEqual(execute.call_count, 2 if workload == pb.RATIO_SEARCH else 1)
 
     def test_empty_timing_sample_is_rejected(self):
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as raised:
