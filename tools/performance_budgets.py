@@ -187,6 +187,36 @@ class SearchOutcomeError(RuntimeError):
     """The workload did not produce the result its budget measures."""
 
 
+# Joint iterations are zero-based. Gradients and refinements can also be absent.
+POSITIVE_COUNTS = {
+    f'{SEARCH}.solves',
+    f'{SEARCH}.newton_iterations',
+    f'{SEARCH}.joint_evaluations',
+    f'{RATIO_SEARCH}.solves',
+    f'{RATIO_SEARCH}.newton_iterations',
+    f'{RATIO_SEARCH}.strength_evaluations',
+}
+
+
+def _check_count(name, value):
+    if type(value) is not int or value < 0:
+        raise SearchOutcomeError(f'{name}: expected a nonnegative integer, got {value!r}')
+    if name in POSITIVE_COUNTS and value == 0:
+        raise SearchOutcomeError(f'{name}: expected a positive count, got 0')
+
+
+def _solver_counts(workload, counts):
+    metrics = ('solves', 'newton_iterations')
+    if workload == SEARCH:
+        metrics += ('charge_gradients', 'refinements')
+    result = {}
+    for metric in metrics:
+        name = f'{workload}.{metric}'
+        _check_count(name, counts.get(metric))
+        result[name] = counts[metric]
+    return result
+
+
 def _require_status(workload, result, expected):
     status = result.get('status') if isinstance(result, dict) else None
     if status != expected:
@@ -209,6 +239,8 @@ def _converged_joint(summary):
         raise SearchOutcomeError(
             f'{SEARCH}: expected stationarityResidual in [0, 1e-7], got {residual!r}'
         )
+    _check_count(f'{SEARCH}.joint_evaluations', joint.get('evaluations'))
+    _check_count(f'{SEARCH}.joint_iterations', joint.get('iterations'))
     return joint
 
 
@@ -220,6 +252,13 @@ def _verified_ratio(result):
     _require_status(
         f'{RATIO_SEARCH} rounded_verification', recipe.get('rounded_verification'), 'passed'
     )
+    count = result.get('evaluation_count')
+    _check_count(f'{RATIO_SEARCH}.strength_evaluations', count)
+    rows = result.get('evaluations')
+    if not isinstance(rows, list) or len(rows) != count:
+        raise SearchOutcomeError(
+            f'{RATIO_SEARCH}.strength_evaluations: expected a list of {count} evaluations'
+        )
 
 
 def _search_inputs():
@@ -240,16 +279,14 @@ def measure_search_counts(inputs=None):
     with counted_search_work() as batch:
         summary = run_batch(BatchOptions(**inputs[SEARCH]))
     joint = _converged_joint(summary)
-    batch['joint_evaluations'] = joint['evaluations']
-    batch['joint_iterations'] = joint['iterations']
+    counts = _solver_counts(SEARCH, batch)
+    counts[f'{SEARCH}.joint_evaluations'] = joint['evaluations']
+    counts[f'{SEARCH}.joint_iterations'] = joint['iterations']
     with counted_search_work() as ratio:
         result = execute('ratio', inputs[RATIO_SEARCH])
     _verified_ratio(result)
-    ratio['strength_evaluations'] = result['evaluation_count']
-    # The ratio search has no joint charge search: its gradient and refinement counts are 0.
-    del ratio['charge_gradients'], ratio['refinements']
-    counts = {f'{SEARCH}.{name}': value for name, value in batch.items()}
-    counts.update({f'{RATIO_SEARCH}.{name}': value for name, value in ratio.items()})
+    counts.update(_solver_counts(RATIO_SEARCH, ratio))
+    counts[f'{RATIO_SEARCH}.strength_evaluations'] = result['evaluation_count']
     return counts
 
 
@@ -379,12 +416,24 @@ def compare(measured, budgets, strict_timing=False):
         value = measured['counts'].get(name)
         if value is None:
             failures.append(f'{name}: not measured')
-        elif value > ceiling:
+            continue
+        try:
+            _check_count(name, value)
+        except SearchOutcomeError as exc:
+            failures.append(str(exc))
+            continue
+        if value > ceiling:
             failures.append(f'{name}: {value} exceeds the ceiling {ceiling}')
     cold = measured['counts'].get('ph_grid.cold_iterations')
     warm = measured['counts'].get('ph_grid.warm_iterations')
     limit = budgets.get('max_warm_over_cold')
-    if cold and warm is not None and limit is not None and warm > limit * cold:
+    if (
+        type(cold) is int
+        and cold > 0
+        and type(warm) is int
+        and limit is not None
+        and warm > limit * cold
+    ):
         failures.append(f'ph_grid: warm start needs {warm} of {cold} iterations, limit {limit}')
     for name, budget in budgets.get('timings_relative_median', {}).items():
         timing = measured['timings'].get(name)
