@@ -268,6 +268,63 @@ also completed 128, as did the separate rebuild at 1.261962890625. The other 35 
 completed none. Scenario pH work alone cost 33,024 base-grid and 5,376 adaptive solves.
 These counts do not establish that any scenario can safely be omitted.
 
+### Reserve scenario setup (#575)
+
+**Keep setup independent.** On the shipped reserve search, setup excluding
+water equilibrium occupied 2.02–2.13% of profiled time. Base and adaptive pH
+callbacks together accounted for 78.2–79.0%. Investigate pH solve work first.
+Retain nominal early exits, all required scenarios, the existing warm-start
+fallback, tolerances and an independent rebuild.
+
+Run the reserve diagnostic separately from the standard search in an isolated
+process with the package installed. It temporarily wraps solver functions.
+
+```sh
+python -m tools.reserve_setup_profile --output build/reserve.json
+```
+
+Two local comparisons on Windows 11, CPython 3.14.0, used package code and
+inputs from `5ddb133c`. The repeat used the committed profiler at `14e8ee84`.
+Both complete results matched ordinary execution. Both reproduced the reserve
+work totals above, including the failed strength that ran all 128 scenarios.
+
+| Stage | Setups | Water solves | Base solves | Adaptive solves | Setup seconds (A / B) |
+|---|---:|---:|---:|---:|---:|
+| Scan | 128 | 128 | 5,504 | 896 | 0.503 / 0.467 |
+| Transition | 512 | 512 | 22,016 | 3,584 | 1.947 / 1.531 |
+| Rebuild | 128 | 128 | 5,504 | 896 | 0.478 / 0.471 |
+| **Total** | **768** | **768** | **33,024** | **5,376** | **2.928 / 2.469** |
+
+| Elapsed seconds | A | B |
+|---|---:|---:|
+| Ordinary search | 133.498 | 125.151 |
+| Profiled search | 137.260 | 122.458 |
+| Water equilibrium | 2.555 | 2.298 |
+| Base pH callbacks | 94.501 | 83.318 |
+| Adaptive pH callbacks | 13.881 | 12.491 |
+| Grid control | 1.565 | 1.395 |
+
+Setup starts after each scenario progress notification and ends at grid entry.
+It includes perturbations, mass and water accounting and product reconstruction,
+with the nested water solve subtracted. Callback times include seed lookup and
+any fallback. Grid control is the remaining time inside refinement. Allocation,
+nominal checks, shared scenario planning and post-grid assessment fall outside
+these buckets. The JSON reports nanoseconds and separates callback counts from
+solver attempts, which can include retries.
+
+Each pair runs ordinary first, then profiled. Wrappers, counters, clocks and
+collection of distinct inputs add work. Run order and machine load also affect
+the difference between full searches. These observations establish no timing
+gate or predicted speedup.
+
+Within a candidate, scenarios share the nominal base grid, selected phases
+and SI threshold. Perturbed doses, solvent mass, water charge, reconstructed
+totals and warm-start history belong to each scenario. Across 768 setups we
+observed 72 distinct water solve inputs (totals, measured pH and phases) and
+599 distinct aqueous totals. Repeated tuples alone cannot establish that the
+full scenario state is interchangeable. The small setup share offers little
+incentive to introduce a cache or share state across the rebuild.
+
 ### Nominal Steiner pH warm starts (#573)
 
 **Defer the runtime change.** The same recipe was selected, but 91 of 7,788
