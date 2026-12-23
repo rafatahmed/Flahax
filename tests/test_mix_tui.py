@@ -7,6 +7,7 @@ full-screen prompts.
 """
 
 import copy
+from datetime import date
 import json
 import os
 from pathlib import Path
@@ -483,6 +484,9 @@ class RunTuiTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
+        # Both modes must record the same reagent date even across midnight (#563).
+        clock = cls.enterClassContext(mock.patch('flahax.mix_cli.date', wraps=date))
+        clock.today.return_value = date(2026, 12, 21)
         # The recorded recipe predates Calmag (added 2026-11-28), so it is left out.
         library = load_library()
         library['salts'] = [s for s in library['salts'] if s['name'] != 'Calmag']
