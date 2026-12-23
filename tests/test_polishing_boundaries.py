@@ -10,6 +10,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
+from flahax import joint_polishing
 from flahax import joint_solver as solver
 from flahax.joint_polishing import block_polish_direction
 
@@ -168,6 +169,29 @@ class PolishingBoundaryTests(unittest.TestCase):
         self.assertIsNone(solver._polish_direction(**args))
         self.assertLess(visited[0][0], 1)
 
+    def test_block_recovers_the_minimum_of_a_correlated_pair(self):
+        args = self.arguments()
+        # Two linearly independent nutrient rows share both sources.
+        # Charge fixes the third coordinate. The optimum is interior.
+        matrix = [[1, 0.5, 0], [0.5, 1, 0], [0, 0, 1]]
+
+        def evaluate(point):
+            x, y, z = point
+            dx, dy = x - 0.75, y - 0.5
+            return (
+                dict(args['value'][0], chargeResidual=z - 1),
+                [dx + 0.5 * dy, 0.5 * dx + dy, z - 1],
+            )
+
+        args.update(matrix=matrix, evaluate=evaluate, sensitivity_tolerance=0.125)
+        args['value'] = evaluate(args['point'])
+        with patch.object(joint_polishing, '_implicit_matrix', return_value=matrix):
+            direction, multiplier, index = block_polish_direction(**args, candidate=([], 0, 0))
+        self.assertEqual(direction, [-0.25, -0.5, 0])
+        self.assertEqual((multiplier, index), (0, 0))
+        trial = [x + d for x, d in zip(args['point'], direction)]
+        self.assertEqual(evaluate(trial)[1], [0, 0, 0])
+
     def test_block_requires_candidate_nonzero_and_positive_correlation(self):
         args = self.arguments()
         self.assertIsNone(block_polish_direction(**args, candidate=None))
@@ -192,9 +216,11 @@ class PolishingBoundaryTests(unittest.TestCase):
                     **(args | {'evaluate': lambda p: bad, 'budget': budget}), candidate=([], 0, 0)
                 )
             )
-        with patch.object(solver, '_implicit_matrix', return_value=args['matrix']):
+        with patch.object(joint_polishing, '_implicit_matrix', return_value=args['matrix']):
             self.assertIsNone(block_polish_direction(**args, candidate=([], 0, 0)))
-        with patch.object(solver, '_implicit_matrix', return_value=[[1, 1, 0], [0, 0, 0]]):
+        with patch.object(
+            joint_polishing, '_implicit_matrix', return_value=[[1, 1, 0], [0, 0, 0]]
+        ):
             self.assertIsNone(block_polish_direction(**args, candidate=([], 0, 0)))
 
     def test_block_active_constraint_can_reverse_the_probe(self):
@@ -285,7 +311,7 @@ class PolishingOverflowBoundaryTests(unittest.TestCase):
         args = PolishingBoundaryTests().arguments()
         probe = ({'chargeResidual': 0}, [1e155, 0])
         args['evaluate'] = lambda point: probe
-        with patch.object(solver, '_implicit_matrix', return_value=args['matrix']):
+        with patch.object(joint_polishing, '_implicit_matrix', return_value=args['matrix']):
             self.assertIsNone(block_polish_direction(**args, candidate=([], 0, 0)))
 
 
