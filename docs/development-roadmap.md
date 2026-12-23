@@ -96,6 +96,20 @@ Class bodies and conditional blocks outside functions count at module scope, eve
 condition is false at runtime. Dynamic lookups such as the lazy public API in
 `__init__.py` are outside this static check. Only groups of two or more modules count.
 
+The same check follows explicit imports from `mix_store`, `mix_session`,
+`lab_workbook` and `planning_request` through helpers, including imports inside
+functions (#576). A path to a module ending in `_cli` or `_tui`, or to `__main__`,
+fails even without a cycle. It reports a shortest path to each first adapter
+with the file and line of every import. For example, a failure might read
+`lab_workbook.py:8 -> helper_probe.py:3 -> planning_cli`. The check stops at
+the adapter. CLI modules may compose other CLI modules, and application modules
+may call one another subject to the cycle rules.
+
+Adapter names are checked even if the target file is absent. The check does
+not follow helpers outside these top-level files, resolve re-exported symbols
+or determine which conditional branches run. Keep the behavior tests in
+`tests/test_application_boundaries.py` alongside it.
+
 After #556, `mix_store` no longer belongs to the interface cycle. The six groups
 now cover 19 modules. The following dependencies cross module boundaries today.
 
