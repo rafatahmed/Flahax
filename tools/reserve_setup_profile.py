@@ -3,7 +3,9 @@
 # SPDX-License-Identifier: Apache-2.0
 # Disclaimer: planning software provided without warranty (Apache-2.0, section 7);
 # its results are calculations, not dosing instructions.
-"""Measure setup and pH work in the shipped reserve search, in an isolated process."""
+"""Measure setup and pH work in the shipped reserve search,
+in an isolated process.
+"""
 
 import argparse
 from collections import Counter
@@ -20,7 +22,9 @@ from tools import ratio_search_profile as search
 
 
 class _Candidate:
-    """Time only the path from each scenario notification through its pH grid."""
+    """Time only the path from each scenario notification through
+    its pH grid.
+    """
 
     def __init__(self):
         self.start = None
@@ -124,7 +128,8 @@ def _trace(payload, counts):
     def grid(*args):
         return candidates[-1].grid(refine, *args)
 
-    # The existing profiler captures these wrappers and still accounts for retries.
+    # The existing profiler captures these wrappers and still
+    # accounts for retries.
     with (
         patch.object(ratio_search, 'plan_ratio_recipe', candidate),
         patch.object(analysis, 'report', progress),
