@@ -2,13 +2,15 @@
 # SPDX-License-Identifier: Apache-2.0
 # Disclaimer: planning software provided without warranty (Apache-2.0, section 7);
 # its results are calculations, not dosing instructions.
-"""Guard the two internal import graphs without executing package code (#555)."""
+"""Check cycles and adapter paths without importing package code."""
 
 import ast
+from collections import deque
 from pathlib import Path
 import unittest
 
 PACKAGE = Path(__file__).resolve().parents[1] / 'src' / 'flahax'
+APPLICATIONS = ('mix_store', 'mix_session', 'lab_workbook', 'planning_request')
 
 # Each group may shrink, split or disappear. Narrow this list as cycles are removed.
 BASELINE = (
@@ -78,11 +80,36 @@ def cyclic_groups(graph):
             yield group
 
 
+def is_adapter(name):
+    return name == '__main__' or name.endswith(('_cli', '_tui'))
+
+
+def adapter_paths(graph):
+    """Report a shortest path to each first adapter on a route."""
+    for root in APPLICATIONS:
+        if root not in graph:
+            continue
+        seen = {root}
+        pending = deque([(root, ())])
+        while pending:
+            name, path = pending.popleft()
+            for target, line in sorted(graph[name].items()):
+                if target in seen:
+                    continue
+                seen.add(target)
+                steps = (*path, f'{name}.py:{line}')
+                if is_adapter(target):
+                    yield 'Application imports adapter: ' + ' -> '.join((*steps, target))
+                else:
+                    pending.append((target, steps))
+
+
 def violations(sources, baseline):
     direct, all_edges = [], []
     for name, source in sources.items():
         for target, line, deferred in imports(ast.parse(source, filename=f'{name}.py')):
-            if target in sources:
+            # Keep adapter imports visible even without a matching file.
+            if target in sources or is_adapter(target):
                 edge = (name, line, target)
                 all_edges.append(edge)
                 if not deferred:
@@ -93,9 +120,12 @@ def violations(sources, baseline):
         (direct, (), 'Module-level cycle'),
         (all_edges, baseline, 'Cycle including deferred imports'),
     ):
-        graph = {name: set() for name in sources}
-        for name, _, target in edges:
-            graph[name].add(target)
+        graph = {name: {} for name in sources}
+        for name, line, target in edges:
+            graph[name].setdefault(target, line)
+            graph.setdefault(target, {})
+        if edges is all_edges:
+            failures.extend(adapter_paths(graph))
         for group in cyclic_groups(graph):
             if any(group <= allowed for allowed in allowed_groups):
                 continue
@@ -110,15 +140,72 @@ def violations(sources, baseline):
 
 
 class ImportCycleTests(unittest.TestCase):
-    def test_application_modules_do_not_import_cli_adapters(self):
+    def test_direct_adapter_imports_from_each_application_module(self):
         for name in ('mix_store', 'mix_session', 'lab_workbook', 'planning_request'):
-            path = PACKAGE / f'{name}.py'
-            for target, line, _ in imports(ast.parse(path.read_bytes())):
-                self.assertFalse(target.endswith('_cli'), f'{path.name}:{line} -> {target}')
+            for adapter in ('planning_cli', 'mix_tui', '__main__'):
+                with self.subTest(name=name, adapter=adapter):
+                    sources = {name: f'\nimport flahax.{adapter} as ui', adapter: ''}
+                    self.assertEqual(
+                        violations(sources, []),
+                        [f'Application imports adapter: {name}.py:2 -> {adapter}'],
+                    )
+
+    def test_helper_without_cycle_can_cross_boundary(self):
+        sources = {
+            'lab_workbook': 'from .helper_probe import a',
+            'helper_probe': 'from .planning_cli import execute as a',
+            'planning_cli': '',
+        }
+        self.assertEqual(
+            violations(sources, []),
+            [
+                'Application imports adapter: lab_workbook.py:1 -> '
+                'helper_probe.py:1 -> planning_cli'
+            ],
+        )
+
+    def test_deferred_path_uses_shortest_route_through_allowed_cycle(self):
+        sources = {
+            'mix_store': 'def load():\n    from . import detour, helper',
+            'detour': 'def visit():\n    from . import helper',
+            'helper': 'from . import detour\nasync def run():\n    from flahax import mix_tui',
+            'mix_tui': 'from . import planning_cli',
+            'planning_cli': '',
+        }
+        self.assertEqual(
+            violations(sources, [{'detour', 'helper'}]),
+            ['Application imports adapter: mix_store.py:2 -> helper.py:3 -> mix_tui'],
+        )
+
+    def test_application_calls_and_cli_composition_are_allowed(self):
+        sources = {
+            'batch_cli': 'from . import planning_cli',
+            'planning_cli': 'from . import lab_workbook',
+            'lab_workbook': 'from . import planning_request',
+            'planning_request': 'from external import mix_tui',
+            'mix_tui': '',
+        }
+        self.assertEqual(violations(sources, []), [])
+
+    def test_shared_helper_is_checked_from_each_root_even_without_adapter_file(self):
+        sources = {
+            'mix_session': 'from . import helper',
+            'mix_store': 'from . import mix_session',
+            'helper': 'from . import optional_cli',
+        }
+        self.assertEqual(
+            violations(sources, []),
+            [
+                'Application imports adapter: mix_store.py:1 -> mix_session.py:1 -> '
+                'helper.py:1 -> optional_cli',
+                'Application imports adapter: mix_session.py:1 -> helper.py:1 -> optional_cli',
+            ],
+        )
 
     def test_package_imports(self):
         sources = {path.stem: path.read_bytes() for path in PACKAGE.glob('*.py')}
         self.assertIn('__init__', sources)
+        self.assertLessEqual(set(APPLICATIONS), sources.keys())
         failures = violations(sources, BASELINE)
         if failures:
             self.fail('\n\n'.join(failures))
