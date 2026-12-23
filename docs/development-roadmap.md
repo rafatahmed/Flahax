@@ -171,6 +171,60 @@ load or more work per solve. Repeat under comparable conditions before attributi
 change to code. The timings are informational. Routine PR checks retain their existing
 work ceilings and do not run this command.
 
+### Where the Tomato batch spends work (#574)
+
+From a clean checkout with `src` on `PYTHONPATH`, run each command in
+its own process. The profiler temporarily installs solver counters and
+a Python call observer. Use its counts only. The observer adds overhead.
+
+```console
+python -m tools.tomato_joint_profile --output build/tomato-a.json
+python -m tools.tomato_joint_profile --output build/tomato-b.json
+```
+
+Each command runs the #572 Tomato fixture once normally and once with
+instrumentation. It requires identical complete summaries and progress
+events, a ready batch and first-order stationarity with residual in
+`[0, 1e-7]`. Check revision, tracked edits, interpreter, platform and
+inputs before comparing reports. The full profile is opt-in.
+
+On Windows 11 with CPython 3.14.0 and package sources from `ae61d7b6`,
+two runs agreed on every count. Both reported a residual of `1.94e-8`
+and 16 progress events including 14 joint iterations. The batch reports
+`iterationsUsed`, so the profiler counts iteration notifications starting
+at one. Evaluations count requests, even when rejected or served from
+memory. Gradients count actual charge-gradient computations.
+
+| Exclusive operation | Joint evaluations | Solves | Newton iterations | Gradients |
+| --- | ---: | ---: | ---: | ---: |
+| Search outside the named operations | 3 | 3 | 48 | 13 |
+| Shared direction trials | 12 | 12 | 121 | 0 |
+| Single-coordinate polishing proposal | 9 | 9 | 65 | 9 |
+| Block polishing proposal | 18 | 18 | 131 | 9 |
+| Cap refinement, direction probes | 52 | 52 | 1,612 | 52 |
+| Cap refinement, subsequent trials | 83 | 83 | 669 | 19 |
+| Plain whole-mix trial | 2 | 2 | 18 | 0 |
+| Final joint verification | 1 | 1 | 31 | 1 |
+| Equilibrium pH calculations outside the search | 0 | 148 | 1,101 | 0 |
+| Fresh joint candidate check | 0 | 1 | 31 | 0 |
+| Batch summary chemistry and EC | 0 | 1 | 31 | 0 |
+| **Total** | **180** | **330** | **3,858** | **103** |
+
+Sum only `exclusive` rows. Each event belongs to the innermost named
+operation. Missing metrics in a row mean zero. The `inclusive` subtotals
+and `refinement_attempts` describe the same work. The two calls to
+`_face_direction` account for both refinements. The profiler reconciles
+all six metrics against the same run's counters and selected joint result.
+
+**Investigate backtracking during cap refinement first.** The first
+refinement used 104 solves, 1,445 Newton iterations and 44 gradients
+without returning a step. A plain whole-mix trial followed. The second
+refinement returned a step after 31 solves, 836 iterations and 27 gradients.
+Trace rejected proposals and charge corrections separately before proposing
+an earlier exit. Preserve the stationarity decrease required by #523,
+hard caps, cold verification and the ordinary result. These observations
+are specific to this fixture and do not establish a safe stopping rule.
+
 ### Where the Steiner searches spend work (#554)
 
 Run either profile from the repository root in its own process. The profiler temporarily
