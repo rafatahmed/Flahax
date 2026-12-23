@@ -8,6 +8,8 @@ charge manifold.
 
 import math
 
+from .joint_step_geometry import _chemical_widths, _fraction, _implicit_matrix
+
 
 def block_polish_direction(
     problem,
@@ -28,8 +30,6 @@ def block_polish_direction(
     """Return a verified positive-curvature two-source proposal, or no
     proposal.
     """
-    from . import joint_solver as solver
-
     if candidate is None:
         return None
     j = candidate[2]
@@ -64,7 +64,7 @@ def block_polish_direction(
         h = (
             min(
                 1.0,
-                solver._chemical_widths(problem, value, scales, radius)[coordinate],
+                _chemical_widths(problem, value, scales, radius)[coordinate],
                 point[coordinate] if point[coordinate] > 0 else 1,
             )
             * sensitivity_tolerance
@@ -72,10 +72,10 @@ def block_polish_direction(
         direction = [0.0] * n
         direction[coordinate] = h
         direction[pivot] = -h * matrix[-1][coordinate] / matrix[-1][pivot]
-        f = solver._fraction(point, direction, constraints)
+        f = _fraction(point, direction, constraints)
         if not f:
             direction = [-v for v in direction]
-            f = solver._fraction(point, direction, constraints)
+            f = _fraction(point, direction, constraints)
         probe = [max(0, x + f * d) for x, d in zip(point, direction)]
         v = evaluate(probe)
         if v is None:
@@ -85,7 +85,7 @@ def block_polish_direction(
                 break
             d = [0.0] * n
             d[pivot] = -v[1][-1] / matrix[-1][pivot]
-            f = solver._fraction(probe, d, constraints)
+            f = _fraction(probe, d, constraints)
             u = [max(0, x + f * y) for x, y in zip(probe, d)]
             w = evaluate(u)
             if w is None or abs(w[1][-1]) >= abs(v[1][-1]):
@@ -96,7 +96,7 @@ def block_polish_direction(
             or probe[coordinate] == point[coordinate]
         ):
             return None
-        m = solver._implicit_matrix(problem, v, scales, charge_scale)
+        m = _implicit_matrix(problem, v, scales, charge_scale)
         g = [2 * math.fsum(r * a[i] for r, a in zip(v[1][:-1], matrix[:-1])) for i in range(n)]
         if not m[-1][pivot]:
             return None

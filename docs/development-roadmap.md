@@ -110,14 +110,14 @@ not follow helpers outside these top-level files, resolve re-exported symbols
 or determine which conditional branches run. Keep the behavior tests in
 `tests/test_application_boundaries.py` alongside it.
 
-After #556, `mix_store` no longer belongs to the interface cycle. The six groups
-now cover 19 modules. The following dependencies cross module boundaries today.
+Removing `mix_store` from the interface cycle (#556) left six groups covering
+19 modules. After #577, five groups cover 17 modules and there are still no
+module-level cycles.
 
 | Group | Ownership and deferred calls |
 |---|---|
 | Catalogue and formulation | `engine` owns `load_library` and `catalogue_salts_by_name`. `catalogue_chemistry` defines `ProductChemistry` and calls `material_chemistry` for resolved chemistry. `materials` owns identity loading and grade resolution, used by `label_reconciliation` and `product_conversion`. The latter owns ion totals and `material_inventory`, used by `nutrient_acceptance`. |
 | Mix interface | `mix_cli` owns the interview and calls `mix_tui.run_tui`. `mix_tui` supplies screen helpers to `mix_results` and calls its result handlers. |
-| Joint polishing | `joint_solver` calls `joint_polishing.block_polish_direction`. Polishing calls back into the solver for chemical widths, feasible step fractions and the implicit matrix. |
 | Joint pH fitting | `ph_adjustment` calls `joint_workflow.joint_candidate`. The workflow uses the adjustment module's `make_joint_problem`, `blend_recipe` and `judge_candidate`. |
 | Equilibrium | `fertilizer_equilibrium` supplies fertilizer result types and `trace_equilibrium` supplies trace types. Both use `mixed_equilibrium` for the shared solve or its views. |
 | Evidence | `ph_evidence` uses record checks from `stock_evidence`. Stock verification calls back for `preparation_fingerprint` and `check_batch_ph`. |
@@ -128,6 +128,22 @@ fail. With deferred imports included, each group must fit wholly inside one grou
 narrow the baseline in the same change so the old cycle cannot return unnoticed.
 Keep numerical modules separate when their interfaces remain small, as described in
 [ADR 0002](adr/0002-small-single-entry-modules-stay-separate.md).
+
+### Joint polishing (#577)
+
+`joint_solver` still calls `joint_polishing.block_polish_direction` for
+correlated sources. Both modules import the same three operations from
+`joint_step_geometry`. They use `_chemical_widths` for local trust widths,
+`_fraction` for feasible steps and `_implicit_matrix` for the scaled
+nutrient and charge derivatives. Polishing has no import path back to
+the solver. The solver retains control of trial evaluation and acceptance.
+
+On Windows CPython 3.14.0, the #574 Tomato profile matched the pre-change
+run at `b35ea625` across all 16 progress events and every work category.
+Both runs reached first-order stationarity after 14 joint iterations with
+180 joint evaluations, 330 solves, 3,858 Newton iterations, 103 charge
+gradients and two refinements. Only the source fingerprint, result ID
+and export digest differed between summaries. Both export seals verified.
 
 ## Saved answers and planning requests
 

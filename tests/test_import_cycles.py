@@ -24,7 +24,6 @@ BASELINE = (
         'product_conversion',
     },
     {'mix_cli', 'mix_results', 'mix_tui'},
-    {'joint_polishing', 'joint_solver'},
     {'joint_workflow', 'ph_adjustment'},
     {'fertilizer_equilibrium', 'mixed_equilibrium', 'trace_equilibrium'},
     {'ph_evidence', 'stock_evidence'},
