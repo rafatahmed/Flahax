@@ -205,17 +205,67 @@ Observed with CPython 3.14.0 on Windows, using the shipped inputs and solver at
 
 The standard search evaluated 50 distinct strengths. Of its 3,905 solves, 882 went to
 allocation, 427 to other nominal checks, 2,193 to the nominal pH grid and 403 to adaptive
-points. A follow-up experiment could seed neighbouring nominal pH solves with the
-existing `warm_started` helper, scoped to one recipe. The scenario path already does this.
-Compare Newton iterations and check every verdict, sampled pH, bracket, selected strength
-and saturation result against cold starts before adopting it. Retain the cold fallback,
-current tolerances and independent rebuild.
+points. The scenario path already seeds neighbouring pH solves. The nominal-grid
+experiment below evaluates this option for the standard search.
 
 For reserve, four of 40 strengths passed (1, 1.2265625, 1.2548828125 and 1.261962890625).
 Each took 6,616–6,617 solves and completed 128 scenarios. The failed 1.26904296875 point
 also completed 128, as did the separate rebuild at 1.261962890625. The other 35 attempts
 completed none. Scenario pH work alone cost 33,024 base-grid and 5,376 adaptive solves.
 These counts do not establish that any scenario can safely be omitted.
+
+### Nominal Steiner pH warm starts (#573)
+
+**Defer the runtime change.** The same recipe was selected, but 91 of 7,788
+paired saturation indices (SI) differed by more than the absolute `1e-9`
+reference in `tests/test_ph_warm_start.py`. Keep the cold nominal path and
+existing tolerances. Any runtime proposal needs separate review and a new
+equivalence check, including cases near the decision thresholds.
+
+Run from the checkout root with `src` on `PYTHONPATH` in an isolated process.
+The diagnostic temporarily wraps solver functions. It runs the shipped
+`examples/steiner-ratio-search.json` twice, first cold and then with
+`warm_started` scoped to each nominal grid. The first point is cold. Each
+later point starts from the nearest solved pH with identical totals. Only
+the small regression case runs in routine CI.
+
+```console
+python -m tools.nominal_warm_start --output build/nominal-warm-start.json
+```
+
+Runs on Windows 11 with CPython 3.11.17, 3.12.11, 3.13.15 and 3.14.0
+used package sources from `204604cf`. All four reports agreed apart from
+the interpreter version.
+
+| Work or outcome | Cold | Seeded grid |
+| --- | ---: | ---: |
+| Total equilibrium solves | 3,905 | 3,889 |
+| Newton iterations | 63,541 | 41,738 |
+| Nominal grid solves including adaptive points | 2,596 | 2,596 |
+| Rounded-pH root solves | 427 | 411 |
+| Rounded passes including the separate rebuild | 11 | 11 |
+
+The cold trace matched an ordinary search exactly. Across 50 strengths plus
+the independent rebuild, all sampled pH values, refinement records, 11 SI
+crossing brackets, rounded decisions and strength transition brackets agreed.
+Both selected 1.7208611965179443 mmol/L. Of 2,545 seeded points none needed
+cold fallback. A forced nonconvergence test verifies the cold retry. The
+34.3% reduction in Newton iterations is a work count. Elapsed time was not
+measured. The 16 fewer solves came from the root search, which still starts
+cold but uses endpoint charges from the grid.
+
+The largest SI difference was `1.10804e-9` for Hydroxylapatite at
+1.79296875 mmol/L and pH 6.319969512195122. Maximum absolute differences
+in charge balance and ionic strength were `1.17e-13` and `1.60e-12`.
+No sampled SI switched sides at zero or at the guarded limit of
+`-0.3000001`. The nearest sampled distances were `5.29e-7` and `1.44e-6`,
+respectively. Adaptive sampling cannot rule out unsampled crossings.
+
+The JSON lists changed fields. SI drift propagated to constraint values
+and witnesses in the evaluations and observed strength limit. The rebuilt
+recipe differed only in rounded verification evidence (charge residuals,
+phase maxima, target-pH indices and rounded pH). Rounded pH shifted from
+6.299945754831828 to 6.299945754831107. The doses did not change.
 
 ### Source hashing in batches and saved sessions (#558)
 
