@@ -201,6 +201,81 @@ load or more work per solve. Repeat under comparable conditions before attributi
 change to code. The timings are informational. Routine PR checks retain their existing
 work ceilings and do not run this command.
 
+### Search history and latency distributions (#589)
+
+Use a clean checkout and put `src` on `PYTHONPATH`. Run each command
+sequentially on the same idle machine. Give each machine or runner pool
+a stable, distinct label. Use a new output filename per run. Keep reports
+in ignored `build/` or outside the checkout.
+
+```console
+python -m tools.search_history record standard --runner lab-a --repeats 10 --output build/a.json
+python -m tools.search_history record standard --runner lab-a --repeats 10 --output build/b.json
+python -m tools.search_history compare build/a.json build/b.json
+python -m tools.search_history record reserve --runner lab-a --repeats 3 --output build/reserve.json
+```
+
+Repeat a baseline first to estimate local variation. Then record the
+candidate on the same runner with the same series and repeat count.
+Compare each candidate with its corresponding baseline. Archive the
+original files alongside the comparison. Record only one series per
+process. The reserve series is expensive and must be requested separately.
+
+Schema 1 stores the UTC recording time, Git revision, environment, full
+workload arguments, work counts, successful status and verification,
+and raw elapsed seconds. Standard uses the counted warm-up and alternating
+Tomato and standard Steiner calls from #553. Reserve uses one ordinary
+and one instrumented warm-up from #575 with complete result equality.
+Only subsequent uninstrumented executions enter the samples. Each timed
+result must pass the same outcome checks as #572. Counts describe the
+warm-up, not a sum over timed repetitions.
+
+A minimum of three samples gives a median and range. With at least ten
+samples, p90 is the observation at rank `ceil(0.9 * n)` in ascending order.
+Below ten, p90 is null. Even ten is a noisy tail estimate. Compare work
+deltas before medians. Treat the count of candidate samples at or below
+3 s for Tomato and 8 s for standard Steiner as local evidence only.
+Neither ambition changes the regression ceilings. A nonzero command exit
+means no valid comparison. Reject failed or incomplete histories and
+mismatched inputs, environments, sample counts or series. Do not compare
+the timing of a profiled reserve call with ordinary search timings.
+
+#### Reporting and retention
+
+The [Search history workflow](../.github/workflows/search-history.yml)
+is manual only. Use **Run workflow** on the chosen revision. Download the
+JSON artifact, identified by series, SHA, run ID and attempt, and run
+`compare` locally. The workflow uses a single Ubuntu 24.04 runner, Python
+3.13, read-only repository contents and a 60-minute job timeout. Artifacts
+expire after 30 days. Retain longer histories outside Actions if needed.
+
+A standard job runs eleven workload pairs including warm-up. A reserve
+job runs five full reserve searches including warm-up. The commented
+Monday 04:17 UTC schedule requires explicit approval and a separate
+workflow change. It would run standard only, at most 60 runner minutes
+per invocation, up to 300 per five-Monday month before retries. Hosted
+runner hardware, image versions and load can vary. Compare only matching
+reports and repeat on a controlled host before attributing a speedup.
+
+#### Local repeatability check
+
+Two sequential Windows 11 CPython 3.14.0 runs of `d4a68039` on the same
+eight-logical-CPU runner reproduced all nine work counts. Each row lists
+the three raw samples in seconds, rounded to milliseconds.
+
+| Search | Run A | Run B | Medians A / B | Within ambition |
+|---|---|---|---|---|
+| Tomato | 2.623, 2.922, 2.630 | 2.647, 2.694, 2.669 | 2.630 / 2.669 | 6 of 6 |
+| Standard Steiner | 4.321, 4.343, 4.687 | 4.422, 4.388, 4.634 | 4.343 / 4.422 | 6 of 6 |
+
+Both runs used 330 Tomato solves and 3,905 standard Steiner solves.
+These samples establish neither a production speedup nor a timing gate.
+
+The separate reserve series returned `found` with rounded verification
+on all three timed runs (58.441, 57.660 and 56.191 s). Its warm-up
+reproduced 768 completed scenarios, 41,696 solves and 325,936 Newton
+iterations. Neither series had enough samples per report for p90.
+
 ### Where the Tomato batch spends work (#574)
 
 From a clean checkout with `src` on `PYTHONPATH`, run each command in
