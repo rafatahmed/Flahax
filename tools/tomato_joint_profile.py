@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Disclaimer: planning software provided without warranty (Apache-2.0, section 7);
 # its results are calculations, not dosing instructions.
-"""Attribute work for the budgeted Tomato batch in an isolated process (#574)."""
+"""Attribute Tomato batch work and cap trials in an isolated process."""
 
 import argparse
 from collections import Counter, defaultdict
@@ -16,8 +16,8 @@ import sys
 
 from tools import performance_budgets as budgets
 
-# Frame names are scoped to the package. The inner evaluate counts requests,
-# including rejected and cached trials, before JointProblem.evaluate is called.
+# Scope frames to the package. The inner evaluate counts requests,
+# including rejected and cached trials, before JointProblem.evaluate.
 _SEARCH = '_search_joint_problem'
 _EVENTS = {
     ('aqueous_model', '_solve'): 'solves',
@@ -58,7 +58,114 @@ def _section(frame):
     raise ValueError('Unattributed Tomato work')
 
 
-def _observe(rows, attempts):
+class _CapTrace:
+    """Observe whole_mix_trial without replaying its decisions."""
+
+    def __init__(self):
+        self.details = []
+        self.work = None
+        self.trial = None
+
+    def begin(self, iteration):
+        self.work = Counter()
+        self.details.append(dict(iteration=iteration, probes=self.work, trials=[]))
+
+    def finish_trial(self, state):
+        if self.trial is None:
+            return
+        trial = self.trial
+        self.trial = None
+        if 'outcome' in trial:
+            return
+        if abs(state['value'][0]['chargeResidual']) > state['charge_tolerance']:
+            trial['outcome'] = 'charge_outside_tolerance'
+        else:
+            # Feasible but never reached the stationarity callback.
+            trial['outcome'] = 'objective_rejected'
+
+    def endpoint(self, state, start, result):
+        # Backtracks start at the original point. Corrections start at
+        # the current trial, even if it has numerically similar doses.
+        if start is state['point']:
+            self.finish_trial(state)
+            self.work = Counter()
+            self.trial = dict(
+                alpha=state['alpha'],
+                initial=self.work,
+                corrections=Counter(),
+                stationarity=Counter(),
+                stops=[],
+            )
+            self.details[-1]['trials'].append(self.trial)
+            if result == start:
+                self.trial['outcome'] = 'no_movement'
+        else:
+            self.work = self.trial['corrections']
+            if result == start:
+                self.trial['stops'].append('no_charge_movement')
+            elif abs(result[-1] - state['point'][-1]) > state['radius']:
+                self.trial['stops'].append('radius')
+
+    def evaluation(self, state, result, reason):
+        if self.work is self.trial['initial']:
+            if result is None:
+                self.trial['outcome'] = reason
+        elif result is None:
+            self.trial['stops'].append(reason)
+        elif abs(result[1][-1]) >= abs(state['value'][1][-1]):
+            self.trial['stops'].append('no_charge_improvement')
+
+    def observe(self, frame, event, result):
+        function = _function(frame)
+        if function == ('joint_active_set', 'whole_mix_trial'):
+            state = frame.f_locals
+            caller = frame.f_back.f_locals
+            iteration = caller['iteration'] + 1
+            if state['refine']:
+                if event == 'call':
+                    self.begin(iteration)
+                    self.details[-1]['starting_residual'] = caller['stationary'][
+                        'relativeResidual'
+                    ]
+                else:
+                    self.finish_trial(state)
+                    self.work = None
+            elif event == 'return' and self.details and self.details[-1]['iteration'] == iteration:
+                self.details[-1]['plain_fallback_returned_step'] = result is not None
+        elif self.work is not None and _function(frame.f_back) == (
+            'joint_active_set',
+            'whole_mix_trial',
+        ):
+            state = frame.f_back.f_locals
+            if event == 'return' and function == ('joint_active_set', 'feasible_endpoint'):
+                self.endpoint(state, frame.f_locals['point'], result)
+            elif event == 'return' and function == (
+                'joint_solver',
+                _SEARCH + '.<locals>.evaluate',
+            ):
+                self.evaluation(state, result, frame.f_locals['diagnostics']['lastError'])
+            elif function == ('joint_solver', _SEARCH + '.<locals>.improves_stationarity'):
+                if event == 'call':
+                    self.work = self.trial['stationarity']
+                else:
+                    self.trial['relative_residual'] = frame.f_locals['trial_check'][
+                        'relativeResidual'
+                    ]
+                    self.trial['outcome'] = 'accepted' if result else 'stationarity_rejected'
+
+    def reconcile(self, attempts):
+        for detail, attempt in zip(self.details, attempts, strict=True):
+            rows = [detail['probes']]
+            for trial in detail['trials']:
+                rows.extend(trial[key] for key in ('initial', 'corrections', 'stationarity'))
+            _check_totals(rows, attempt['work'])
+            outcomes = [t['outcome'] for t in detail['trials']]
+            accepted = outcomes[-1:] == ['accepted']
+            if accepted != attempt['returned_step'] or 'accepted' in outcomes[:-1]:
+                raise ValueError('Inconsistent refinement outcome')
+
+
+def _observe(rows, attempts, caps=None):
     previous = Counter()
 
     def observe(frame, event, result):
@@ -69,12 +176,16 @@ def _observe(rows, attempts):
             '_face_direction',
             'evaluate',
             'whole_mix_trial',
+            'feasible_endpoint',
+            'improves_stationarity',
         ):
             return
+        if caps is not None:
+            caps.observe(frame, event, result)
         function = _function(frame)
         if function == ('joint_active_set', 'whole_mix_trial'):
             if event == 'return' and frame.f_locals['refine']:
-                # Refinement trials run sequentially. Include their nested face probes.
+                # Sequential attempts include nested face probes.
                 current = sum(
                     (row for path, row in rows.items() if path.startswith('joint/refinement/')),
                     Counter(),
@@ -85,9 +196,13 @@ def _observe(rows, attempts):
         metric = _EVENTS.get(function)
         if event == 'call' and metric:
             rows[_section(frame)][metric] += 1
+            if caps is not None and caps.work is not None:
+                caps.work[metric] += 1
         elif event == 'return' and metric == 'solves' and result is not None:
-            # As in #572 a failed attempt counts as a solve, with no returned iterations.
+            # Failed solves return no iterations (#572).
             rows[_section(frame)]['newton_iterations'] += result.iterations
+            if caps is not None and caps.work is not None:
+                caps.work['newton_iterations'] += result.iterations
 
     return observe
 
@@ -104,7 +219,7 @@ def _check_totals(rows, totals):
 
 
 def _reconcile(rows, totals):
-    """Only leaf rows are additive. Parent subtotals are for inspection."""
+    """Sum leaf rows and report parent subtotals for inspection."""
     _check_totals(rows.values(), totals)
     parents = defaultdict(Counter)
     for path, row in rows.items():
@@ -127,23 +242,26 @@ def _batch(inputs):
 def _measure(inputs):
     rows = defaultdict(Counter)
     attempts = []
+    caps = _CapTrace()
     with budgets.counted_search_work() as counts:
         previous = sys.getprofile()
         try:
-            sys.setprofile(_observe(rows, attempts))
+            sys.setprofile(_observe(rows, attempts, caps))
             summary, events = _batch(inputs)
         finally:
             sys.setprofile(previous)
     joint = budgets._converged_joint(summary)
     budgets._solver_counts(budgets.SEARCH, counts)
     counts.update(joint_evaluations=joint['evaluations'], joint_iterations=joint['iterations'])
-    # joint_workflow exports iterationsUsed. Count the corresponding progress events.
+    # Match the progress events to joint_workflow's iterationsUsed.
     steps = [done for stage, done, _ in events if stage == 'pH and recipe search, iteration']
     if steps != list(range(1, len(steps) + 1)):
         raise ValueError('Unexpected joint iteration sequence')
     rows['joint/search']['joint_iterations'] = len(steps)
     parents = _reconcile(rows, counts)
     _check_totals((a['work'] for a in attempts), parents.get('joint/refinement', {}))
+    caps.reconcile(attempts)
+    _check_totals((d['probes'] for d in caps.details), rows.get('joint/refinement/face', {}))
     return (
         summary,
         events,
@@ -152,6 +270,7 @@ def _measure(inputs):
             exclusive=dict(rows),
             inclusive=parents,
             refinement_attempts=attempts,
+            cap_trials=caps.details,
             stationarity_residual=joint['stationarityResidual'],
             reason=joint['reason'],
             status=summary['status'],
@@ -160,7 +279,7 @@ def _measure(inputs):
 
 
 def profile():
-    """Reject any difference in the complete batch result or progress stream."""
+    """Reject changes to the complete batch or progress stream."""
     inputs = budgets._search_inputs()[budgets.SEARCH]
     ordinary, progress = _batch(inputs)
     budgets._converged_joint(ordinary)
