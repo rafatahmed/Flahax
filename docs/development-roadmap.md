@@ -362,10 +362,92 @@ The observer reads Python frames and locals in `whole_mix_trial`.
 It distinguishes an initial endpoint from a correction by its starting
 point, records evaluator failure codes and observes the actual stationarity
 callback. Recheck that mapping if the solver changes. These counts cannot
-establish a safe stopping rule. For #595, compare a plain-first trial
-against the current order when repeated backtracks make little progress.
-Include cases where later smaller steps succeed. Preserve hard caps,
-the stationarity rule, cold verification and the ordinary result.
+establish a safe stopping rule.
+
+### Trying the plain step before a cap refinement (#595)
+
+On first entering whole-mix search after stagnation, the last two
+stationarity checks can show lower loss but a higher relative residual.
+For an eligible binding cap in that case, try the plain step first.
+If it fails, try the full refinement. Subsequent iterations retain
+refinement first and plain fallback. Both paths keep their own acceptance
+tests, charge restoration and backtracking. The 10% stationarity decrease
+for refinement, cold verification, hard limits and budgets are unchanged.
+
+This is a choice of order. Neither the direction of loss nor the residual
+proves that a refinement will fail. An earlier experiment using a rising
+residual alone added 45 solves to the general Tomato zero-ammonium case
+where loss rose too. The final rule keeps both successful refinements
+there. Other inputs could still take a different acceptable step when
+both proposals would succeed.
+
+#### Matched searches
+
+Compare clean revisions `f50299da` and `92296d7f`, in that order, using
+the #589 standard commands above with `--runner local-win11 --repeats 10`
+and separate files. Windows 11 build 26200, CPython 3.14.0, AMD64,
+Intel family 6 model 140, eight logical CPUs. These are local elapsed
+seconds after warm-up, rounded to milliseconds.
+
+| Search | Revision | Median | p90 | Samples in run order |
+|---|---|---:|---:|---|
+| Tomato | f50299da | 2.736 | 2.755 | 2.817, 2.733, 2.714, 2.742, 2.755, 2.725, 2.709, 2.749, 2.709, 2.740 |
+| Tomato | 92296d7f | 1.682 | 1.696 | 1.666, 1.678, 1.672, 1.683, 1.704, 1.688, 1.686, 1.682, 1.679, 1.696 |
+| Steiner | f50299da | 4.485 | 4.565 | 4.486, 4.485, 4.565, 4.454, 4.526, 4.474, 4.592, 4.467, 4.521, 4.482 |
+| Steiner | 92296d7f | 4.524 | 4.606 | 4.481, 4.773, 4.468, 4.533, 4.490, 4.523, 4.495, 4.606, 4.525, 4.553 |
+
+Tomato used 180 then 76 joint evaluations, 103 then 59 charge gradients
+and two then one cap refinements. The plain step at progress iteration 12
+and successful 31-solve refinement at 13 gave the same 14 iterations,
+16 events, `ready` batch and `first_order_stationarity` reason. The final
+relative residual was 1.94e-8 and absolute charge residual 6.78e-14
+against a 2e-12 tolerance. The 150 solves outside joint search remained.
+Steiner used 3,905 solves, 63,541 Newton iterations and 50 strength
+evaluations both times. Its median rose 0.039 s. Run order and host
+variation limit timing conclusions. Neither ambition is a timing gate.
+
+#### Batch controls
+
+Use the standard Tomato inputs from `tools.performance_budgets` and
+`tools.tomato_joint_profile._batch` with each override below. General,
+Stage 1 and Stage 3 select the corresponding Howard Resh Tomato formula
+from the catalogue. Zero means `limit=[['N_NH4', 0]]`. Use this synthetic
+water file with `acid=['HNO3:0.60:1.37:nitric:0.40']` for the three
+non-RO cases. Blend sets `water_share=50` and blocked sets
+`limit=[['Na', 5]]` on unblended water.
+
+```json
+{"water_mass_kg":0.999,"final_volume_litres":1,"measured_ph":7.4,
+ "mg_per_litre":{"Ca":40,"Mg":12,"Na":15,"Cl":22},"alkalinity_meq_per_litre":2}
+```
+
+Use `counted_search_work()` separately for the counts. For each revision
+(candidate first here), warm each case once while saving the joint
+solver's diagnostics history, then time three ordinary calls with
+`time.perf_counter()`. Compare all summaries and progress events.
+Counts below are solves / Newton iterations. Timings are seconds.
+Positive median changes indicate slower local observations.
+
+| Case | Status | Baseline work | Candidate work | Baseline samples | Candidate samples | Median change |
+|---|---|---:|---:|---|---|---:|
+| Stage 2 | ready | 330 / 3858 | 226 / 2413 | 2.764, 2.742, 2.783 | 1.673, 1.670, 1.686 | -1.090 |
+| General | ready | 331 / 3887 | 331 / 3887 | 2.829, 2.837, 2.845 | 2.927, 2.935, 2.828 | +0.089 |
+| Stage 2 zero | requires_review | 347 / 4894 | 347 / 4894 | 12.232, 12.185, 12.252 | 12.281, 12.221, 12.153 | -0.012 |
+| Water | requires_review | 269 / 2463 | 269 / 2463 | 2.558, 2.507, 2.543 | 2.493, 2.534, 2.484 | -0.050 |
+| Blend | ready | 288 / 2581 | 288 / 2581 | 2.485, 2.483, 2.493 | 2.478, 2.525, 2.486 | +0.001 |
+| Blocked | blocked | 477 / 4227 | 477 / 4227 | 1.226, 1.228, 1.229 | 1.222, 1.217, 1.235 | -0.006 |
+| Stage 2 pH 5.5 | ready | 321 / 3637 | 221 / 2290 | 2.681, 2.646, 2.660 | 1.664, 1.625, 1.601 | -1.035 |
+| Stage 2 pH 6.2 | ready | 341 / 3966 | 341 / 3966 | 3.001, 2.902, 2.949 | 2.868, 2.893, 2.897 | -0.057 |
+| General zero | requires_review | 354 / 4976 | 354 / 4976 | 12.122, 12.097, 12.095 | 12.050, 12.432, 12.067 | -0.030 |
+| Stage 1 | ready | 335 / 3817 | 230 / 2352 | 2.816, 2.798, 2.814 | 1.745, 1.720, 1.727 | -1.088 |
+| Stage 3 | ready | 331 / 3851 | 233 / 2467 | 2.822, 2.782, 2.810 | 1.772, 1.779, 1.762 | -1.038 |
+
+All eleven progress streams and recorded iteration histories matched.
+Summaries matched exactly apart from joint evaluation counts on the four
+improved cases and the source, result and export identities. Editing a
+package file changes the source fingerprint and the derived identities.
+Doses, verification, warnings and failure outcomes matched. The water
+cases are synthetic controls and provide no independent physical validation.
 
 ### Where the Steiner searches spend work (#554)
 

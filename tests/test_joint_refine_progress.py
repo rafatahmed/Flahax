@@ -14,6 +14,7 @@ from unittest.mock import patch
 
 from flahax import joint_active_set, joint_solver
 from flahax.batch_cli import main
+from flahax.batch_request import BatchOptions, run_batch
 
 
 class RefineProgressTests(unittest.TestCase):
@@ -30,6 +31,31 @@ class RefineProgressTests(unittest.TestCase):
         # regressed when the rule ignored the direction of loss.
         for latest in [(0.007, 0.501), (0.007, 0.5), (0.002, 0.499), (0.001, 0.499)]:
             self.assertEqual(trials(True, True, [rising[0], latest]), (True, False))
+
+    def test_both_steps_refused_on_entry_leave_the_ordinary_search_available(self):
+        original = joint_active_set.whole_mix_trial
+        refused = []
+
+        def refuse_first_pair(*args, **kwargs):
+            if len(refused) < 2:
+                refused.append(kwargs['refine'])
+                return None
+            return original(*args, **kwargs)
+
+        with patch.object(joint_active_set, 'whole_mix_trial', refuse_first_pair):
+            summary = run_batch(
+                BatchOptions(
+                    formula='Tomato Stage.2 - first cluster (Howard Resh)',
+                    water='ro',
+                    ph=5.8,
+                    acid=['HNO3:0.60:1.37'],
+                )
+            )
+        self.assertEqual(refused, [False, True])
+        self.assertEqual(summary['status'], 'ready')
+        joint = summary['ph']['selected']['joint']
+        self.assertEqual(joint['reason'], 'first_order_stationarity')
+        self.assertLessEqual(abs(joint['chargeResidual']), joint['chargeTolerance'])
 
     def test_tomato_stage_two_on_ro_water_stops_refining_without_progress(self):
         # Accepting any strict decrease let 13 refinements hold the residual at 7.126e-3
