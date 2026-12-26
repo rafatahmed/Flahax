@@ -33,6 +33,19 @@ _OUTCOME_LIMIT = 8192
 _REFINE_DECREASE = 0.9
 
 
+def _whole_mix_trials(refine_cap, entering, history):
+    """Order the refine flags without dropping either eligible proposal."""
+    if not refine_cap:
+        return (False,)
+    # On entry after stagnation, falling loss with worsening stationarity
+    # can signal a poor face direction. Try the plain step first just once.
+    previous_residual, previous_loss = history[-2]
+    residual, loss = history[-1]
+    if entering and loss < previous_loss and residual > previous_residual:
+        return (False, True)
+    return (True, False)
+
+
 def _constraints(problem, scales):
     sources = (*problem.fertilizers, problem.reagent)
     n = len(sources)
@@ -932,6 +945,7 @@ def _search_joint_problem(
                 if stationary['passed']:
                     return finish(point, current, 'final_verification_failed', stationary)
                 stationary_history.append((stationary['relativeResidual'], current[0]['loss']))
+                entering_whole_mix = not use_whole_mix
                 if whole_mix and len(stationary_history) > 4:
                     old_residual, old_loss = stationary_history[-5]
                     if (
@@ -965,7 +979,9 @@ def _search_joint_problem(
                     )
                     refine_cap = has_active_cap and stationary['relativeResidual'] <= 0.05
                     step = None
-                    for refine in (True, False) if refine_cap else (False,):
+                    for refine in _whole_mix_trials(
+                        refine_cap, entering_whole_mix, stationary_history
+                    ):
                         step = whole_mix_trial(
                             point,
                             current,

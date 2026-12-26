@@ -10,8 +10,9 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
-from flahax import joint_solver
+from flahax import joint_active_set, joint_solver
 from flahax.batch_cli import main
 
 
@@ -19,11 +20,34 @@ class RefineProgressTests(unittest.TestCase):
     def test_refinement_needs_a_ten_percent_decrease(self):
         self.assertEqual(joint_solver._REFINE_DECREASE, 0.9)
 
+    def test_plain_first_preserves_refinement_fallback_only_on_entry(self):
+        trials = joint_solver._whole_mix_trials
+        rising = [(0.002, 0.5), (0.007, 0.499)]
+        self.assertEqual(trials(True, True, rising), (False, True))
+        self.assertEqual(trials(True, False, rising), (True, False))
+        self.assertEqual(trials(False, True, rising), (False,))
+        # A useful first refinement with a binding zero ammonium cap
+        # regressed when the rule ignored the direction of loss.
+        for latest in [(0.007, 0.501), (0.007, 0.5), (0.002, 0.499), (0.001, 0.499)]:
+            self.assertEqual(trials(True, True, [rising[0], latest]), (True, False))
+
     def test_tomato_stage_two_on_ro_water_stops_refining_without_progress(self):
         # Accepting any strict decrease let 13 refinements hold the residual at 7.126e-3
         # (1,112 evaluations); one plain whole-mix step then reached 3.9e-7.
         formula = 'Tomato Stage.2 - first cluster (Howard Resh)'
-        with tempfile.TemporaryDirectory() as temp, contextlib.redirect_stdout(io.StringIO()):
+        trials = []
+
+        def observe(*args, **kwargs):
+            step = original(*args, **kwargs)
+            trials.append((kwargs['refine'], step is not None))
+            return step
+
+        original = joint_active_set.whole_mix_trial
+        with (
+            tempfile.TemporaryDirectory() as temp,
+            contextlib.redirect_stdout(io.StringIO()),
+            patch.object(joint_active_set, 'whole_mix_trial', observe),
+        ):
             out = Path(temp) / 'batch'
             code = main(
                 [
@@ -45,7 +69,10 @@ class RefineProgressTests(unittest.TestCase):
         joint = summary['ph']['selected']['joint']
         self.assertEqual(joint['reason'], 'first_order_stationarity')
         self.assertLessEqual(joint['stationarityResidual'], 1e-7)
-        self.assertLessEqual(joint['evaluations'], 300)
+        # The failed face search used 104 evaluations before the plain
+        # step. The following successful refinement is still needed.
+        self.assertEqual(trials, [(False, True), (True, True)])
+        self.assertLessEqual(joint['evaluations'], 120)
 
 
 if __name__ == '__main__':

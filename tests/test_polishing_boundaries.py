@@ -93,6 +93,19 @@ class WholeMixRefusalTests(unittest.TestCase):
             )
         )
 
+    def test_smaller_refinement_can_pass_after_stationarity_rejection(self):
+        checked = []
+
+        def improves(u, value):
+            self.assertEqual(value[0]['chargeResidual'], 0)
+            checked.append(u)
+            return len(checked) == 2
+
+        with patch('flahax.joint_active_set._face_direction', return_value=([1, 0], 0)):
+            step = self.trial(refine=True, improves_stationarity=improves)
+        self.assertEqual(checked, [[2, 0], [1.5, 0.75]])
+        self.assertEqual(step[0], checked[-1])
+
     def test_a_failed_curvature_probe_or_unusable_trial_has_no_result(self):
         self.assertIsNone(self.trial(refine=True, evaluate=lambda u, **kw: None))
 
