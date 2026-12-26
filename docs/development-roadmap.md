@@ -250,10 +250,47 @@ all six metrics against the same run's counters and selected joint result.
 refinement used 104 solves, 1,445 Newton iterations and 44 gradients
 without returning a step. A plain whole-mix trial followed. The second
 refinement returned a step after 31 solves, 836 iterations and 27 gradients.
-Trace rejected proposals and charge corrections separately before proposing
-an earlier exit. Preserve the stationarity decrease required by #523,
-hard caps, cold verification and the ordinary result. These observations
-are specific to this fixture and do not establish a safe stopping rule.
+
+### Why the Tomato refinements returned different results (#592)
+
+Run the same opt-in profiler above. The new `cap_trials` entries use
+one-based progress iterations. For each attempt, add `probes` once and
+the `initial`, `corrections` and `stationarity` rows for each trial.
+The sum must equal that attempt's existing work. Never add these rows
+again to the batch totals. Plain fallback work stays in `joint/whole_mix`.
+
+On Windows CPython 3.14.0 with package sources at `90303a71`, both runs
+matched the ordinary summary and 16 progress events. All six counters
+matched #574, including two refinements and 14 joint iterations.
+
+| Iteration | Operation | Solves | Newton iterations | Gradients |
+|---|---|---:|---:|---:|
+| 12 | Direction probes | 26 | 806 | 26 |
+| 12 | Initial evaluations | 20 | 161 | 0 |
+| 12 | Charge corrections | 58 | 478 | 0 |
+| 12 | Stationarity checks | 0 | 0 | 18 |
+| 13 | Direction probes | 26 | 806 | 26 |
+| 13 | Initial evaluation | 1 | 6 | 0 |
+| 13 | Charge corrections | 4 | 24 | 0 |
+| 13 | Stationarity check | 0 | 0 | 1 |
+
+At iteration 12 the first two trials failed the objective condition.
+The next 18 reached stationarity testing. The best relative residual
+was 0.007125751 against a starting value of 0.007125775, far short of
+the decrease required by #523. The plain fallback returned a step.
+At iteration 13 the first trial improved the residual from 1.11e-5 to
+1.94e-8 and returned a step. No initial evaluation was infeasible.
+All 21 correction loops ended on a non-improving correction. This
+stops charge correction only. The previous endpoint can still pass.
+
+The observer reads Python frames and locals in `whole_mix_trial`.
+It distinguishes an initial endpoint from a correction by its starting
+point, records evaluator failure codes and observes the actual stationarity
+callback. Recheck that mapping if the solver changes. These counts cannot
+establish a safe stopping rule. For #595, compare a plain-first trial
+against the current order when repeated backtracks make little progress.
+Include cases where later smaller steps succeed. Preserve hard caps,
+the stationarity rule, cold verification and the ordinary result.
 
 ### Where the Steiner searches spend work (#554)
 
