@@ -125,7 +125,7 @@ class IncidentalAssessmentTests(IncidentalAssessmentCase):
             seen.append(assess_incidental(rows, maxima))
             return seen[-1]
 
-        with mock.patch('flahax.ph_adjustment.assess_incidental', spy):
+        with mock.patch('flahax.ph_candidate.assess_incidental', spy):
             status, _, message, _ = judge_candidate(chosen.recommendation, chosen.target, limits)
         self.assertNotIn(
             'N_NH4',
