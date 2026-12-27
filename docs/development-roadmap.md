@@ -111,14 +111,14 @@ or determine which conditional branches run. Keep the behavior tests in
 `tests/test_application_boundaries.py` alongside it.
 
 Removing `mix_store` from the interface cycle (#556) left six groups covering
-19 modules. After #577, five groups cover 17 modules and there are still no
-module-level cycles.
+19 modules. After #577, five groups covered 17 modules. Removing the
+joint pH cycle (#598) leaves four groups covering 15 modules. There
+are still no module-level cycles.
 
 | Group | Ownership and deferred calls |
 |---|---|
 | Catalogue and formulation | `engine` owns `load_library` and `catalogue_salts_by_name`. `catalogue_chemistry` defines `ProductChemistry` and calls `material_chemistry` for resolved chemistry. `materials` owns identity loading and grade resolution, used by `label_reconciliation` and `product_conversion`. The latter owns ion totals and `material_inventory`, used by `nutrient_acceptance`. |
 | Mix interface | `mix_cli` owns the interview and calls `mix_tui.run_tui`. `mix_tui` supplies screen helpers to `mix_results` and calls its result handlers. |
-| Joint pH fitting | `ph_adjustment` calls `joint_workflow.joint_candidate`. The workflow uses the adjustment module's `make_joint_problem`, `blend_recipe` and `judge_candidate`. |
 | Equilibrium | `fertilizer_equilibrium` supplies fertilizer result types and `trace_equilibrium` supplies trace types. Both use `mixed_equilibrium` for the shared solve or its views. |
 | Evidence | `ph_evidence` uses record checks from `stock_evidence`. Stock verification calls back for `preparation_fingerprint` and `check_batch_ph`. |
 
@@ -144,6 +144,35 @@ Both runs reached first-order stationarity after 14 joint iterations with
 180 joint evaluations, 330 solves, 3,858 Newton iterations, 103 charge
 gradients and two refinements. Only the source fingerprint, result ID
 and export digest differed between summaries. Both export seals verified.
+
+### Joint pH candidates (#598)
+
+`ph_adjustment` selects the adjustment path and calls
+`joint_workflow.joint_candidate` for joint fitting or zero-dose
+recovery. The workflow runs the solver and verifies the reconstructed
+candidate. Neither the workflow nor its dependencies import the
+adjustment planner.
+
+`ph_candidate` owns the shared reagent definitions, product checks,
+joint problem construction, candidate record, recipe reconstruction
+and acceptance rules. It calls neither orchestrator. Both public
+names `PhCandidate` and `make_joint_problem` resolve directly to this
+module. Their previous imports from `ph_adjustment` still resolve to
+the same objects. The package export list is unchanged.
+
+Run `python -m unittest tests.test_import_cycles tests.test_lazy_imports`
+and the #574 Tomato profile on clean checkouts with `PYTHONPATH=src`.
+On Windows CPython 3.14.0, `e213db0a` and `f9410c57` returned the same
+selected recipe, pH evidence and 16 progress events. Both reached
+`ready` with first-order stationarity after 14 joint iterations,
+76 joint evaluations, 226 solves, 2,413 Newton iterations, 59 charge
+gradients and one refinement. All operation counts and cap trials
+matched.
+
+The source fingerprint covers the package files, so moving code
+changed it and the derived result ID and export digest. These were
+the only differences in the batch summaries. Both export seals
+verified. Input, recipe and state digests were unchanged.
 
 ## Saved answers and planning requests
 
