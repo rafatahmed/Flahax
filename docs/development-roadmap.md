@@ -825,6 +825,94 @@ on all supported versions, preserves both threshold decisions and
 rebuild evidence, and still saves work after rechecks. Proximity to a
 threshold alone would miss the worst discrepancy above.
 
+### Nominal cold rechecks after #607 (#596)
+
+**Decision.** Keep production nominal solves cold. The proposed rule
+passed the shipped search but failed a wider pH range. Reopen only
+when a different seed or recheck rule meets the same pointwise limits
+on both searches across supported interpreters, preserves decisions
+and independent verification, and saves work including all rechecks.
+A small residual at the first point cannot certify later points.
+
+The acceptance criteria were fixed before the experiment. Keep the
+absolute SI reference of `1e-9`, check both zero and the guarded limit,
+pair every candidate and pH, and preserve brackets, doses, coverage,
+cold recovery and the rebuilt result. No fixture, expected value,
+production tolerance or work ceiling changed.
+
+#### Candidate and counterexample
+
+With `PYTHONPATH=src`, run `python -m tools.nominal_recheck` in its own
+process. It prints both comparisons as JSON. The experiment starts each
+nominal grid cold. Only if the first mass-action log residual is at most
+`1e-9 / 8` does it seed interior base points from their predecessor.
+The divisor reflects the five calcium and three phosphate terms in
+#593. This heuristic gives no error bound. Both endpoints,
+adaptive points, root searches and the independent rebuild stay cold.
+The trial rechecks seeded points cold within `1e-7` SI of either threshold.
+Product searches bypass the experiment.
+
+The second case changes the standard request to pH 6.10–6.36, strength
+1.4–1.736328125 mmol/L, three scan points and 0.2 mmol/L strength
+tolerance. This diagnostic isolates drift over a broader interval.
+The shipping example and its search resolution remain unchanged.
+
+CPython 3.11.17, 3.12.11, 3.13.15 and 3.14.0 produced identical reports
+apart from the Python version on Windows. Counts include the rebuild.
+
+| Search | Points | SI above 1e-9 / compared | Max SI gap | Seeds | Solves each | Cold → trial Newton iterations |
+|---|---:|---:|---:|---:|---:|---:|
+| Standard | 2,596 | 0 / 7,788 | 6.5681e-10 | 1,394 | 3,905 | 63,541 → 51,723 |
+| Wider | 1,087 | 47 / 3,261 | 1.0687e-9 | 783 | 1,195 | 17,868 → 11,604 |
+
+At 1.736328125 mmol/L and pH 6.359003831417625, Hydroxylapatite SI
+moved from -0.018296647285097833 to -0.01829664621639182. Neither
+threshold triggered a recheck. Both cases had zero threshold flips
+and identical crossings, transitions, candidate outcomes, doses,
+phase peaks and complete returned results. The standard search still
+selected 1.7208611965179443 mmol/L. Looking only at the final report
+would miss the pointwise failure. Neither run needed cold retry.
+`tests.test_nominal_recheck` also forces seeded failures, exercises
+both thresholds and checks product search isolation.
+
+#### Matched history
+
+Use clean checkouts with the same interpreter and `PYTHONPATH=src`.
+At `484a44bd` run the following baseline command.
+
+```console
+python -m tools.search_history record standard --runner local-win11 --repeats 3 --output build/standard.json
+```
+
+At `d725bbb5` run this Python snippet in its own process. The context
+enables the experimental policy only. The timed calls include wrapper
+overhead and exclude the counted warm-up and pointwise diagnostic.
+
+```python
+import json
+from pathlib import Path
+from tools import nominal_recheck, search_history
+
+with nominal_recheck.experiment():
+    data = search_history.capture('standard', 'local-win11', 3)
+Path('build').mkdir(exist_ok=True)
+Path('build/trial.json').write_text(json.dumps(data, allow_nan=False))
+```
+
+Use `python -m tools.search_history compare BASELINE build/trial.json`,
+substituting the baseline file path. The baseline ran first on
+Windows 11, CPython 3.14.0, Intel family 6 model 140, eight logical CPUs.
+
+| Workload | Baseline samples (s) | Trial samples (s) | Median change (s) |
+|---|---|---|---:|
+| Standard Steiner | 14.637, 14.112, 13.859 | 12.658, 12.466, 14.056 | -1.454 |
+| Tomato control | 6.137, 5.787, 5.629 | 5.973, 4.592, 7.157 | +0.186 |
+
+The only work delta was 11,818 fewer standard Newton iterations.
+Tomato remained `ready` with unchanged work but a slower median.
+Three samples, host load and run order limit timing conclusions.
+These measurements describe a rejected experiment.
+
 ### Source hashing in batches and saved sessions (#558)
 
 Run from the checkout root with `src` on `PYTHONPATH` in a dedicated
