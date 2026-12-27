@@ -1,11 +1,11 @@
 {
  "counts": {
-  "batch_ro_tomato_stage_2.charge_gradients": 114,
-  "batch_ro_tomato_stage_2.joint_evaluations": 198,
+  "batch_ro_tomato_stage_2.charge_gradients": 65,
+  "batch_ro_tomato_stage_2.joint_evaluations": 84,
   "batch_ro_tomato_stage_2.joint_iterations": 16,
-  "batch_ro_tomato_stage_2.newton_iterations": 4244,
-  "batch_ro_tomato_stage_2.refinements": 4,
-  "batch_ro_tomato_stage_2.solves": 363,
+  "batch_ro_tomato_stage_2.newton_iterations": 2655,
+  "batch_ro_tomato_stage_2.refinements": 3,
+  "batch_ro_tomato_stage_2.solves": 249,
   "first_call.flahax_modules": 17,
   "import.flahax_modules": 0,
   "ph_grid.cold_iterations": 372,

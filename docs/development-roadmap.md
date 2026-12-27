@@ -642,6 +642,28 @@ Steiner used 3,905 solves, 63,541 Newton iterations and 50 strength
 evaluations both times. Its median rose 0.039 s. Run order and host
 variation limit timing conclusions. Neither ambition is a timing gate.
 
+#### Tomato work ceilings after #603 (#614)
+
+Run `python -m tools.performance_budgets check --output build/work.json`
+with `PYTHONPATH=src`. The existing budget test also records Tomato
+counts in the CI worker log. At `ea554c65` Windows CPython 3.11 through
+3.14 agreed on every count. Keep the search allowance of 10% rounded
+up or two extra units, whichever is larger, for numerical variation.
+Only the Tomato limits below supersede the original budget recording.
+
+| Metric | Before #603 | Measured | Ceiling |
+|---|---:|---:|---:|
+| Joint evaluations | 180 | 76 | 84 |
+| Charge gradients | 103 | 59 | 65 |
+| Solves | 330 | 226 | 249 |
+| Newton iterations | 3,858 | 2,413 | 2,655 |
+| Refinements | 2 | 1 | 3 |
+| Joint iterations | 14 | 14 | 16 |
+
+The earlier workload now exceeds four ceilings. Refinement count
+alone cannot distinguish the two paths. The joint iteration limit
+is unchanged. No timing threshold is added.
+
 #### Batch controls
 
 Use the standard Tomato inputs from `tools.performance_budgets` and
