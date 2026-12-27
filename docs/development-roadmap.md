@@ -549,6 +549,81 @@ observed 72 distinct water solve inputs (totals, measured pH and phases) and
 full scenario state is interchangeable. The small setup share offers little
 incentive to introduce a cache or share state across the rebuild.
 
+### Inside reserve pH callbacks (#594)
+
+Run from the checkout root in an isolated CPython process with `src`
+on `PYTHONPATH`. Only the small regression fixtures run in routine CI.
+
+```console
+python -m tools.reserve_callback_profile --output build/reserve-callbacks.json
+```
+
+The tool runs the shipped reserve search once ordinarily and once with
+instrumentation. It reuses #575 for scenario coverage, exact comparison
+of the full result and the split between setup, callbacks and grid
+control. #554 counts solves and iterations independently. The standard
+search is separate. A nominal rejection has no scenario callback cost.
+
+On Windows 11, CPython 3.14.0 at `a34ad4f7`, all 768 scenarios completed.
+The ordinary and instrumented results matched. The last two columns
+include allocation, nominal verification and other work outside these
+callbacks. Base and adaptive counts are subsets of those totals.
+
+| Stage | Scenarios | Base solves | Adaptive solves | Callback Newton iterations | All solves | All Newton iterations |
+|---|---:|---:|---:|---:|---:|---:|
+| Scan | 128 | 5,504 | 896 | 45,696 | 8,401 | 77,745 |
+| Transition | 512 | 22,016 | 3,584 | 182,784 | 26,678 | 199,238 |
+| Independent rebuild | 128 | 5,504 | 896 | 45,696 | 6,617 | 48,953 |
+| Total | 768 | 33,024 | 5,376 | 274,176 | 41,696 | 325,936 |
+
+Each scenario had one cold first point. Of 38,400 callbacks, 37,632
+used a seed. The 116,736 saturation passes include repeated outer
+iterations. No callback retried on this fixture. The forced-failure
+test exercises cold retry and full-result agreement on a small search.
+
+The exclusive rows below partition 274.351 s of scenario-grid time.
+Base callbacks took 236.036 s and adaptive callbacks 34.710 s. Grid
+control includes refinement decisions, crossing detection and checks
+outside callbacks. Times are rounded independently.
+
+| Operation | Base (s) | Adaptive (s) | Grid share |
+|---|---:|---:|---:|
+| Newton loop | 179.004 | 25.474 | 74.53% |
+| Other solver work | 43.363 | 6.952 | 18.34% |
+| Saturation evaluation | 10.196 | 1.634 | 4.31% |
+| Grid control (3.605 s across both) | | | 1.31% |
+| Callback dispatch and bookkeeping | 2.912 | 0.488 | 1.24% |
+| Nearest seed lookup | 0.561 | 0.161 | 0.26% |
+| Retries | 0 | 0 | 0% |
+
+Use `scenario_grid_exclusive_ns` for the partition. Stage callback
+times break down the existing base and adaptive totals. Never add
+parents to their children. The observer times the nearest-pH minimum,
+Newton loop and saturation table traversal. It subtracts the latter
+two from each solver attempt. The remainder includes initialization,
+outer updates and final state construction. Dispatch is the callback
+remainder after lookup and solver attempts. Retried attempts have
+their own rows. Attempted iterations include failed work. The #554
+iteration count includes only returned states.
+
+These hooks depend on the current `range(150)` Newton loop, prompt
+iterator cleanup on CPython and the phase table's `items()` traversal.
+Recheck those boundaries after solver edits. The tool checks per-solve
+iteration counts, seed coverage, stage totals and nonnegative times.
+Instrumentation changes execution cost, especially inside the loop.
+The ordinary run took 318.460 s and profiling took 337.592 s (+6.0%).
+An earlier development run took 113.879 and 121.670 s respectively
+with the same counts. Machine load, run order and instrumentation
+confound elapsed comparisons. No timing gate follows from these runs.
+
+For #597, measure residual and Jacobian evaluation versus linear
+solution within Newton before changing the solver. A local experiment
+could move invariant indexing out of repeated evaluations within a
+single solve while preserving accumulation order. Require matched
+ordinary results, scenario independence, fallback, all coverage and
+repeatable uninstrumented gains before adoption. The small lookup
+share offers little incentive to change seed selection or share state.
+
 ### Nominal Steiner pH warm starts (#573)
 
 **Defer the runtime change.** The same recipe was selected, but 91 of 7,788
