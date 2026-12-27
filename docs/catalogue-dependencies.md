@@ -104,13 +104,16 @@ outside the scanner's scope.
 ```python
 import ast
 from tests.test_import_cycles import PACKAGE, imports, cyclic_groups
+
 files = {p.stem: p.read_text(encoding="utf-8") for p in PACKAGE.glob("*.py")}
-edges = [(s, n, t, d) for s, code in files.items()
-         for t, n, d in imports(ast.parse(code)) if t in files]
+edges = [
+    (s, n, t, d) for s, code in files.items() for t, n, d in imports(ast.parse(code)) if t in files
+]
 graph = {s: set() for s in files}
 for s, n, t, d in edges:
     graph[s].add(t)
 from itertools import combinations
+
 group = next(g for g in cyclic_groups(graph) if "engine" in g)
 sites = sorted(e for e in edges if e[0] in group and e[2] in group)
 for s, n, t, d in sites:
@@ -119,16 +122,17 @@ for s, n, t, d in sites:
 pairs = {(s, t) for s, _, t, _ in sites}
 fixed = {(s, t) for s, _, t, d in sites if not d}
 
+
 def remaining(cut):
     sub = {s: set() for s in group}
     for s, t in pairs.difference(cut):
         sub[s].add(t)
     return [sorted(g) for g in cyclic_groups(sub)]
 
+
 print(remaining({p for p in pairs if p[1] == "engine"}))
 for size in range(1, len(pairs - fixed) + 1):
-    cuts = [c for c in combinations(sorted(pairs - fixed), size)
-            if not remaining(c)]
+    cuts = [c for c in combinations(sorted(pairs - fixed), size) if not remaining(c)]
     if cuts:
         print(cuts)
         break
