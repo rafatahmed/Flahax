@@ -34,11 +34,12 @@ _REFINE_DECREASE = 0.9
 
 
 def _whole_mix_trials(refine_cap, entering, history):
-    """Order the refine flags without dropping either eligible proposal."""
+    """Order the refine flags and keep both proposals when eligible."""
     if not refine_cap:
         return (False,)
-    # On entry after stagnation, falling loss with worsening stationarity
-    # can signal a poor face direction. Try the plain step first just once.
+    # After stagnation, falling loss with worsening stationarity
+    # can signal a poor face direction. Only on entry do we try
+    # the plain step first.
     previous_residual, previous_loss = history[-2]
     residual, loss = history[-1]
     if entering and loss < previous_loss and residual > previous_residual:
