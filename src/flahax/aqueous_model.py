@@ -459,7 +459,7 @@ def _solve(
             for b, h, w, z in zip(beta, h_power, water_power, charges)
         ]
 
-        def evaluate(x, jacobian=False):
+        def evaluate(x):
             # 10 ** clamp(e, -300, 100); a NaN exponent clamps to 100 as
             # max(-300, min(100, e)) does.
             amounts = [
@@ -489,8 +489,9 @@ def _solve(
                     + log_water * r['powers'].get('H2O', 0)
                     - r['beta']
                 )
-            if not jacobian:
-                return residual, amounts
+            return residual, amounts, sums
+
+        def jacobian(amounts, sums):
             moments = [[0.0] * n for _ in range(n)]
             for a, nz in zip(amounts, sparse):
                 for j, vj in nz:
@@ -505,26 +506,30 @@ def _solve(
                 matrix.append(row)
             for p in active:
                 matrix.append(list(phase_vector(p)) + [0.0] * len(active))
-            return residual, amounts, matrix
+            return matrix
 
         for phase_step in range(80):
             x = logs + [solids.get(p, 0.0) for p in active]
+            # The accepted trial is valid only for this phase set,
+            # ionic strength and water activity.
+            accepted = None
             for iteration in range(150):
                 count += 1
-                residual, amounts, matrix = evaluate(x, True)
+                residual, amounts, sums = evaluate(x) if accepted is None else accepted
                 norm = max(map(abs, residual), default=0.0)
                 # A warm start can begin inside the tolerance with the
                 # previous state's residual; one Newton step restores
                 # the cold path's quadratic finish (#61).
                 if norm < 2e-10 and (iteration or start is None or norm < 1e-14):
                     break
+                matrix = jacobian(amounts, sums)
                 step = linear(matrix, [-r for r in residual])
                 alpha = min(1.0, 4 / max([abs(v) for v in step[:n]] + [4.0]))
                 for _ in range(50):
                     trial = [v + alpha * d for v, d in zip(x, step)]
                     got = evaluate(trial)
                     if got and max(map(abs, got[0]), default=0.0) < norm:
-                        x = trial
+                        x, accepted = trial, got
                         break
                     alpha *= 0.5
                 else:
@@ -533,6 +538,7 @@ def _solve(
                     # chelate); take a damped least-squares step
                     # instead. Paths that converge today are unchanged.
                     x = _damped_step(evaluate, x, residual, matrix)
+                    accepted = None
                     if x is None:
                         raise nonconvergent(
                             'equilibrium line search stalled',
