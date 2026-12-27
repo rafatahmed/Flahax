@@ -129,6 +129,9 @@ narrow the baseline in the same change so the old cycle cannot return unnoticed.
 Keep numerical modules separate when their interfaces remain small, as described in
 [ADR 0002](adr/0002-small-single-entry-modules-stay-separate.md).
 
+See the [catalogue dependency assessment](catalogue-dependencies.md)
+for import sites, extraction options and the decision to defer (#599).
+
 ### Joint polishing (#577)
 
 `joint_solver` still calls `joint_polishing.block_polish_direction` for
