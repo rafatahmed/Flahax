@@ -382,6 +382,104 @@ and 16 products returned `ready` but had stationarity residuals of
 benchmark limit. They were excluded before timing. No production
 limits or benchmark ceilings changed.
 
+### Sustained requests and process concurrency (#591)
+
+From a clean checkout on Windows or Linux with `PYTHONPATH=src`, run
+the opt-in benchmark in its own interpreter. Choose a new output file.
+The command below runs **100 requests per mode**, plus controls and
+warm-up. Omit both `--case` options for Tomato only. Repeat `--case`
+to build any cycle of successful #590 inputs. One request is one
+matrix row, so `batch-4` returns four batches within one request.
+The sampler rejection `budget-1` cannot serve as a success control.
+
+```console
+python -m tools.sustained_throughput --requests 100 --workers 2 --case batch-1 --case assay-1 --output build/sustained.json
+```
+
+The coordinator first runs each distinct input sequentially with
+the #590 checks. Counting hooks are removed before any worker starts.
+For every request, a scoped listener captures the ordered progress
+triples (stage, done, total). The worker checks the complete response
+and progress separately against the control using SHA-256 of sorted
+JSON. It returns verification flags, event count, process ID, memory
+and timing data. The coordinator keeps these records in input order.
+It does not retain full responses.
+
+The three modes use the same input sequence with the spawn start
+method. They run in the following order.
+
+1. **Isolated** starts one fresh process per request, sequentially.
+   Cold start is part of the comparison. There is no warm-up.
+2. **Serial** reuses one worker for the entire sequence.
+3. **Parallel** reuses two to eight workers, with at most one request
+   in flight per worker. The next free worker gets the next input.
+   Completion order and the mix handled by each worker can vary.
+
+Every reusable worker first runs each distinct input once. These
+verified requests appear under `warmup` and do not enter the measured
+distribution. A bad control or warm-up aborts measurement. During the
+measured run, application exceptions and result or progress mismatches
+count as failures. The CLI writes the report and exits unsuccessfully
+if any occurred. Infrastructure errors such as a broken pool abort
+the run. Workers and temporary catalogue files are scoped to the run.
+
+Throughput divides verified requests by wall seconds. Latency runs
+from dispatch to coordinator receipt, including serialization,
+verification, memory sampling and fresh startup where applicable.
+Isolated throughput also includes process teardown. Reusable pool
+setup and teardown are outside the timer. The per-request `service_s`
+field measures the calculation with progress collection, before
+verification. See #589 for the nearest-rank p90 rule. These are
+bounded, continuously supplied workers, without a waiting queue.
+
+After releasing each result and clearing its events, the worker
+records current resident bytes and its lifetime peak. Windows uses
+WorkingSetSize and PeakWorkingSetSize. Linux uses resident pages
+from `/proc/self/statm` times the page size and ru_maxrss in KiB
+converted to bytes. Read samples by worker and completion time.
+The measurements include the interpreter and allocator. They exclude
+the coordinator, and pages can be shared between workers. Summing
+worker peaks would not give simultaneous physical memory use.
+
+#### One long run
+
+On `bc31d00e`, Windows 11 build 26200, CPython 3.14.0 x64, Intel
+family 6 model 140 with eight logical CPUs, each mode alternated
+50 Tomato batches and 50 one-assay verifications. Each Tomato
+response was `ready` with 16 progress events. Each ratio check
+passed with three events. All 300 requests and six warm-ups
+matched their controls, including the order of events.
+
+| Mode | Workers | Warm-ups | Failures | Wall s | Verified/s | Median s | p90 s | Range s |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Isolated | 1 at a time | 0 | 0 | 223.948 | 0.447 | 2.237 | 3.349 | 1.139–4.194 |
+| Serial | 1 | 2 | 0 | 291.496 | 0.343 | 2.833 | 6.014 | 0.922–7.615 |
+| Parallel | 2 | 4 | 0 | 218.939 | 0.457 | 4.391 | 6.357 | 2.281–7.055 |
+
+Two workers processed slightly more requests per second than fresh
+processes but had higher latency. Tomato median latency was 2.771,
+3.321 and 6.048 s respectively. The corresponding ratio medians were
+1.497, 1.462 and 2.631 s. Serial reuse was slower than starting
+fresh in this run. Fixed mode order, machine load and one run per
+mode prevent attributing the differences to worker count alone.
+
+Worker memory in MiB (1,048,576 bytes) follows. Group the JSON
+records by PID within each reusable mode. Read resident memory
+after the last warm-up and at each worker's first, halfway and last
+measured request. Peak is the largest reported lifetime peak.
+
+| Worker | Requests | Warm | First | Halfway | Last | Peak |
+|---|---:|---:|---:|---:|---:|---:|
+| Serial | 100 | 38.55 | 39.78 | 38.86 | 39.34 | 40.18 |
+| Parallel, Tomato first | 50 | 38.30 | 39.61 | 38.84 | 39.43 | 40.21 |
+| Parallel, assay first | 50 | 38.65 | 38.70 | 40.34 | 39.94 | 40.35 |
+
+Fresh workers ended between 36.39 and 39.07 MiB with a maximum
+peak of 39.38 MiB. Each reused worker ended within 1.30 MiB of
+its last warm-up. These samples cannot establish or exclude a leak,
+predict longer runs or demonstrate thread safety. The harness does
+not change runtime concurrency.
+
 ### Where the Tomato batch spends work (#574)
 
 From a clean checkout with `src` on `PYTHONPATH`, run each command in
