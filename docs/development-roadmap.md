@@ -276,6 +276,112 @@ on all three timed runs (58.441, 57.660 and 56.191 s). Its warm-up
 reproduced 768 completed scenarios, 41,696 solves and 325,936 Newton
 iterations. Neither series had enough samples per report for p90.
 
+### Workload growth and process peaks (#590)
+
+Use a clean checkout with `src` on `PYTHONPATH`. The full sweep is
+opt-in. Use a new output path for each run. To select rows, append
+`--case batch-1 --case scan-33`, for example.
+
+```console
+python -m tools.workload_growth --repeats 2 --output build/growth.json
+```
+
+`tools.workload_growth.cases()` builds the inputs from the shipping
+library, RO Tomato Stage 2 request and two Steiner JSON examples.
+The first three rows run those controls unchanged. Compare within
+each series only.
+
+- **Catalogue** uses nested JSON files of 21, 25 and 30 products. Keep
+  the twelve Tomato ingredients and add other library entries in
+  library order. File creation is outside the timer. Reading the file
+  and deriving excluded-product remedies are part of batch execution.
+- **Batch** runs one, two or four sequential requests in one worker,
+  retaining all replies. The default catalogue is unchanged.
+- **Scan** changes only the standard search's initial point count.
+  Transition refinement can change the total number of strengths.
+- **Assay** fixes the reserve recipe at 1.2 mmol/L. Hold water, mass,
+  volume, physical preparation and blend bounds fixed. Vary only the
+  first one, three or six elemental assay factors in input order over
+  [0.99, 1]. Keep the scenario cap at 128. This series isolates
+  verification from search and allocation changes across strengths.
+
+Each row gets one untimed reference with work counters. Batch results
+must be `ready` and meet the existing stationarity check. Searches
+must be `found` with passing rounded verification. The selected reserve
+recipe must also pass uncertainty verification. Scenario counts sum
+over nominally passing candidates, including the independent rebuild.
+Required counts cover mandatory points. Planned counts also include
+additional samples. Each executed set must complete its plan within
+the cap.
+
+Each subsequent sample runs in a fresh interpreter. Time starts after
+imports and request decoding and ends when the responses return.
+The worker then reads the process lifetime high-water mark before
+serializing the results. Every response must match the counted
+reference by SHA-256 of sorted JSON. The report records wall seconds,
+peak bytes, work per reference run and individual scenario sets.
+Windows uses PeakWorkingSetSize. Linux and macOS use ru_maxrss,
+converted from KiB on Linux. Peaks include interpreter startup,
+imports, inputs and responses. They exclude the parent process.
+These figures cannot establish retained memory or concurrent
+throughput. See #591 for that assessment.
+
+#### Observed growth
+
+Revision `24a0312b`, Windows 11 build 26200, CPython 3.14.0 x64,
+Intel family 6 model 140, eight logical CPUs. The two elapsed and
+peak columns list samples in matching order. One MiB is 1,048,576
+bytes. The two samples show variation and do not establish a timing
+threshold or a scaling law.
+
+| Case | Outcome | Seconds | Peak MiB | Solves | Newton iterations | Completed / required / planned |
+|---|---|---|---|---:|---:|---|
+| batch-1 | ready | 2.205, 1.975 | 36.73, 36.73 | 226 | 2,413 | - |
+| scan-33 | found | 8.940, 8.400 | 34.48, 34.88 | 3,905 | 63,541 | - |
+| reserve | found | 200.519, 197.380 | 36.31, 36.35 | 41,696 | 325,936 | 768 / 534 / 768 |
+| catalogue-21 | ready | 1.870, 1.946 | 43.38, 43.10 | 224 | 2,399 | - |
+| catalogue-25 | ready | 2.446, 1.962 | 42.74, 42.82 | 225 | 2,409 | - |
+| catalogue-30 | ready | 2.260, 2.558 | 43.29, 43.26 | 226 | 2,413 | - |
+| batch-2 | ready | 8.142, 9.972 | 37.54, 37.57 | 452 | 4,826 | - |
+| batch-4 | ready | 18.619, 9.102 | 38.24, 38.45 | 904 | 9,652 | - |
+| scan-9 | found | 2.532, 4.516 | 34.59, 34.68 | 2,262 | 35,135 | - |
+| scan-65 | found | 19.290, 15.545 | 34.91, 34.65 | 6,375 | 106,080 | - |
+| assay-1 | passed | 0.749, 0.874 | 35.24, 35.42 | 242 | 2,578 | 3 / 3 / 3 |
+| assay-3 | passed | 1.647, 1.532 | 34.89, 35.41 | 854 | 7,030 | 15 / 13 / 15 |
+| assay-6 | passed | 5.940, 5.980 | 35.31, 34.99 | 4,016 | 30,032 | 77 / 27 / 77 |
+
+- Batch solve counts scaled exactly with the request count. Four
+  batches took 9.10–18.62 s. Use the work counts for comparisons.
+- The 9, 33 and 65 point scans evaluated 28, 50 and 81 distinct
+  strengths. Each search also rebuilt its selected recipe.
+- Increasing the catalogue from 21 to 30 entries added two solves.
+  Peak working set varied by less than 1 MiB within that series.
+  The explicit product file and default catalogue take different
+  input paths even at the same size.
+- Moving from one to six assay dimensions increased scenario count
+  from 3 to 77 and solves by a factor of 16.6. The reserve control
+  exercised 37 dimensions in each of six sets of 128, with 89
+  mandatory points per set. One candidate failed nutrient limits
+  after completing its plan. Its work is included. The rebuild passed.
+  Sampling does not exhaust all corners of a 37-dimensional box.
+
+#### Rejected and excluded cases
+
+`budget-1` changes only the six-factor case's cap to one. The planner
+reports its required points as planned but returns
+`insufficient_sampling_budget` before running any of them. The work
+below includes nominal planning. It is excluded from growth comparisons.
+
+| Case | Outcome | Seconds | Peak MiB | Solves | Newton iterations | Completed / required / planned |
+|---|---|---|---|---:|---:|---|
+| budget-1 | incomplete | 1.029, 0.667 | 35.10, 34.74 | 89 | 1,465 | 0 / 27 / 27 |
+
+Two preliminary catalogue trials using the same subset rule with 12
+and 16 products returned `ready` but had stationarity residuals of
+6.20e-7 and 6.54e-7, respectively. Both exceeded the existing 1e-7
+benchmark limit. They were excluded before timing. No production
+limits or benchmark ceilings changed.
+
 ### Where the Tomato batch spends work (#574)
 
 From a clean checkout with `src` on `PYTHONPATH`, run each command in
