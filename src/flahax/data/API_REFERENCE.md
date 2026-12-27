@@ -1642,20 +1642,6 @@ Record fields: `target_ph`, `unadjusted_ph`, `direction`, `candidates`, `selecte
 
 Source module: `flahax.ph_adjustment`. Import with `from flahax import PhAdjustmentPlan`.
 
-### `PhCandidate`
-
-```text
-PhCandidate(product_id: str, formula: str, direction: str, status: str, dose_molal: float | None = None, reagent_mass_g: float | None = None, reagent_volume_litres: float | None = None, nutrient_contribution: dict | None = None, recommendation: dict | None = None, mixed: flahax.aqueous_model.AqueousResult | None = None, target: flahax.aqueous_model.AqueousResult | None = None, iterations: int = 0, loss: float | None = None, error_code: str | None = None, message: str | None = None, product_record: dict | None = None, saturation: dict | None = None, joint_result: dict | None = None) -> None
-```
-
-One pH reagent tried in one direction: its dose, reagent amount,
-nutrient contribution and solved solutions, or why it was not
-usable.
-
-Record fields: `product_id`, `formula`, `direction`, `status`, `dose_molal`, `reagent_mass_g`, `reagent_volume_litres`, `nutrient_contribution`, `recommendation`, `mixed`, `target`, `iterations`, `loss`, `error_code`, `message`, `product_record`, `saturation`, `joint_result`.
-
-Source module: `flahax.ph_adjustment`. Import with `from flahax import PhCandidate`.
-
 ### `catalogue_ph_reagents`
 
 ```text
@@ -1671,25 +1657,6 @@ it. A record you supply from your own supplier certificate (assay
 and density) is evaluated beside them.
 
 Source module: `flahax.ph_adjustment`. Import with `from flahax import catalogue_ph_reagents`.
-
-### `make_joint_problem`
-
-```text
-make_joint_problem(salts, reagent, targets, water, *, reagent_solvent_fraction, **conditions)
-```
-
-Compile a fixed-target contract from supplied nutrient and
-reagent records.
-
-conditions supplies the explicit water components, final solvent
-mass/volume, target pH, reference charge and reagent mass cap
-required by JointProblem. Reagent solvent fraction is declared
-separately; assay remainder is not water. This compiler does not run
-the sequential or joint optimizer. Fertilizer carrier or hydrate
-solvent is not inferred; use explicit JointSource records when
-needed.
-
-Source module: `flahax.ph_adjustment`. Import with `from flahax import make_joint_problem`.
 
 ### `plan_coupled_ph`
 
@@ -1732,6 +1699,41 @@ acid's anion, a base's K+ and carbonate) with its protons or
 hydroxide implicit.
 
 Source module: `flahax.ph_adjustment`. Import with `from flahax import reagent_dose`.
+
+## flahax.ph_candidate
+
+### `PhCandidate`
+
+```text
+PhCandidate(product_id: str, formula: str, direction: str, status: str, dose_molal: float | None = None, reagent_mass_g: float | None = None, reagent_volume_litres: float | None = None, nutrient_contribution: dict | None = None, recommendation: dict | None = None, mixed: flahax.aqueous_model.AqueousResult | None = None, target: flahax.aqueous_model.AqueousResult | None = None, iterations: int = 0, loss: float | None = None, error_code: str | None = None, message: str | None = None, product_record: dict | None = None, saturation: dict | None = None, joint_result: dict | None = None) -> None
+```
+
+One pH reagent tried in one direction: its dose, reagent amount,
+nutrient contribution and solved solutions, or why it was not
+usable.
+
+Record fields: `product_id`, `formula`, `direction`, `status`, `dose_molal`, `reagent_mass_g`, `reagent_volume_litres`, `nutrient_contribution`, `recommendation`, `mixed`, `target`, `iterations`, `loss`, `error_code`, `message`, `product_record`, `saturation`, `joint_result`.
+
+Source module: `flahax.ph_candidate`. Import with `from flahax import PhCandidate`.
+
+### `make_joint_problem`
+
+```text
+make_joint_problem(salts, reagent, targets, water, *, reagent_solvent_fraction, **conditions)
+```
+
+Compile a fixed-target contract from supplied nutrient and
+reagent records.
+
+conditions supplies the explicit water components, final solvent
+mass/volume, target pH, reference charge and reagent mass cap
+required by JointProblem. Reagent solvent fraction is declared
+separately; assay remainder is not water. This compiler does not run
+the sequential or joint optimizer. Fertilizer carrier or hydrate
+solvent is not inferred; use explicit JointSource records when
+needed.
+
+Source module: `flahax.ph_candidate`. Import with `from flahax import make_joint_problem`.
 
 ## flahax.ph_planning
 

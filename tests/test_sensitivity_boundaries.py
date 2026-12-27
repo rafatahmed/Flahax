@@ -92,16 +92,16 @@ class JointAcceptanceBoundaryTests(unittest.TestCase):
 
     def test_nutrient_failure_cannot_be_promoted_by_a_clear_chemical_judgement(self):
         from tests import test_joint_workflow as fixtures
-        from flahax import ph_adjustment
+        from flahax import joint_workflow
 
-        original = ph_adjustment.blend_recipe
+        original = joint_workflow.blend_recipe
 
         def missed(*args, **kwargs):
             return original(*args, **kwargs) | {'feasible': False}
 
-        with patch.object(ph_adjustment, 'blend_recipe', missed):
+        with patch.object(joint_workflow, 'blend_recipe', missed):
             with patch.object(
-                ph_adjustment, 'judge_candidate', return_value=('accepted', None, None, {})
+                joint_workflow, 'judge_candidate', return_value=('accepted', None, None, {})
             ):
                 stage = fixtures.JointWorkflowTests().positive_case()
         self.assertTrue(stage.value.candidates)

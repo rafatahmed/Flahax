@@ -14,6 +14,7 @@ from .joint_optimality import objective_certificate
 from .joint_solver import solve_joint_problem
 from .calculated_ph import calculate_equilibrium_ph
 from .engine import provenance
+from .ph_candidate import PhCandidate, REAGENTS, blend_recipe, judge_candidate, make_joint_problem
 from .requirement_fit import PH_TOLERANCE
 
 
@@ -79,14 +80,6 @@ def joint_candidate(
     fixes the reagent mass to zero, so its solvent coefficient has no
     material effect.
     """
-    from .ph_adjustment import (
-        make_joint_problem,
-        PhCandidate,
-        REAGENTS,
-        blend_recipe,
-        judge_candidate,
-    )
-
     if water_components is None:
         raise DeliveryError('missing_chemistry', 'joint fitting requires water components')
     if config is not None:

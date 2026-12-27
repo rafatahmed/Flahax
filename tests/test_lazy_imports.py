@@ -21,6 +21,17 @@ def run(code):
 
 
 class LazyImportTests(unittest.TestCase):
+    def test_ph_candidate_exports_do_not_load_orchestration(self):
+        script = """
+import sys
+from flahax import PhCandidate, make_joint_problem
+print('flahax.ph_adjustment' in sys.modules, 'flahax.joint_workflow' in sys.modules)
+from flahax import ph_adjustment
+print(PhCandidate is ph_adjustment.PhCandidate,
+      make_joint_problem is ph_adjustment.make_joint_problem)
+"""
+        self.assertEqual(run(script).splitlines(), ['False False', 'True True'])
+
     def test_bare_import_loads_no_submodule(self):
         loaded = run(
             'import sys, flahax; print(sorted(m for m in sys.modules '

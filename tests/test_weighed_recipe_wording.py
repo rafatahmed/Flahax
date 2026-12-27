@@ -21,7 +21,7 @@ from flahax.canonical_result import digest
 from flahax.engine import counterion_note, load_library
 from flahax.evaluated_remedies import weighed_recommendation
 from flahax.grower_sheet import render_mix_sheet, target_rows
-from flahax.ph_adjustment import _product_notes
+from flahax.ph_candidate import _product_notes
 from flahax.report_format import grams, number
 from flahax.result_wording import joint_verdict, status_explanations, target_attainment
 
