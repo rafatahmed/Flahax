@@ -262,6 +262,13 @@ Only subsequent uninstrumented executions enter the samples. Each timed
 result must pass the same outcome checks as #572. Counts describe the
 warm-up, not a sum over timed repetitions.
 
+For reserve records, `reserve_rebuild_passed` means each timed result
+matched the independently traced warm-up after timing. The selected
+recipe must pass uncertainty verification and complete its scenario
+plan within the input cap. Intermediate candidates may fail. Earlier
+reserve records marked `rounded_passed` lack this evidence and must
+be recorded again for comparison. Standard histories are unchanged.
+
 A minimum of three samples gives a median and range. With at least ten
 samples, p90 is the observation at rank `ceil(0.9 * n)` in ascending order.
 Below ten, p90 is null. Even ten is a noisy tail estimate. Compare work
