@@ -144,8 +144,13 @@ class PerformanceBudgetTests(unittest.TestCase):
     def test_percentile_and_environment(self):
         self.assertEqual(pb.percentile([5, 1, 3], 0.9), 5)
         self.assertEqual(pb.percentile([7], 0.9), 7)
-        with patch.dict(os.environ, {'PYTHONDONTWRITEBYTECODE': '1'}):
-            self.assertNotIn('PYTHONDONTWRITEBYTECODE', pb.bytecode_environment())
+        # Restoring all of os.environ can drop empty values on Windows.
+        source = {'PYTHONDONTWRITEBYTECODE': '1', 'GIT_CONFIG_VALUE_0': ''}
+        with patch.object(os, 'environ', source):
+            child = pb.bytecode_environment()
+        self.assertNotIn('PYTHONDONTWRITEBYTECODE', child)
+        self.assertEqual(child['GIT_CONFIG_VALUE_0'], '')
+        self.assertEqual(source['PYTHONDONTWRITEBYTECODE'], '1')
         self.assertGreater(pb.calibration(), 0)
 
     def test_search_counts_cover_an_ro_batch_and_the_ratio_search(self):
