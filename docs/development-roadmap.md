@@ -616,13 +616,95 @@ An earlier development run took 113.879 and 121.670 s respectively
 with the same counts. Machine load, run order and instrumentation
 confound elapsed comparisons. No timing gate follows from these runs.
 
-For #597, measure residual and Jacobian evaluation versus linear
-solution within Newton before changing the solver. A local experiment
-could move invariant indexing out of repeated evaluations within a
-single solve while preserving accumulation order. Require matched
-ordinary results, scenario independence, fallback, all coverage and
-repeatable uninstrumented gains before adoption. The small lookup
-share offers little incentive to change seed selection or share state.
+### Less work per reserve Newton iteration (#597)
+
+The shared aqueous solver now carries an accepted line-search trial's
+residuals, species amounts and component sums into the next iteration.
+It forms the Jacobian only if the convergence check requires a step.
+A damped step supplies a new vector and discards the previous trial.
+Each change of active phases, ionic strength or water activity starts
+a fresh loop. No trial crosses a solve, retry, scenario or rebuild.
+This preserves the stopping rules and order of arithmetic while
+removing duplicate evaluation. The iteration counter still counts
+Newton iterations, including the final convergence check.
+
+#### Identifying and checking the work
+
+In a separate process, profile the first 800 scenario pH calls of
+`examples/steiner-nutrient-reserve-search.json` (16 complete grids).
+Wrap `ratio_analysis_uncertainty.solve` only for calls with an explicit
+`start` keyword. Use `cProfile.Profile.runcall` on the original function
+and group `getstats()` by code object. On the baseline, `evaluate`
+including Jacobian construction took 0.888 s versus 0.364 s for
+`linear`. Instrumented timings identify a target only.
+
+| Calls in 800 solves | Baseline | Candidate |
+|---|---:|---:|
+| Residual evaluations including line search | 8,992 | 5,712 |
+| Jacobian assemblies | 5,712 | 3,280 |
+| Linear solves | 3,280 | 3,280 |
+| Newton iterations | 5,712 | 5,712 |
+
+Count baseline assemblies with the true `jacobian` argument of
+`evaluate` and candidate assemblies with the new local `jacobian`
+function. `tests.test_newton_work` checks accepted vectors, stalled
+steps, forced cold retry and a change of active mineral phases.
+To replay the grids, save the totals, pH and first-point flag
+(`start is None`) in callback order. Reset `warm_started` at each
+first point and use the same totals throughout that grid. All 800
+returned states matched exactly. Alternating which revision ran first
+over six uninstrumented pairs gave the following seconds.
+
+- Baseline 1.684, 1.878, 1.839, 1.894, 1.742, 1.332 (median 1.791).
+- Candidate 1.372, 1.390, 1.519, 1.439, 1.460, 1.141 (median 1.414).
+
+#### Full search and controls
+
+Use separate clean checkouts of `4eb368f1` and `9062d3de`, in that
+order, on the same idle runner. Set `PYTHONPATH=src` in each checkout.
+Run the #589 commands below separately in each, then compare each
+series with its counterpart using `python -m tools.search_history compare`.
+The reserve warm-up compares ordinary and profiled results including
+the independent rebuild. The complete reserve run remains opt-in.
+
+```console
+python -m tools.search_history record reserve --runner local-win11 --repeats 3 --output build/reserve.json
+python -m tools.search_history record standard --runner local-win11 --repeats 3 --output build/standard.json
+python -m tools.ratio_search_profile reserve --output build/stages.json
+```
+
+Elapsed seconds on Windows 11, CPython 3.14.0, Intel family 6 model
+140, eight logical CPUs. Each row excludes warm-up. These are local
+observations with possible run-order effects. Three samples support
+a median and range. A tail estimate needs at least ten samples.
+
+| Workload | Baseline samples | Candidate samples | Median change (s) |
+|---|---|---|---:|
+| Reserve | 124.683, 108.389, 105.703 | 84.454, 85.281, 85.067 | -23.322 |
+| Standard Steiner | 8.322, 8.874, 8.713 | 6.822, 6.751, 6.454 | -1.961 |
+| Tomato | 3.262, 3.248, 3.251 | 2.933, 2.557, 2.763 | -0.489 |
+
+Reserve median time fell from 108.389 to 85.067 s (21.5%).
+All #589 work deltas were zero. No control median regressed.
+All three stage records matched apart from timings.
+
+| Stage | Candidates | Scenarios | Base solves | Adaptive solves | All solves | Newton iterations |
+|---|---:|---:|---:|---:|---:|---:|
+| Scan | 33 | 128 | 5,504 | 896 | 8,401 | 77,745 |
+| Transition | 7 | 512 | 22,016 | 3,584 | 26,678 | 199,238 |
+| Rebuild | 1 | 128 | 5,504 | 896 | 6,617 | 48,953 |
+| Total | 41 | 768 | 33,024 | 5,376 | 41,696 | 325,936 |
+
+For the cross-revision check, save the complete dictionary returned by
+`execute('ratio', payload)` for each example after the timer stops.
+Compare sorted JSON with nonfinite values disallowed. All three runs
+of each search matched across revisions, including the 36 failed and
+four passing reserve evaluations, selected strength 1.261962890625 mmol/L,
+rounded pH, safety checks, scenario evidence and rebuilt recipe.
+The standard search selected 1.7208611965179443 mmol/L. Tomato remained
+`ready` with identical numerical output and 16 progress events. Only
+the package source fingerprint and derived result and export IDs changed.
+No budget, tolerance, fixture or reference record changed.
 
 ### Nominal Steiner pH warm starts (#573)
 
