@@ -70,7 +70,7 @@ class ReagentBoundaryTests(unittest.TestCase):
 class ReagentAcceptanceBoundaryTests(unittest.TestCase):
     def test_explicit_overdose_outranks_clear_saturation_and_clear_case_can_pass(self):
         clean = dict(blocks=[], review=[], advisories=[])
-        with patch.object(ph, 'assess_saturation', return_value=clean):
+        with patch('flahax.ph_candidate.assess_saturation', return_value=clean):
             verdict = ph.judge_candidate({'rows': []}, None, {}, over_dose=True)
             self.assertEqual(verdict[:2], ('rejected', 'dose_limit_exceeded'))
             verdict = ph.judge_candidate({'rows': []}, None, {}, accepted='not_needed')
