@@ -108,25 +108,29 @@ def run(case):
     return execute('ratio', case['ratio'])
 
 
+def _windows_memory():
+    import ctypes
+
+    # PROCESS_MEMORY_COUNTERS starts with two DWORDs followed by
+    # eight SIZE_T fields, the first being PeakWorkingSetSize.
+    class Counters(ctypes.Structure):
+        _fields_ = [
+            ('size', ctypes.c_uint32),
+            ('faults', ctypes.c_uint32),
+            ('values', ctypes.c_size_t * 8),
+        ]
+
+    counters = Counters()
+    if not ctypes.windll.kernel32.K32GetProcessMemoryInfo(
+        ctypes.c_void_p(-1), ctypes.byref(counters), ctypes.sizeof(counters)
+    ):
+        raise ctypes.WinError()
+    return counters.values[0], counters.values[1]
+
+
 def _peak():
     if sys.platform == 'win32':
-        import ctypes
-
-        # PROCESS_MEMORY_COUNTERS starts with two DWORDs followed by
-        # eight SIZE_T fields, the first being PeakWorkingSetSize.
-        class Counters(ctypes.Structure):
-            _fields_ = [
-                ('size', ctypes.c_uint32),
-                ('faults', ctypes.c_uint32),
-                ('values', ctypes.c_size_t * 8),
-            ]
-
-        counters = Counters()
-        if not ctypes.windll.kernel32.K32GetProcessMemoryInfo(
-            ctypes.c_void_p(-1), ctypes.byref(counters), ctypes.sizeof(counters)
-        ):
-            raise ctypes.WinError()
-        return counters.values[0]
+        return _windows_memory()[0]
     import resource
 
     rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
