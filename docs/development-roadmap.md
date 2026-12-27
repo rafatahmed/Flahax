@@ -677,6 +677,72 @@ recipe differed only in rounded verification evidence (charge residuals,
 phase maxima, target-pH indices and rounded pH). Rounded pH shifted from
 6.299945754831828 to 6.299945754831107. The doses did not change.
 
+### Why nominal saturation evidence drifts (#593)
+
+Keep the nominal path cold. From a clean checkout with `src` on
+`PYTHONPATH`, run this diagnostic in its own process on each interpreter.
+
+```console
+python -m tools.nominal_drift --output build/drift.json
+```
+
+The tool runs the two #573 searches, pairs candidates by strength and
+rebuild flag, and checks identical rounded analytical totals and pH
+points. It records the actual nearest seed. It replays the largest
+Hydroxylapatite difference and a nearby strength within the reference
+at the same pH. The report includes the reaction, activity terms, seed,
+residuals and convergence diagnostics. There are no precipitated solids
+in these replays. SI is a saturation index for the imposed solution.
+
+On Windows 11 with package sources from `9a898715`, all four reports
+agreed apart from the Python version. The comparison is absolute.
+
+| CPython | SI above 1e-9 / compared | Max SI difference | Max charge difference (mol/kg) | Max ionic strength difference | Warm retries | Threshold flips |
+|---|---:|---:|---:|---:|---:|---:|
+| 3.11.17 | 91 / 7,788 | 1.10804e-9 | 1.17038e-13 | 1.60372e-12 | 0 | 0 |
+| 3.12.11 | 91 / 7,788 | 1.10804e-9 | 1.17038e-13 | 1.60372e-12 | 0 | 0 |
+| 3.13.15 | 91 / 7,788 | 1.10804e-9 | 1.17038e-13 | 1.60372e-12 | 0 | 0 |
+| 3.14.0 | 91 / 7,788 | 1.10804e-9 | 1.17038e-13 | 1.60372e-12 | 0 | 0 |
+
+Both points use a seed from pH 6.32 at imposed pH 6.319969512195122.
+Both took 15 cold and 6 seeded Newton evaluations. The log residual
+limit is 2e-10. All comparisons below use the same reaction data.
+
+| Strength (mmol/L) | Cold log residual | Seeded log residual | Absolute SI gap | Restart both | Restart at common ionic strength |
+|---|---:|---:|---:|---:|---:|
+| 1.79296875 | 1.845e-10 | 8.68e-16 | 1.10804e-9 | 1.474e-11 | 7.11e-15 |
+| 1.715087890625 | 1.655e-10 | 7.71e-16 | 9.951e-10 | 1.396e-11 | 7.11e-15 |
+
+At the worst point SI went from -0.1690671836980968 to
+-0.16906718259005515. Recomputing from returned activities with
+`math.fsum` differed by less than 3e-15 at both points. The fivefold
+calcium log activity term contributed +9.206e-10 and the threefold
+phosphate term +1.874e-10. The imposed proton term was identical
+and the water term contributed about -9.31e-15. Neither final
+summation rounding nor a different rounded dose explains the gap.
+
+Restarting each endpoint from itself at unchanged pH and totals lets
+the solver continue under the same stopping rules. The smaller gap
+implicates termination at different acceptable residuals. Separately,
+holding ionic strength at the cold endpoint for both restarts removes
+most remaining disagreement. That control suppresses an outer update
+and cannot replace a self-consistent solve. These tests isolate numerical
+sensitivity within one model and give no independent accuracy estimate.
+
+The maximum phase-peak difference was 1.09307e-9. Doses, crossings,
+transition brackets and decisions matched, including selection of
+1.7208611965179443 mmol/L. Charge differences changed the cold root
+search work and the rebuilt pH and SI evidence described in #573.
+The small tests straddle zero and -0.3000001 within 1e-7 SI, check
+brackets and charge, and force every seeded solve in a reduced search
+to fail. Cold retry recovered the entire cold result and rebuild.
+
+Defer enabling this strategy in #596. Reopen the numerical proposal
+when a seed or cold-recheck rule passes the unchanged 1e-9 reference
+on all supported versions, preserves both threshold decisions and
+rebuild evidence, and still saves work after rechecks. Proximity to a
+threshold alone would miss the worst discrepancy above.
+
 ### Source hashing in batches and saved sessions (#558)
 
 Run from the checkout root with `src` on `PYTHONPATH` in a dedicated
