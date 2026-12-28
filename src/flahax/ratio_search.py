@@ -16,6 +16,35 @@ from .steiner_context import historical_context
 from .ratio_search_evidence import constraint_violations, observed_limit
 
 
+def _delivery_identity(recipe):
+    # Compare the sampled mixture and policy, excluding solver diagnostics
+    # such as charge residuals from an independently initialized solve.
+    check = recipe["rounded_verification"]
+    fields = (
+        "delivery_basis",
+        "ingredients",
+        "mass_decimals",
+        "dose_decimals",
+        "counted_mmol_l",
+        "volume_litres",
+        "water_mass_kg",
+        "temperature_c",
+        "aqueous_totals_mol_kg",
+        "reference_charge_mol_kg",
+        "target_ph",
+        "ph_range",
+        "selected_phases",
+        "evaluated_ph",
+        "si_required_below",
+        "rounding_relative_tolerance",
+    )
+    return (
+        tuple(check.get(field) for field in fields),
+        recipe.get("stock_delivery"),
+        recipe.get("uncertainty_verification"),
+    )
+
+
 def search_ratio_recipe(
     *,
     strength_range,
@@ -211,12 +240,7 @@ def search_ratio_recipe(
     if recipe_options.get("batch_stability") is not None and not recipe.get("stable", False):
         result["status"] = "incomplete"
         return result
-    # A second pass at the same requested strength can still describe
-    # different delivered masses, solvent, stock doses or sample policy.
-    if any(
-        recipe.get(key) != selected.get(key)
-        for key in ("rounded_verification", "stock_delivery", "uncertainty_verification")
-    ):
+    if _delivery_identity(recipe) != _delivery_identity(selected):
         result["status"] = "incomplete"
         return result
     result["stable"] = recipe.get("stable", False)

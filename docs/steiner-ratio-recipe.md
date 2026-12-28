@@ -94,7 +94,7 @@ at its passing boundary and delivers about 1.72084752 mmol/L. At pH
 strict -0.3000001 cutoff. The design gives -0.29999604 and the adjacent
 failing rounded candidate gives -0.29996443. The search returns
 `incomplete` without a recipe if rebuilding the winner changes its
-rounded check, stock delivery or uncertainty assessment. These sampled
+mixture, sample policy, stock delivery or uncertainty assessment. These sampled
 results establish neither continuous stability nor physical verification.
 
 ## Strongest verified rounded candidate
