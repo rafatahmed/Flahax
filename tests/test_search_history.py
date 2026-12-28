@@ -28,7 +28,7 @@ def pair(repeats):
     )
 
 
-def reserve_result():
+def _reserve_result():
     result = found_ratio()
     result['recipe']['uncertainty_verification'] = dict(
         status='passed',
@@ -44,12 +44,12 @@ def reserve_result():
     return result
 
 
-def warm_profile():
+def _warm_profile():
     return dict(
         total=dict(solves=41696, newton_iterations=325936),
         scenarios=768,
         stages={'rebuild': {'scenarios': 128}},
-        result=reserve_result(),
+        result=_reserve_result(),
     )
 
 
@@ -108,11 +108,11 @@ class HistoryTests(unittest.TestCase):
                 history.compare(self.base, candidate)
 
     def test_reserve_has_its_own_warmup_counts_and_outcome_guard(self):
-        warm = warm_profile()
+        warm = _warm_profile()
         with (
             patch.object(history.reserve, '_compare', return_value=warm) as profile,
             patch.object(history, '_revision', return_value='a' * 40),
-            patch('flahax.planning_cli.execute', return_value=reserve_result()) as execute,
+            patch('flahax.planning_cli.execute', return_value=_reserve_result()) as execute,
         ):
             record = history.capture('reserve', 'runner', 3)
             profile.assert_called_once()
@@ -141,12 +141,12 @@ class HistoryTests(unittest.TestCase):
         self.assertGreater(row['work']['scenarios'], 0)
 
     def test_bad_last_reserve_sample_invalidates_the_record(self):
-        with patch.object(history.reserve, '_compare', return_value=warm_profile()):
-            for bad in (found_ratio(), reserve_result() | {'requested_strength_mmol_l': 2}):
+        with patch.object(history.reserve, '_compare', return_value=_warm_profile()):
+            for bad in (found_ratio(), _reserve_result() | {'requested_strength_mmol_l': 2}):
                 with (
                     patch(
                         'flahax.planning_cli.execute',
-                        side_effect=[reserve_result(), reserve_result(), bad],
+                        side_effect=[_reserve_result(), _reserve_result(), bad],
                     ) as execute,
                     self.assertRaises(history.budgets.SearchOutcomeError),
                 ):
@@ -168,7 +168,7 @@ class HistoryTests(unittest.TestCase):
             dict(planned_scenarios=129, scenario_count=129),
             dict(planned_scenarios=127, scenario_count=127),
         ):
-            warm = warm_profile()
+            warm = _warm_profile()
             result = warm['result']
             result['recipe']['uncertainty_verification'].update(change)
             with (
