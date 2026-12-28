@@ -96,6 +96,23 @@ class ResultViewTests(unittest.TestCase):
         cls.blocked['stages']['chemistry']['status'] = 'blocked'
         cls.blocked['warnings'].insert(0, 'chemistry: a phase forms; do not mix this recipe.')
 
+    def test_legacy_view_does_not_invent_preparation(self):
+        result = unbound_summary(self.summary)
+        del result['matrix']
+        self.assertEqual(screen(result, 0)[3].strip(), '')
+
+    def test_preparation_remains_visible_on_every_tab_at_minimum_size(self):
+        result = unbound_summary(self.summary)
+        result['matrix'] = assemble(
+            [finding('preparation', 'does_not_fit', 'too_many_tanks', 'Needs three tanks')]
+        )
+        result['status'] = result['matrix']['recipe']
+        for view in range(3):
+            self.assertIn(
+                'Recipe: ready | Preparation: does not fit',
+                screen(result, view, 80, 24, scroll=5)[3],
+            )
+
     def test_solubility_footer_never_claims_mixture_dissolution(self):
         for statuses, expected in [
             ([], 'not checked'),
@@ -214,7 +231,11 @@ class ResultViewTests(unittest.TestCase):
 
         ready = presentation_summary(self.summary)
         ready['status'] = 'ready'
+        ready['matrix'] = assemble([])
         self.assertIn('\x1b[92m', status_line(ready))
+        for state, colour in [('not_verified', '\x1b[93m'), ('does_not_fit', '\x1b[91m')]:
+            ready['matrix'] = assemble([finding('preparation', state, 'stock_check', 'Stock')])
+            self.assertIn(colour, status_line(ready))
         self.assertIn('\x1b[91m', status_line(self.blocked))
         self.assertIn('\x1b[93m', status_line(presentation_summary(self.summary)))
 

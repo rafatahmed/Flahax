@@ -10,6 +10,7 @@ from copy import deepcopy
 import json
 import tempfile
 from pathlib import Path
+from flahax.canonical_result import result_statuses
 from flahax.batch_request import BatchOptions, run_batch
 from flahax.report_html import render_report, render_batch_sheet
 from flahax.grower_sheet import render_mix_sheet
@@ -38,6 +39,22 @@ class IndependentReagentCapacityTests(IndependentReagentCase):
         self.assertAlmostEqual(schedule['dose_ml_last_fill'], total / 10)
         for render in (render_report, render_batch_sheet, render_mix_sheet):
             self.assertIn('10 fills total (9 refills)', render(summary))
+
+    def test_equipment_mismatch_suppresses_otherwise_valid_refills(self):
+        from flahax.result_wording import reagent_preparation_lines
+        from flahax.status_matrix import extend, finding
+
+        summary = deepcopy(self.summary)
+        self.assertEqual(summary['reagent_preparation']['status'], 'planned')
+        summary['matrix'] = extend(
+            summary['matrix'],
+            [
+                finding(
+                    'preparation', 'does_not_fit', 'stock_over_capacity', 'Tank A is too small.'
+                )
+            ],
+        )
+        self.assertEqual(reagent_preparation_lines(summary), [])
 
     def test_blocked_batch_has_no_reagent_preparation_schedule(self):
         summary = run_batch(
@@ -101,6 +118,8 @@ class IndependentReagentCapacityTests(IndependentReagentCase):
             [f['code'] for f in summary['matrix']['preparation']['findings']],
         )
         self.assertEqual(summary['statuses']['delivery'], 'blocked')
+        self.assertEqual(summary['statuses'], result_statuses(summary))
+        self.assertEqual(summary['statuses']['stock'], 'does_not_fit')
         self.assertEqual(summary['reagent_preparation']['status'], 'blocked')
         self.assertEqual(summary['stages']['reagent_preparation']['status'], 'blocked')
         self.assertNotIn('dose_ml_per_fill', summary['reagent_preparation'])

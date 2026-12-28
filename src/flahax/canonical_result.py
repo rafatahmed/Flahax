@@ -191,14 +191,17 @@ def result_statuses(summary):
         ph=(summary.get('ph') or {}).get('status', 'needs_input'),
         ec=(summary.get('ec') or {}).get('status', 'not_assessed'),
         stock='does_not_fit'
-        if stocks['required_tanks'] > stocks['available_tanks']
+        if preparation == 'does_not_fit'
+        or stocks['required_tanks'] > stocks['available_tanks']
         or any(not row['fits'] for row in stocks.get('equipment', {}).get('fit', ()))
         or any(row['status'] == 'exceeds' for row in summary['solubility'])
         else 'qualified'
         if preparation == 'fits'
         else 'requires_review',
         preparation=preparation,
-        delivery='not_validated',
+        delivery='blocked'
+        if (summary.get('reagent_preparation') or {}).get('status') == 'blocked'
+        else 'not_validated',
         physical='not_validated',
         overall=summary['status'],
     )

@@ -71,7 +71,7 @@ class RefineProgressTests(unittest.TestCase):
         original = joint_active_set.whole_mix_trial
         with (
             tempfile.TemporaryDirectory() as temp,
-            contextlib.redirect_stdout(io.StringIO()),
+            contextlib.redirect_stdout(io.StringIO()) as stdout,
             patch.object(joint_active_set, 'whole_mix_trial', observe),
         ):
             out = Path(temp) / 'batch'
@@ -89,9 +89,26 @@ class RefineProgressTests(unittest.TestCase):
                     str(out),
                 ]
             )
+            pages = {
+                name: (out / name).read_text(encoding='utf-8')
+                for name in ('report.html', 'batch-sheet.html')
+            }
             summary = json.loads((out / 'summary.json').read_text(encoding='utf-8'))
         self.assertEqual(code, 0)
         self.assertEqual(summary['status'], 'ready')
+        headline = 'Recipe: within accepted ranges | Preparation: not verified'
+        self.assertIn(headline, stdout.getvalue())
+        for filename in ('report.html', 'batch-sheet.html'):
+            self.assertIn(headline, pages[filename])
+        self.assertIn('candidate', summary['status_explanations'])
+        basis = summary['matrix']['basis']
+        self.assertFalse(basis['strict_targets_met'])
+        self.assertTrue(basis['targets_met_with_ranges'])
+        self.assertEqual(len(basis['accepted_by_range']), 6)
+        self.assertEqual(basis['candidate_status'], 'requires_review')
+        self.assertFalse(basis['joint_accepted'])
+        self.assertEqual(summary['statuses']['preparation'], 'not_verified')
+        self.assertEqual(summary['statuses']['physical'], 'not_validated')
         joint = summary['ph']['selected']['joint']
         self.assertEqual(joint['reason'], 'first_order_stationarity')
         self.assertLessEqual(joint['stationarityResidual'], 1e-7)

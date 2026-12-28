@@ -20,8 +20,6 @@ from .nitrogen import ammonium_allowance_preset
 from .nutrient_acceptance import TRACE_SODIUM_MG_PER_L
 from .ph_adjustment import REAGENTS
 from .ph_adjustment import catalogue_ph_reagents, nutrient_salts
-from .result_wording import reagent_preparation
-from .status_matrix import extend, finding
 from .sonneveld import design_targets
 from .stock_volumes import prepare_stocks
 from .water_input import blend, read_water
@@ -530,6 +528,7 @@ def run_batch(options):
         tank_capacities_litres=options.tank_capacities,
         requested_ec_ms_cm=options.ec,
         incidental_amounts=_incidental_amounts(options, targets),
+        stock_volumes=dict(asdict(volumes), mode=options.mode) if volumes is not None else None,
     )
     if target_design is not None:
         summary['sonneveld_target_design'] = target_design
@@ -552,35 +551,6 @@ def run_batch(options):
         if warning not in summary['warnings']:
             summary['warnings'].append(warning)
 
-    if volumes is not None:
-        summary['volumes'] = dict(asdict(volumes), mode=options.mode)
-        summary['reagent_preparation'] = reagent_preparation(summary)
-        preparation = summary['reagent_preparation']
-        if preparation and preparation['status'] == 'blocked':
-            summary['matrix'] = extend(
-                summary['matrix'],
-                [
-                    finding(
-                        'preparation',
-                        'does_not_fit',
-                        'reagent_preparation_blocked',
-                        preparation['message'],
-                    )
-                ],
-            )
-            summary['status'] = summary['matrix']['recipe']
-            summary['statuses'].update(
-                overall=summary['status'],
-                preparation=summary['matrix']['preparation']['state'],
-                delivery='blocked',
-            )
-            summary['stages']['reagent_preparation'] = dict(
-                status='blocked',
-                error_code=None,
-                message=preparation['message'],
-                required_inputs=[],
-            )
-            summary['warnings'].append('reagent_preparation: ' + preparation['message'])
     weighed = {p['name'] for t in summary['tanks']['tanks'] for p in t['products']}
     summary['product_notes'] = {
         r['name']: list(

@@ -9,6 +9,8 @@ reported against the required grouping, a mismatch is explained, and
 equipment is never changed or assumed without saying so.
 """
 
+from contextlib import redirect_stdout
+from io import StringIO
 import json
 import tempfile
 import unittest
@@ -110,7 +112,7 @@ class DeclaredCapacityTests(unittest.TestCase):
 
 class EquipmentFlagTests(unittest.TestCase):
     def test_the_command_takes_tank_count_and_capacities(self):
-        with tempfile.TemporaryDirectory() as temp:
+        with tempfile.TemporaryDirectory() as temp, redirect_stdout(StringIO()) as output:
             out = Path(temp) / 'batch'
             code = main(
                 [
@@ -132,6 +134,8 @@ class EquipmentFlagTests(unittest.TestCase):
             )
             # The 5 L tank cannot hold the stock: a preparation finding, the recipe is not blocked.
             self.assertEqual(code, 0)
+            self.assertIn('Preparation: does not fit', output.getvalue())
+            self.assertIn('Diagnostic quantities only', output.getvalue())
             summary = json.loads((out / 'summary.json').read_text())
         self.assertEqual(summary['matrix']['preparation']['state'], 'does_not_fit')
         self.assertIn(

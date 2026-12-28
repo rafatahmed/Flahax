@@ -16,6 +16,7 @@ from .report_format import (
     text,
 )
 from .result_wording import (
+    decision_style,
     diagnostic_reason,
     matrix_lines,
     STATUS_TEXT,
@@ -193,11 +194,12 @@ def render_report(summary):
     """Self-contained HTML report from ``summarize_batch``."""
     verify_summary(summary)
     s, f = summary, summary['formulation']
-    css, line = STATUS_TEXT[s['status']]
+    css = decision_style(s)
+    line = STATUS_TEXT[s['status']][1]
     plan_note = review_reason(s) if s['status'] == 'requires_review' else STATUS_WORDS[s['status']]
     matrix_html = (
-        '<ul>' + ''.join(f'<li>{text(m)}</li>' for m in matrix_lines(s)) + '</ul>'
-        if matrix_lines(s)
+        '<ul>' + ''.join(f'<li>{text(m)}</li>' for m in matrix_lines(s, paired=True)) + '</ul>'
+        if matrix_lines(s, paired=True)
         else ''
     )
     ph, chem, ec, tanks = s['ph'], s['chemistry'], s['ec'], s['tanks']
@@ -219,7 +221,7 @@ def render_report(summary):
         )
         + '</p>'
         '<div class="cards">'
-        + _card('Plan', s['status'].replace('_', ' '), plan_note)
+        + _card('Recipe', s['status'].replace('_', ' '), plan_note)
         + _card(
             'Targets met',
             'No' if missed else 'Yes',
@@ -602,7 +604,8 @@ def render_batch_sheet(summary):
     s, tanks = summary, summary['tanks']
     reason = diagnostic_reason(s)
     blocked = reason is not None
-    css, line = STATUS_TEXT[s['status']]
+    css = decision_style(s)
+    line = STATUS_TEXT[s['status']][1]
     if s['status'] == 'requires_review':
         line = review_reason(s)
     litres, ratio = s['batch_litres'], tanks['injection_ratio']
@@ -642,7 +645,9 @@ def render_batch_sheet(summary):
         f'{text(s["flahax_version"])} '
         f'&middot; {number(litres, 0)} L final solution</div>'
         f'<div class="box {css}"><b>{text(STATUS_WORDS[s["status"]].capitalize())}.</b> '
-        f'{text(line)}' + ''.join(f'<br>{text(m)}' for m in matrix_lines(s)) + '</div>'
+        f'{text(line)}'
+        + ''.join(f'<br>{text(m)}' for m in matrix_lines(s, paired=True))
+        + '</div>'
         f'<div class="box"><b>Water:</b> {text(s["water_label"])}</div>'
         f'<h2>{"Diagnostic quantities — do not prepare" if blocked else "Weigh and dissolve"}</h2>'
         '<table><thead><tr><th>Tank</th><th>Product</th>'

@@ -209,7 +209,7 @@ def _joined(findings):
     return '; '.join([*(m.removesuffix('.') for m in messages[:-1]), messages[-1]])
 
 
-def matrix_rows(summary):
+def matrix_rows(summary, *, paired=False):
     """The status matrix as (line, tone) pairs: one per recipe cell that has
     findings and always the preparation verdict; empty without a matrix.
     """
@@ -224,7 +224,7 @@ def matrix_rows(summary):
             messages = _joined(entry['findings'])
             rows.append((f'{label}: {word} - {messages}', _TONES[entry['state']]))
     prep = matrix['preparation']
-    line = f'Preparation: {PREPARATION_WORDS[prep["state"]]}'
+    line = decision_line(summary) if paired else f'Preparation: {PREPARATION_WORDS[prep["state"]]}'
     if prep['findings']:
         line += ' - ' + _joined(prep['findings'])
     if (summary.get('tanks') or {}).get('available_tanks_declared') is False and (
@@ -257,6 +257,27 @@ def diagnostic_reason(summary):
     return None
 
 
+def decision_line(summary):
+    """Keep the recipe and equipment verdicts together, even in short views."""
+    matrix = summary.get('matrix') or {}
+    if not matrix:
+        return ''
+    recipe = _CELL_WORDS[matrix['recipe']]
+    if matrix['recipe'] == 'ready' and matrix.get('basis', {}).get('accepted_by_range'):
+        recipe = 'within accepted ranges'
+    prep = PREPARATION_WORDS[matrix['preparation']['state']]
+    return f'Recipe: {recipe} | Preparation: {prep}'
+
+
+def decision_style(summary):
+    """A complete calculation alone cannot make the preparation green."""
+    if diagnostic_reason(summary):
+        return 'stop'
+    if (summary.get('matrix') or {}).get('preparation', {}).get('state') == 'not_verified':
+        return 'warn'
+    return STATUS_TEXT[summary['status']][0]
+
+
 def matrix_summary(summary):
     """One line with the state of every cell and the preparation verdict;
     empty without a matrix.
@@ -286,9 +307,9 @@ def matrix_tone(summary):
     return 'warn' if _TONES[matrix['recipe']] == 'warn' else None
 
 
-def matrix_lines(summary):
+def matrix_lines(summary, *, paired=False):
     """The lines of ``matrix_rows`` without their tone."""
-    return [line for line, _ in matrix_rows(summary)]
+    return [line for line, _ in matrix_rows(summary, paired=paired)]
 
 
 def review_reason(summary):
@@ -366,6 +387,14 @@ def status_explanations(summary):
     acceptance flags.
     """
     explanations = {}
+    matrix = summary.get('matrix') or {}
+    basis = matrix.get('basis') or {}
+    if basis.get('candidate_status') == 'requires_review' and matrix['recipe'] == 'ready':
+        explanations['candidate'] = (
+            'The candidate review used strict criteria. The final recipe passed the '
+            'selected nutrient ranges and incidental limits. Equipment fit and physical '
+            'validation are assessed separately.'
+        )
     numerical = (summary.get('statuses') or {}).get('numerical')
     if numerical == 'stationary_point':
         explanations['numerical'] = (
@@ -571,6 +600,8 @@ def reagent_preparation_lines(summary):
         return []
     if plan['status'] == 'blocked':
         return [plan['message']]
+    if diagnostic_reason(summary):
+        return []
     lines = [
         f'Total reagent for this batch: {millilitres(plan["total_dose_ml"])} mL.',
         f'Each full fill: add {millilitres(plan["dose_ml_per_fill"])} mL to water '

@@ -23,7 +23,14 @@ from .inputs import finite
 from .irrigation_ec import QUALIFIER, calculate_ec_from_totals
 from .nutrient_acceptance import excused_rows, review_rows
 from .requirement_fit import RELATIVE_TOLERANCE, ZERO_TARGET_TOLERANCE_MG_PER_L, met
-from .result_wording import extra_tank_note, requested_ec_note, status_explanations
+from .result_wording import (
+    extra_tank_note,
+    requested_ec_note,
+    status_explanations,
+    reagent_preparation,
+    inside_range,
+    missed_target,
+)
 from .saturation_policy import assess_saturation, risk_warnings
 from .status_matrix import assemble, extend, finding
 from .stock_solubility import (
@@ -722,6 +729,49 @@ def _bind_identity(summary, canonical, recipe, state):
         )
 
 
+def _apply_reagent_preparation(summary, volumes):
+    """Include reagent capacity before deriving any component statuses."""
+    if volumes is not None:
+        summary['volumes'] = volumes
+        summary['reagent_preparation'] = reagent_preparation(summary)
+        preparation = summary['reagent_preparation']
+        if preparation and preparation['status'] == 'blocked':
+            summary['matrix'] = extend(
+                summary['matrix'],
+                [
+                    finding(
+                        'preparation',
+                        'does_not_fit',
+                        'reagent_preparation_blocked',
+                        preparation['message'],
+                    )
+                ],
+            )
+            summary['stages']['reagent_preparation'] = dict(
+                status='blocked',
+                error_code=None,
+                message=preparation['message'],
+                required_inputs=[],
+            )
+            summary['warnings'].append('reagent_preparation: ' + preparation['message'])
+
+
+def _decision_basis(summary):
+    """Distinguish strict candidate diagnostics from weighed recipe acceptance."""
+    formulation = summary['formulation']
+    selected = (summary.get('ph') or {}).get('selected') or {}
+    inside = inside_range(summary)
+    misses = [row['symbol'] for row in formulation['rows'] if missed_target(row)]
+    return dict(
+        strict_targets_met=formulation['targets_met'],
+        targets_met_with_ranges=all(symbol in inside for symbol in misses),
+        accepted_by_range=[symbol for symbol in misses if symbol in inside],
+        incidental_allowances=[row['symbol'] for row in summary['assumed_limits']],
+        candidate_status=selected.get('status'),
+        joint_accepted=(selected.get('joint') or {}).get('accepted'),
+    )
+
+
 def summarize_batch(
     workflow,
     products,
@@ -735,6 +785,7 @@ def summarize_batch(
     tank_capacities_litres=None,
     requested_ec_ms_cm=None,
     incidental_amounts=None,
+    stock_volumes=None,
 ):
     """Plain data for a grower report and batch sheet.
 
@@ -1022,6 +1073,8 @@ def summarize_batch(
     )
 
     _apply_stage_evidence(summary, workflow, stages)
+    _apply_reagent_preparation(summary, stock_volumes)
+    summary['matrix']['basis'] = _decision_basis(summary)
     summary['statuses'] = result_statuses(summary)
     summary['status_explanations'] = status_explanations(summary)
     _bind_identity(summary, canonical, recipe, state)
