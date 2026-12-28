@@ -63,7 +63,39 @@ This sensitivity holds rounded analytical nutrient totals fixed while imposing e
 
 At 6.30 the 11.392 mmol/L mixture passes the monetite point check, but it fails at 6.32. Likewise, the 1.94968 mmol/L mixture passes the hydroxyapatite point check but fails at 6.32. At 1.8 mmol/L the rounded mixture passes all three selected mineral checks over the stated grid.
 
-The ordinary full-precision recipe remains available alongside rounded_verification. Command exit zero indicates successful calculation; inspect rounded_verification.status to determine whether the requested checks passed.
+### Which recipe did the check assess?
+
+For a fixed strength, read the returned recipe directly. For a search,
+read the search status first and use its `recipe` when present. An
+incomplete search can still report a candidate. A successful command
+exit alone says nothing about whether that candidate passed.
+
+* `recipe.numerical_decision` names the check whose `status` controls
+  numerical acceptance. It is null for a design without delivery checks.
+* `recipe.rounded_verification.ingredients` gives the actual nominal
+  grams assessed. Use the same record's `counted_mmol_l`, final volume,
+  water mass, temperature, target pH, selected phases, sampled pH values
+  and strict SI limit. Keep the recipe's water and product analyses
+  when reconstructing a batch.
+* With direct weighing, `mass_decimals` applies to grams. For stocks,
+  `dose_decimals` applies to the mL doses in `stock_delivery.stocks`.
+  The listed effective grams already incorporate dose rounding.
+* With uncertainty, `uncertainty_verification` controls the numerical
+  decision. A nominal pass alone is insufficient. Required evidence
+  and stability checks still apply separately.
+* `recipe.ingredients_basis` labels `recipe.ingredients` as the
+  full-precision analytical design. Its strength and chemistry remain
+  available at the recipe level. Substituting those grams can reverse
+  a decision.
+
+For example, the shipped Steiner search requests about 1.72086120 mmol/L
+at its passing boundary and delivers about 1.72084752 mmol/L. At pH
+6.32 the rounded hydroxylapatite SI is about -0.30002123, below the
+strict -0.3000001 cutoff. The design gives -0.29999604 and the adjacent
+failing rounded candidate gives -0.29996443. The search returns
+`incomplete` without a recipe if rebuilding the winner changes its
+mixture, sample policy, stock delivery or uncertainty assessment. These sampled
+results establish neither continuous stability nor physical verification.
 
 ## Strongest verified rounded candidate
 

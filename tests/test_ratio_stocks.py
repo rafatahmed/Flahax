@@ -55,6 +55,9 @@ class RatioStockTests(unittest.TestCase):
         check = result["rounded_verification"]
         self.assertEqual(check["status"], "passed")
         self.assertEqual(check["delivery_basis"], "rounded_stock_doses")
+        self.assertEqual(result["numerical_decision"], "uncertainty_verification")
+        self.assertEqual(check["dose_decimals"], STOCKS["dose_decimals"])
+        self.assertIsNone(check["mass_decimals"])
         potassium = 0
         for stock, ingredient in zip(result["stock_delivery"]["stocks"], check["ingredients"]):
             self.assertAlmostEqual(

@@ -11,9 +11,38 @@ import math
 from .delivery_contracts import DeliveryError
 from .inputs import number
 from .progress import report
-from .ratio_recipe import RATIO_INPUT, plan_ratio_recipe
+from .ratio_recipe import RATIO_INPUT, _numerical_decision, plan_ratio_recipe
 from .steiner_context import historical_context
 from .ratio_search_evidence import constraint_violations, observed_limit
+
+
+def _delivery_identity(recipe):
+    # Compare the sampled mixture and policy, excluding solver diagnostics
+    # such as charge residuals from an independently initialized solve.
+    check = recipe["rounded_verification"]
+    fields = (
+        "delivery_basis",
+        "ingredients",
+        "mass_decimals",
+        "dose_decimals",
+        "counted_mmol_l",
+        "volume_litres",
+        "water_mass_kg",
+        "temperature_c",
+        "aqueous_totals_mol_kg",
+        "reference_charge_mol_kg",
+        "target_ph",
+        "ph_range",
+        "selected_phases",
+        "evaluated_ph",
+        "si_required_below",
+        "rounding_relative_tolerance",
+    )
+    return (
+        tuple(check.get(field) for field in fields),
+        recipe.get("stock_delivery"),
+        recipe.get("uncertainty_verification"),
+    )
 
 
 def search_ratio_recipe(
@@ -88,7 +117,7 @@ def search_ratio_recipe(
                 "constraint_violations": [],
             }
             return status
-        check = recipe.get("uncertainty_verification", recipe["rounded_verification"])
+        check = recipe[_numerical_decision(recipe)]
         status = check["status"]
         if recipe_options.get("stock_evidence") is not None and not recipe.get("verified", False):
             if status == "passed":
@@ -147,6 +176,8 @@ def search_ratio_recipe(
         "status": "incomplete"
         if incomplete
         else ("found" if best is not None else "no_feasible_candidate_found"),
+        "requested_strength_mmol_l": None,
+        "recipe": None,
         "strength_range": [low, high],
         "strength_tolerance": tolerance,
         "saturation_margin": saturation_margin,
@@ -157,8 +188,6 @@ def search_ratio_recipe(
         "evaluations": [{"strength_mmol_l": x, **row} for x, row in sorted(evaluated.items())],
         "transition_brackets": brackets,
         "search_cap_reached": False,
-        "requested_strength_mmol_l": None,
-        "recipe": None,
         "verified": False,
         "stable": False,
         "verification_status": "unverified",
@@ -197,15 +226,12 @@ def search_ratio_recipe(
         )
     if best is None:
         return result
-    strength, _ = best
+    strength, selected = best
     # Reconstruct again so a cached verdict is not the delivery
     # evidence.
     report('rebuilding the strongest recipe')
     recipe = plan_ratio_recipe(counted_mmol_l=strength, **recipe_options)
-    if (
-        recipe.get("uncertainty_verification", recipe["rounded_verification"])["status"]
-        != "passed"
-    ):
+    if recipe[_numerical_decision(recipe)]["status"] != "passed":
         result["status"] = "incomplete"
         return result
     if recipe_options.get("stock_evidence") is not None and not recipe.get("verified", False):
@@ -214,10 +240,13 @@ def search_ratio_recipe(
     if recipe_options.get("batch_stability") is not None and not recipe.get("stable", False):
         result["status"] = "incomplete"
         return result
+    if _delivery_identity(recipe) != _delivery_identity(selected):
+        result["status"] = "incomplete"
+        return result
     result["stable"] = recipe.get("stable", False)
     result["verified"] = recipe.get("verified", False)
     result["verification_status"] = "verified" if result["verified"] else "unverified"
-    maxima = recipe.get("uncertainty_verification", recipe["rounded_verification"])["phase_maxima"]
+    maxima = recipe[_numerical_decision(recipe)]["phase_maxima"]
     phase = max(maxima, key=lambda name: maxima[name]["si"])
     result.update(
         requested_strength_mmol_l=strength,
