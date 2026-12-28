@@ -12,6 +12,8 @@ always agree.
 
 from .float_sum import float_sum
 from .result_wording import (
+    decision_line,
+    decision_style,
     diagnostic_reason,
     matrix_summary,
     matrix_tone,
@@ -35,7 +37,6 @@ from .grower_sheet import (
 from .mix_tui import MIN_HEIGHT, MIN_WIDTH, SMALL, cut, paint, wrap
 
 VIEWS = ('Tanks', 'Nutrients', 'Notes')
-STATUS_STYLE = {'ready': 'ok', 'requires_review': 'warn', 'blocked': 'error'}
 KEYS = 'Tab Next view   {up}{down} Scroll   Q Quit'
 COLUMNS = (('Nutrient', 7), ('Target', 8), ('From water', 10), ('Required', 8))
 COLUMNS += (('Achieved', 8), ('Final', 8), ('Diff', 18))
@@ -270,12 +271,14 @@ def results_lines(summary, view, width, height, scroll, g, output, message=None)
     status = STATUS_WORDS[summary['status']]
     used = float_sum(len(t) for t, _ in tabs)
     tabs.append((' ' * max(1, usable - used - len(status) - 2), None))
-    tabs.append((status, STATUS_STYLE[summary['status']]))
+    style = decision_style(summary)
+    tone = 'error' if style == 'stop' else style
+    tabs.append((status, tone))
     lines = [
         paint([(title + __version__.rjust(max(1, usable - len(title))), 'accent')], usable, g),
         paint([('  ' + g['h'] * (usable - 4), 'accent')], usable, g),
         paint(tabs, usable, g),
-        '',
+        paint([('  ' + decision_line(summary), tone)], usable, g),
     ]
     card_width = min(usable - 2, 76)
     if view == 0:

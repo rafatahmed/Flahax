@@ -18,6 +18,7 @@ recipe that is weighed.
 import re
 
 from .result_wording import (
+    decision_style,
     diagnostic_reason,
     difference_text,
     matrix_lines,
@@ -396,10 +397,12 @@ def render_mix_sheet(summary, depth=1):
     s, volumes = summary, summary.get('volumes')
     reason = diagnostic_reason(s)
     blocked = reason is not None
-    css = {'ready': 'ok', 'requires_review': 'warn', 'blocked': 'stop'}[s['status']]
+    css = decision_style(s)
     supplied = volumes['irrigation_litres'] if volumes else s['batch_litres']
     notes = ''.join(f'<li>{text(readable(w))}</li>' for w in unlisted_reasons(s))
-    matrix_items = ''.join(f'<li>{text(readable(line))}</li>' for line in matrix_lines(s))
+    matrix_items = ''.join(
+        f'<li>{text(readable(line))}</li>' for line in matrix_lines(s, paired=True)
+    )
     head = (
         f'<h1>{text(s["title"])}</h1><div class="meta">FlahaX {text(s["flahax_version"])} '
         f'&middot; '

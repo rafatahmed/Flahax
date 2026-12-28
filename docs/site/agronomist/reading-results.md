@@ -32,6 +32,25 @@ A nutrient target counts as met within 1e-05 of the target (relative), or within
 for a declared zero. These are numerical comparison limits, not agronomic allowances. The
 report prints them, and `summary.json` records them in `formulation.match_criterion`.
 
+### Reading the recipe and preparation together
+
+In `summary.json`, `status` and `statuses.overall` describe the recipe
+only. Read `matrix.recipe` alongside `matrix.preparation.state`. A
+`ready` recipe can still have `not_verified` preparation. If preparation
+is `does_not_fit`, the quantities are diagnostic only. Check the
+preparation findings before changing equipment. A successful calculation
+does not establish physical validation.
+
+`matrix.basis` separates strict nutrient matches from targets accepted
+within ranges. `accepted_by_range` lists the affected nutrients and
+`incidental_allowances` identifies the entries explained in
+`assumed_limits`. The original reagent candidate status and joint
+acceptance flag describe a search step. The matrix applies the selected
+rules to the final recipe including the reagent. Older summaries may
+lack this basis.
+
+### Batch options
+
 | Option | Meaning | Default |
 |---|---|---|
 | `--water` | `ro` (no ions) or a water-analysis JSON file (below) | required |
