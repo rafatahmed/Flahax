@@ -375,6 +375,15 @@ def plan_ratio_recipe(
     )
 
 
+def _numerical_decision(recipe):
+    """Name the controlling numerical check, if delivery was assessed."""
+    if "uncertainty_verification" in recipe:
+        return "uncertainty_verification"
+    if "rounded_verification" in recipe:
+        return "rounded_verification"
+    return None
+
+
 def _finish_recipe(
     result,
     ph_range,
@@ -477,4 +486,14 @@ def _finish_recipe(
         "Steiner (1961): " + warning["message"]
         for warning in result["historical_context"]["warnings"]
     )
-    return result
+    # Keep one authoritative delivery vector ahead of the design, even
+    # when the nominal check failed or the uncertainty grid is incomplete.
+    output = {
+        "numerical_decision": _numerical_decision(result),
+        "ingredients_basis": "analytical_design",
+    }
+    if phases is not None:
+        output["rounded_verification"] = result.pop("rounded_verification")
+    if uncertainty is not None:
+        output["uncertainty_verification"] = result.pop("uncertainty_verification")
+    return {**output, **result}
