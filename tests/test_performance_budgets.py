@@ -71,6 +71,8 @@ class PerformanceBudgetTests(unittest.TestCase):
         budgets = json.loads(pb.BUDGETS.read_text(encoding='utf-8'))
         counts = pb.measure_counts()
         counts.update(pb.measure_search_counts())
+        # Preserve per-platform observations in the CI worker logs.
+        print('Tomato work:', {k: v for k, v in counts.items() if k.startswith(pb.SEARCH + '.')})
         first = pb.run_process(1)[0]
         counts['import.flahax_modules'] = first['flahax_modules_after_import']
         counts['first_call.flahax_modules'] = first['flahax_modules_after_first_call']
@@ -78,6 +80,23 @@ class PerformanceBudgetTests(unittest.TestCase):
             {'counts': counts, 'timings': {}}, {**budgets, 'timings_relative_median': {}}
         )
         self.assertEqual(failures, [])
+
+    def test_tomato_budget_rejects_pre_603_work(self):
+        old = dict(
+            joint_iterations=14,
+            joint_evaluations=180,
+            charge_gradients=103,
+            solves=330,
+            newton_iterations=3858,
+            refinements=2,
+        )
+        counts = {f'{pb.SEARCH}.{name}': value for name, value in old.items()}
+        ceilings = json.loads(pb.BUDGETS.read_text(encoding='utf-8'))['counts']
+        failures, _ = pb.compare(
+            {'counts': counts}, {'counts': {name: ceilings[name] for name in counts}}
+        )
+        for metric in ('joint_evaluations', 'charge_gradients', 'solves', 'newton_iterations'):
+            self.assertTrue(any(f'{pb.SEARCH}.{metric}:' in error for error in failures), failures)
 
     def test_a_count_over_its_ceiling_fails(self):
         budgets = {'counts': {'a': 10}}

@@ -262,6 +262,13 @@ Only subsequent uninstrumented executions enter the samples. Each timed
 result must pass the same outcome checks as #572. Counts describe the
 warm-up, not a sum over timed repetitions.
 
+For reserve records, `reserve_rebuild_passed` means each timed result
+matched the independently traced warm-up after timing. The selected
+recipe must pass uncertainty verification and complete its scenario
+plan within the input cap. Intermediate candidates may fail. Earlier
+reserve records marked `rounded_passed` lack this evidence and must
+be recorded again for comparison. Standard histories are unchanged.
+
 A minimum of three samples gives a median and range. With at least ten
 samples, p90 is the observation at rank `ceil(0.9 * n)` in ascending order.
 Below ten, p90 is null. Even ten is a noisy tail estimate. Compare work
@@ -641,6 +648,28 @@ against a 2e-12 tolerance. The 150 solves outside joint search remained.
 Steiner used 3,905 solves, 63,541 Newton iterations and 50 strength
 evaluations both times. Its median rose 0.039 s. Run order and host
 variation limit timing conclusions. Neither ambition is a timing gate.
+
+#### Tomato work ceilings after #603 (#614)
+
+Run `python -m tools.performance_budgets check --output build/work.json`
+with `PYTHONPATH=src`. The existing budget test also records Tomato
+counts in the CI worker log. At `ea554c65` Windows CPython 3.11 through
+3.14 agreed on every count. Keep the search allowance of 10% rounded
+up or two extra units, whichever is larger, for numerical variation.
+Only the Tomato limits below supersede the original budget recording.
+
+| Metric | Before #603 | Measured | Ceiling |
+|---|---:|---:|---:|
+| Joint evaluations | 180 | 76 | 84 |
+| Charge gradients | 103 | 59 | 65 |
+| Solves | 330 | 226 | 249 |
+| Newton iterations | 3,858 | 2,413 | 2,655 |
+| Refinements | 2 | 1 | 3 |
+| Joint iterations | 14 | 14 | 16 |
+
+The earlier workload now exceeds four ceilings. Refinement count
+alone cannot distinguish the two paths. The joint iteration limit
+is unchanged. No timing threshold is added.
 
 #### Batch controls
 

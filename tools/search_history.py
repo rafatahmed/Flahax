@@ -39,7 +39,7 @@ METRICS = {
 OUTCOMES = {
     TOMATO: ('ready', 'first_order_stationarity'),
     STANDARD: ('found', 'rounded_passed'),
-    RESERVE: ('found', 'rounded_passed'),
+    RESERVE: ('found', 'reserve_rebuild_passed'),
 }
 
 
@@ -52,17 +52,42 @@ def _revision():
     return git('rev-parse', 'HEAD')
 
 
+def _verified_reserve(result, cap, warm):
+    """Check the selected rebuild outside the timed interval."""
+    budgets._verified_ratio(result)
+    check = result['recipe'].get('uncertainty_verification')
+    budgets._require_status(RESERVE, check, 'passed')
+    required = check.get('required_scenarios')
+    planned = check.get('planned_scenarios')
+    completed = check.get('scenario_count')
+    assumptions = check.get('assumptions')
+    if (
+        not isinstance(assumptions, dict)
+        or assumptions.get('max_scenarios') != cap
+        or check.get('failed_checks') != []
+        or any(
+            type(n) is not int
+            for n in (required, planned, completed, assumptions['max_scenarios'])
+        )
+        or not 0 < required <= planned == completed <= cap
+        or completed != warm['stages']['rebuild']['scenarios']
+    ):
+        raise budgets.SearchOutcomeError('Incomplete reserve scenario coverage')
+    if result != warm['result']:
+        raise budgets.SearchOutcomeError('Timed reserve result differs from the verified rebuild')
+
+
 def _reserve(repeats):
     from flahax.planning_cli import execute
 
     path = budgets.ROOT / reserve.search.EXAMPLES['reserve']
     payload = json.loads(path.read_text(encoding='utf-8'))
     # The warm-up verifies complete ordinary/profiled equality (#575).
-    warm = reserve._compare(deepcopy(payload))
+    warm = reserve._compare(deepcopy(payload), include_result=True)
     samples = []
     for _ in range(repeats):
         result = budgets._time_call(samples, execute, 'ratio', deepcopy(payload))
-        budgets._verified_ratio(result)
+        _verified_reserve(result, payload['uncertainty']['max_scenarios'], warm)
     return {
         RESERVE: dict(
             inputs=payload,

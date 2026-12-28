@@ -141,7 +141,7 @@ def _trace(payload, counts):
     return result, rows, candidates, len(water_inputs), len(mixtures)
 
 
-def _compare(payload):
+def _compare(payload, *, include_result=False):
     from flahax.planning_cli import execute
 
     before = perf_counter_ns()
@@ -176,6 +176,7 @@ def _compare(payload):
         distinct_water_inputs=waters,
         distinct_mixtures=mixtures,
         matched_ordinary=True,
+        **({'result': result} if include_result else {}),
         ordinary_ns=ordinary_ns,
         profiled_ns=profiled_ns,
     )
