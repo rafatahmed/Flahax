@@ -671,6 +671,35 @@ The earlier workload now exceeds four ceilings. Refinement count
 alone cannot distinguish the two paths. The joint iteration limit
 is unchanged. No timing threshold is added.
 
+#### Reusing the initial mixed pH
+
+The chemistry stage already solves the unadjusted mixture. The coupled
+planner reconstructs its own candidate and can reuse a copy of that
+state once, only when the ordered molal totals, charge residual,
+temperature, carbon boundary and phase sequence match exactly. A
+different first mix consumes the opportunity too. All refits and final
+checks still solve independently.
+
+For the standard RO Tomato batch, the repeated root at pH
+4.879376143217087 cost 30 solves and 247 Newton iterations. Windows
+CPython 3.11 through 3.14 agreed on these counts against `e85dc956`.
+The two ceilings below replace the corresponding ceilings above using
+the same 10% allowance. Other budgets stay unchanged.
+
+| Metric | Before | After | Ceiling |
+|---|---:|---:|---:|
+| Equilibrium solves | 226 | 196 | 216 |
+| Newton iterations | 2,413 | 2,166 | 2,383 |
+
+For elapsed time, run the `tools.performance_budgets` Tomato input
+through `run_batch` in separate persistent processes, one per revision.
+On Windows CPython 3.14, two runs each warmed both processes once and
+alternated execution order for 12 pairs. The median of all 24 calls
+per revision fell from 3.757 to 3.730 seconds. The change was faster
+in 18 pairs, but ranges overlapped (3.446-4.344 and 3.040-4.056 seconds).
+The work reduction is reproducible. The local timings do not establish
+a general speedup.
+
 #### Batch controls
 
 Use the standard Tomato inputs from `tools.performance_budgets` and

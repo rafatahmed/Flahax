@@ -6,6 +6,7 @@
 orchestration.
 """
 
+from copy import deepcopy
 from dataclasses import dataclass, field
 from decimal import Decimal
 import math
@@ -177,6 +178,11 @@ def _dose_totals(doses, materials, products):
     return catalogue_dose_totals(
         doses, materials={n: m for n, m in materials.items() if n in doses}, products=products
     )
+
+
+def _mix_inputs(totals, *, residual_charge, temperature_c, carbon_boundary, phases):
+    """Snapshot the exact ordered inventory and calculated-pH inputs."""
+    return tuple(totals.items()), residual_charge, temperature_c, carbon_boundary, tuple(phases)
 
 
 def _ph_arguments(config):
@@ -492,12 +498,14 @@ def plan_fertilizer_workflow(
     )
     if equilibrium is not None and equilibrium.get('water_balance') is not None:
         required = required[1:]  # the balanced record carries its own analytical totals
+    initial_inputs = None
     if not missing('chemistry', equilibrium, required):
         if recipe is None:
             stages['chemistry'] = WorkflowStage('needs_input', required_inputs=('final_volume',))
         else:
 
             def chemical_states():
+                nonlocal initial_inputs
                 materials, records = {}, {}
                 config = equilibrium
                 mass = _positive(config['water_mass_kg'], 'water_mass_kg')
@@ -611,6 +619,7 @@ def plan_fertilizer_workflow(
                     totals[basis] = totals.get(basis, 0) + amount
                 kwargs['residual_charge'] = balance.residual_charge_eq if balance else 0.0
                 mixed = calculate_equilibrium_ph(totals, **kwargs)
+                initial_inputs = _mix_inputs(totals, **kwargs)
                 return {
                     'water': water_state,
                     'mixed': mixed,
@@ -800,7 +809,10 @@ def plan_fertilizer_workflow(
             mass = equilibrium['water_mass_kg']
             kwargs = _ph_arguments(equilibrium)
 
+            kwargs['residual_charge'] = stages['chemistry'].value['residual_charge_eq']
+
             def mix(candidate):
+                nonlocal initial_inputs
                 doses = {}
                 for salt in final_solution_recipe(candidate, final_volume).salts:
                     doses[salt.name] = doses.get(salt.name, 0) + salt.mass.value / mass
@@ -811,11 +823,13 @@ def plan_fertilizer_workflow(
                     stages['chemistry'].value['products'],
                 ).items():
                     totals[basis] = totals.get(basis, 0) + amount
-                return calculate_equilibrium_ph(
-                    totals,
-                    residual_charge=stages['chemistry'].value['residual_charge_eq'],
-                    **kwargs,
-                )
+                # Only the first (unadjusted) mix may reuse chemistry.
+                # Refits and independent checks always solve afresh.
+                previous, initial_inputs = initial_inputs, None
+                if previous is not None and previous == _mix_inputs(totals, **kwargs):
+                    # Keep the two public stages' mutable results independent.
+                    return deepcopy(stages['chemistry'].value['mixed'])
+                return calculate_equilibrium_ph(totals, **kwargs)
 
             plan = run(
                 'ph_adjustment',
