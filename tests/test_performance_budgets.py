@@ -71,6 +71,8 @@ class PerformanceBudgetTests(unittest.TestCase):
         budgets = json.loads(pb.BUDGETS.read_text(encoding='utf-8'))
         counts = pb.measure_counts()
         counts.update(pb.measure_search_counts())
+        # Preserve per-platform observations in the CI worker logs.
+        print('Tomato work:', {k: v for k, v in counts.items() if k.startswith(pb.SEARCH + '.')})
         first = pb.run_process(1)[0]
         counts['import.flahax_modules'] = first['flahax_modules_after_import']
         counts['first_call.flahax_modules'] = first['flahax_modules_after_first_call']
@@ -78,6 +80,23 @@ class PerformanceBudgetTests(unittest.TestCase):
             {'counts': counts, 'timings': {}}, {**budgets, 'timings_relative_median': {}}
         )
         self.assertEqual(failures, [])
+
+    def test_tomato_budget_rejects_pre_603_work(self):
+        old = dict(
+            joint_iterations=14,
+            joint_evaluations=180,
+            charge_gradients=103,
+            solves=330,
+            newton_iterations=3858,
+            refinements=2,
+        )
+        counts = {f'{pb.SEARCH}.{name}': value for name, value in old.items()}
+        ceilings = json.loads(pb.BUDGETS.read_text(encoding='utf-8'))['counts']
+        failures, _ = pb.compare(
+            {'counts': counts}, {'counts': {name: ceilings[name] for name in counts}}
+        )
+        for metric in ('joint_evaluations', 'charge_gradients', 'solves', 'newton_iterations'):
+            self.assertTrue(any(f'{pb.SEARCH}.{metric}:' in error for error in failures), failures)
 
     def test_a_count_over_its_ceiling_fails(self):
         budgets = {'counts': {'a': 10}}
@@ -144,8 +163,13 @@ class PerformanceBudgetTests(unittest.TestCase):
     def test_percentile_and_environment(self):
         self.assertEqual(pb.percentile([5, 1, 3], 0.9), 5)
         self.assertEqual(pb.percentile([7], 0.9), 7)
-        with patch.dict(os.environ, {'PYTHONDONTWRITEBYTECODE': '1'}):
-            self.assertNotIn('PYTHONDONTWRITEBYTECODE', pb.bytecode_environment())
+        # Restoring all of os.environ can drop empty values on Windows.
+        source = {'PYTHONDONTWRITEBYTECODE': '1', 'GIT_CONFIG_VALUE_0': ''}
+        with patch.object(os, 'environ', source):
+            child = pb.bytecode_environment()
+        self.assertNotIn('PYTHONDONTWRITEBYTECODE', child)
+        self.assertEqual(child['GIT_CONFIG_VALUE_0'], '')
+        self.assertEqual(source['PYTHONDONTWRITEBYTECODE'], '1')
         self.assertGreater(pb.calibration(), 0)
 
     def test_search_counts_cover_an_ro_batch_and_the_ratio_search(self):

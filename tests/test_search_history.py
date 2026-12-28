@@ -15,6 +15,7 @@ import unittest
 from unittest.mock import patch
 
 from tests.test_performance_budgets import found_ratio
+from tests.test_reserve_setup_profile import small_search
 from tools import search_history as history
 
 
@@ -24,6 +25,31 @@ def pair(repeats):
         inputs={n: {'case': n} for n in names},
         timings={n: dict(samples_s=[7, 2, 100][:repeats]) for n in names},
         counts={f'{n}.{k}': 1 for n in names for k in history.METRICS[n]},
+    )
+
+
+def _reserve_result():
+    result = found_ratio()
+    result['recipe']['uncertainty_verification'] = dict(
+        status='passed',
+        required_scenarios=89,
+        planned_scenarios=128,
+        scenario_count=128,
+        assumptions={'max_scenarios': 128},
+        failed_checks=[],
+    )
+    result['evaluations'].append(dict(strength_mmol_l=2, status='failed'))
+    result['evaluation_count'] = 2
+    result['requested_strength_mmol_l'] = 1
+    return result
+
+
+def _warm_profile():
+    return dict(
+        total=dict(solves=41696, newton_iterations=325936),
+        scenarios=768,
+        stages={'rebuild': {'scenarios': 128}},
+        result=_reserve_result(),
     )
 
 
@@ -82,16 +108,20 @@ class HistoryTests(unittest.TestCase):
                 history.compare(self.base, candidate)
 
     def test_reserve_has_its_own_warmup_counts_and_outcome_guard(self):
-        warm = dict(total=dict(solves=41696, newton_iterations=325936), scenarios=768)
+        warm = _warm_profile()
         with (
             patch.object(history.reserve, '_compare', return_value=warm) as profile,
             patch.object(history, '_revision', return_value='a' * 40),
-            patch('flahax.planning_cli.execute', return_value=found_ratio()) as execute,
+            patch('flahax.planning_cli.execute', return_value=_reserve_result()) as execute,
         ):
             record = history.capture('reserve', 'runner', 3)
             profile.assert_called_once()
             self.assertEqual(execute.call_count, 3)
             self.assertEqual(record['results'][history.RESERVE]['work']['scenarios'], 768)
+            legacy = deepcopy(record)
+            legacy['results'][history.RESERVE]['verification'] = 'rounded_passed'
+            with self.assertRaises(ValueError):
+                history.compare(legacy, record)
             self.assertIsNone(
                 history.compare(record, record)['results'][history.RESERVE]['ambition_s']
             )
@@ -100,6 +130,52 @@ class HistoryTests(unittest.TestCase):
             execute.return_value = {'status': 'failed'}
             with self.assertRaises(history.budgets.SearchOutcomeError):
                 history.capture('reserve', 'runner', 3)
+
+    def test_real_reserve_history_checks_the_selected_plan_below_the_cap(self):
+        with tempfile.TemporaryDirectory() as folder:
+            fixture = Path(folder) / 'small.json'
+            fixture.write_text(json.dumps(small_search()), encoding='utf-8')
+            with patch.dict(history.reserve.search.EXAMPLES, reserve=str(fixture)):
+                row = history._reserve(1)[history.RESERVE]
+        self.assertEqual(len(row['samples_s']), 1)
+        self.assertGreater(row['work']['scenarios'], 0)
+
+    def test_bad_last_reserve_sample_invalidates_the_record(self):
+        with patch.object(history.reserve, '_compare', return_value=_warm_profile()):
+            for bad in (found_ratio(), _reserve_result() | {'requested_strength_mmol_l': 2}):
+                with (
+                    patch(
+                        'flahax.planning_cli.execute',
+                        side_effect=[_reserve_result(), _reserve_result(), bad],
+                    ) as execute,
+                    self.assertRaises(history.budgets.SearchOutcomeError),
+                ):
+                    history._reserve(3)
+                self.assertEqual(execute.call_count, 3)
+
+    def test_selected_reserve_must_complete_its_own_plan(self):
+        for change in (
+            dict(status='failed'),
+            dict(status='incomplete'),
+            dict(failed_checks=['insufficient_sampling_budget']),
+            dict(assumptions=None),
+            dict(assumptions={'max_scenarios': 127}),
+            dict(assumptions={'max_scenarios': 128.0}),
+            dict(required_scenarios=True),
+            dict(required_scenarios=0),
+            dict(required_scenarios=129),
+            dict(scenario_count=127),
+            dict(planned_scenarios=129, scenario_count=129),
+            dict(planned_scenarios=127, scenario_count=127),
+        ):
+            warm = _warm_profile()
+            result = warm['result']
+            result['recipe']['uncertainty_verification'].update(change)
+            with (
+                self.subTest(change=change),
+                self.assertRaises(history.budgets.SearchOutcomeError),
+            ):
+                history._verified_reserve(result, 128, warm)
 
     def test_provenance_and_repeat_guards(self):
         with patch('subprocess.check_output', return_value=' M solver'):
