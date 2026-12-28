@@ -64,7 +64,7 @@ ROUNDOFF = 2.220446049250313e-16
 # Only exact zero doses are omitted; every positive binary64 dose is
 # authoritative.
 KEEP_GRAMS = 0.0
-# A binding ceiling is met as a constraint (#68): a row of moderate
+# A single binding ceiling uses a scalar search (#68). A row of moderate
 # weight whose aim is shifted by the Lagrange multiplier, searched until
 # the ion sits on its aim (see _fit_within). A huge penalty weight
 # instead (1024, #56) left the objective so flat in double precision
@@ -503,6 +503,110 @@ def forward(salts: list[dict], grams: list[float], water: dict | None = None) ->
     return achieved
 
 
+def _ceiling_face(columns, rhs, constraints, bounds, free):
+    """Minimize the target residual with non-free doses and slacks fixed at zero.
+
+    Reduce C x = b to x[p] = offset - row @ x[nonpivots]. Keep
+    coefficients for fixed variables too, for the reduced gradients.
+    The initial slack basis is independent. A blocking variable can
+    leave only when the other free columns can maintain the equalities.
+    """
+    rows = [row + [bound] for row, bound in zip(constraints, bounds)]
+    remaining = free.copy()
+    pivots = []
+    for i in range(len(rows)):
+        k, p = max(
+            ((k, j) for k in range(i, len(rows)) for j in remaining),
+            key=lambda pair: abs(rows[pair[0]][pair[1]]),
+        )
+        rows[i], rows[k] = rows[k], rows[i]
+        pivot = rows[i][p]
+        if abs(pivot) <= ROUNDOFF:
+            raise InputError("Dependent nutrient ceiling constraints")
+        rows[i] = [v / pivot for v in rows[i]]
+        for k, row in enumerate(rows):
+            if k != i:
+                rows[k] = [v - row[p] * u for v, u in zip(row, rows[i])]
+        remaining.remove(p)
+        pivots.append(p)
+
+    def reduced(j, vector):
+        return [
+            v - math.fsum(row[j] * columns[p][i] for row, p in zip(rows, pivots))
+            for i, v in enumerate(vector)
+        ]
+
+    # QR on the projected target rows avoids squaring the condition number.
+    directions = [reduced(j, columns[j]) for j in remaining]
+    try:
+        solution = lstsq(directions, reduced(-1, rhs))
+    except ValueError as exc:
+        raise InputError("Dependent nutrient fit directions") from exc
+    trial = [0.0] * len(columns)
+    for j, value in zip(remaining, solution):
+        trial[j] = value
+    for p, row in zip(pivots, rows):
+        trial[p] = row[-1] - math.fsum(row[j] * trial[j] for j in remaining)
+    return trial, pivots, rows
+
+
+def _coupled_fit(matrix, rhs, rates, limits):
+    """Nonnegative least squares with simultaneous upper bounds.
+
+    In scaled variables each ceiling is an equality with a nonnegative
+    slack. A slack at zero means the corresponding ceiling binds.
+    """
+    scales = [math.hypot(*col) or 1.0 for col in zip(*matrix)]
+    n, m = len(scales), len(limits)
+    columns = [[v / s for v in col] for col, s in zip(zip(*matrix), scales)]
+    columns.extend([[0.0] * len(rhs)] * m)
+    constraints, bounds = [], []
+    for i, (row, limit) in enumerate(zip(rates, limits)):
+        scaled = [v / s for v, s in zip(row, scales)]
+        unit = math.hypot(*scaled) or 1.0
+        constraints.append([v / unit for v in scaled] + [float(i == j) for j in range(m)])
+        bounds.append(limit / unit)
+
+    # Start at zero product, with all unused allowances free.
+    x = [0.0] * n + bounds
+    free = list(range(n, n + m))
+    for _ in range(CEILING_STEPS * (n + m)):
+        trial, pivots, rows = _ceiling_face(columns, rhs, constraints, bounds, free)
+        # At a tie, elimination can leave a mathematically zero slack
+        # a few ulps below zero. Dropping it would remove a necessary pivot.
+        noise = 64 * ROUNDOFF
+        scales_at_face = [max(map(abs, trial[:n]))] * n + bounds
+        trial = [0.0 if -noise * scale <= v < 0 else v for v, scale in zip(trial, scales_at_face)]
+        blockers = [(x[j] / (x[j] - trial[j]), j) for j in free if trial[j] < 0]
+        if blockers:
+            step, leave = min(blockers)
+            x = [max(0.0, a + step * (b - a)) for a, b in zip(x, trial)]
+            x[leave] = 0.0
+            free.remove(leave)
+            continue
+
+        x = trial
+        residual = [math.fsum(columns[j][i] * x[j] for j in free) - v for i, v in enumerate(rhs)]
+        gradient = [math.fsum(v * r for v, r in zip(col, residual)) for col in columns]
+        # Subtract the equality multipliers. Slack gradients give the
+        # multiplier signs, so a previously binding cap can be released.
+        dual = [
+            g - math.fsum(row[j] * gradient[p] for row, p in zip(rows, pivots))
+            for j, g in enumerate(gradient)
+        ]
+        tol = 64 * ROUNDOFF * (n + m) * max(1.0, math.hypot(*rhs))
+        # A unit move in j also moves the pivots by -row[j]. Bound
+        # round-off in that directional derivative in the same units.
+        allowances = [tol * (1 + math.fsum(abs(row[j]) for row in rows)) for j in range(n + m)]
+        candidates = [j for j in range(n + m) if j not in free and dual[j] < -allowances[j]]
+        if not candidates:
+            if any(abs(dual[j]) > allowances[j] for j in free):
+                raise InputError("Nutrient ceiling fit failed stationarity check")
+            return [v / s for v, s in zip(x, scales)]
+        free.append(min(candidates, key=dual.__getitem__))
+    raise InputError("Nutrient ceiling fit did not reach optimality")
+
+
 def _fit(
     salts: list[dict],
     targets: dict,
@@ -523,7 +627,8 @@ def _fit(
     in ceilings, as (weight, aim mg/L), is pulled toward that aim. The
     matrix depends only on which ions have ceiling rows (aims change rhs
     alone), so grams_cache, when given, shares one Gram cache per set of
-    ceiling ions.
+    ceiling ions. With multiple maxima the initial NNLS fit is checked
+    directly and a constrained solve replaces it on any overrun.
     """
     _validate_ridge(ridge)
     maxima = maxima or {}
@@ -559,6 +664,16 @@ def _fit(
             gram = grams_cache[key] = _LazyGram([list(column) for column in zip(*matrix)])
     grams = nnls(matrix, rhs, x0, gram) if matrix else [0.0] * len(salts)
     achieved = forward(salts, grams, water)
+    if len(maxima) > 1 and any(_background(achieved, k) > limit for k, limit in maxima.items()):
+        rates = [[ppm_per_gram(_supply(_nutrients(salt), k)) for salt in salts] for k in maxima]
+        limits = [
+            max(0.0, limit * (1 - CEILING_MARGIN) - _background(water, k))
+            for k, limit in maxima.items()
+        ]
+        grams = _coupled_fit(matrix, rhs, rates, limits)
+        achieved = forward(salts, grams, water)
+        if any(_background(achieved, k) > limit for k, limit in maxima.items()):
+            raise InputError("Nutrient ceiling fit exceeded a hard limit")
     loss, rows = score(achieved, targets)
     return {"grams": grams, "loss": loss, "rows": rows}
 
@@ -575,12 +690,14 @@ def _fit_within(
     """Fit with structural zero requirements and every stated nutrient
     maximum.
 
-    The fit is convex, so a binding ceiling's optimum lies on the limit
-    (#68). Each ceiling ion gets a row of moderate weight aimed at aim -
+    Multiple ceilings are solved together by _coupled_fit when the
+    unconstrained fit exceeds a limit. For a single ceiling, the
+    fit is convex, so a binding ceiling's optimum lies on the limit
+    (#68). Its ion gets a row of moderate weight aimed at aim -
     shift, where aim is the limit less CEILING_MARGIN (so round-off
     cannot leave it exceeded) and the shift is the scaled Lagrange
     multiplier. The ion's excess over its aim falls as the shift grows,
-    so each shift is found by a bracketed (Illinois) search; a ceiling
+    so the shift is found by a bracketed (Illinois) search. A ceiling
     whose shift reaches zero with the ion below its aim is released.
     Each refit starts from the last doses. A remainder after
     CEILING_STEPS is reported by recipe_report as a limit violation.
@@ -625,6 +742,8 @@ def _fit_within(
     solved = _fit(
         salts, targets, water, ridge, maxima, x0=x0, grams_cache=cache, row_weights=row_weights
     )
+    if len(maxima) > 1:
+        return solved
     # symbol -> [shift, (lo shift, lo excess > 0) or None, (hi shift, hi
     # excess < 0) or None, side]
     search: dict[str, list] = {}

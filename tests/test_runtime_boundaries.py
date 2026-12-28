@@ -580,7 +580,7 @@ class WarmStartBoundaryTests(unittest.TestCase):
 
 
 class MultipleCeilingBoundaryTests(unittest.TestCase):
-    def test_repeated_dual_bracket_updates_preserve_mass_and_hard_limits(self):
+    def test_coupled_fit_preserves_mass_and_hard_limits(self):
         import json
         from pathlib import Path
         from flahax import engine
@@ -612,16 +612,30 @@ class MultipleCeilingBoundaryTests(unittest.TestCase):
         case = json.loads(
             (Path(__file__).parent / 'fixtures/runtime/ceiling_inputs.json').read_text()
         )['cases'][0]
-        # Fault injection of a shortened internal budget tests the
-        # incomplete-result contract.
-        with patch.object(engine, 'CEILING_STEPS', 1):
-            result = engine._fit_within(case['salts'], case['targets'], {}, 0, case['maxima'])
-        verdict = engine.recipe_report(result['rows'], result['grams'], [], case['maxima'])
+        # Multi-cap exhaustion must not silently return a feasible but
+        # nonoptimal iterate. The scalar search still reports overruns.
+        with patch.object(engine, 'CEILING_STEPS', 0):
+            with self.assertRaisesRegex(engine.InputError, 'did not reach optimality'):
+                engine._fit_within(case['salts'], case['targets'], {}, 0, case['maxima'])
+            cap = {'Na': case['maxima']['Na']}
+            result = engine._fit_within(case['salts'], case['targets'], {}, 0, cap)
+        verdict = engine.recipe_report(result['rows'], result['grams'], [], cap)
         self.assertFalse(verdict['feasible'])
         self.assertTrue(verdict['limitViolations'])
 
 
 class CeilingOverflowBoundaryTests(unittest.TestCase):
+    def test_scalar_bracket_can_repeat_either_side_and_release(self):
+        from unittest.mock import patch
+        from flahax import engine
+
+        aim = 1 - engine.CEILING_MARGIN
+        for responses in ([2, 0.5], [2, 2, 0.2, 0.4, 1.5, 1.1, aim]):
+            fits = [dict(grams=[0], rows=[dict(symbol='Na', final=v)], loss=1) for v in responses]
+            with patch.object(engine, '_fit', side_effect=fits):
+                result = engine._fit_within([{}], {'K': 1}, {}, 0, {'Na': 1})
+            self.assertIs(result, fits[-1])
+
     def test_overflowing_interpolation_uses_a_finite_bracket_midpoint(self):
         import math
         from unittest.mock import patch
