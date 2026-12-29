@@ -57,6 +57,7 @@ class DeliveryBalanceTests(unittest.TestCase):
                     record(
                         'limit',
                         productId='a',
+                        basis='g product/L solution',
                         maxGramsPerLitre=200,
                         temperatureMinC=0,
                         temperatureMaxC=30,
@@ -123,7 +124,14 @@ class DeliveryBalanceTests(unittest.TestCase):
                 )
             ],
             [
-                record(k, productId=k, maxGramsPerLitre=50, temperatureMinC=10, temperatureMaxC=30)
+                record(
+                    k,
+                    productId=k,
+                    basis='g product/L solution',
+                    maxGramsPerLitre=50,
+                    temperatureMinC=10,
+                    temperatureMaxC=30,
+                )
                 for k in ('a', 'b')
             ],
             TemperatureCelsius(20),

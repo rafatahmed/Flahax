@@ -10,8 +10,10 @@ is stated as unverified rather than silently accepted; quantities never change.
 """
 
 import unittest
+from copy import deepcopy
 
 from flahax import VolumeLitres, load_library, plan_fertilizer_workflow, summarize_batch
+from flahax.report_html import render_batch_sheet, render_report
 from flahax.stock_solubility import check_stock_solubility
 from flahax.tank_grouping import ConcentrateTank, TankProduct
 
@@ -53,6 +55,35 @@ class TemperatureQualificationTests(unittest.TestCase):
         self.assertTrue(row['qualification']['temperature_matched'])
         self.assertNotIn('temperature', row['qualification']['unverified'])
 
+    def test_missing_basis_alone_keeps_preparation_unverified_in_both_exports(self):
+        products = [p for p in SALTS if p['name'] == 'Iron EDTA']
+        flow = plan_fertilizer_workflow(
+            products, {'Fe': 1}, {}, 5.8, final_volume=VolumeLitres(1000)
+        )
+        result = summarize_batch(flow, products, title='T', water_label='RO', temperature_c=20)
+        (row,) = result['solubility']
+        self.assertEqual((row['status'], row['limit_g_per_l']), ('ok', 45))
+        self.assertTrue(row['qualification']['temperature_matched'])
+        preparation = result['matrix']['preparation']
+        self.assertEqual(preparation['state'], 'not_verified')
+        (finding,) = preparation['findings']
+        self.assertIn('concentration basis for Iron EDTA', finding['message'])
+        for render in (render_report, render_batch_sheet):
+            self.assertIn(finding['message'], render(result))
+
+        documented = deepcopy(products)
+        documented[0]['physicalProperties']['waterSolubility']['basis'] = 'g product/L solution'
+        documented_flow = plan_fertilizer_workflow(
+            documented, {'Fe': 1}, {}, 5.8, final_volume=VolumeLitres(1000)
+        )
+        control = summarize_batch(
+            documented_flow, documented, title='T', water_label='RO', temperature_c=20
+        )
+        self.assertEqual(control['matrix']['preparation'], {'state': 'fits', 'findings': []})
+        self.assertFalse(control['solubility'][0]['mixture_approved'])
+        self.assertEqual(control['tanks'], result['tanks'])
+        self.assertEqual(control['status'], result['status'])
+
     def test_a_table_point_that_is_not_the_tank_temperature_is_unverified(self):
         (row,) = rows(summary(45), 'Boric Acid')
         self.assertEqual(row['source_temperature_c'], 40)
@@ -69,6 +100,47 @@ class TemperatureQualificationTests(unittest.TestCase):
         self.assertEqual(len(at_source), 1)
         self.assertNotIn('Iron EDTA', at_source[0])  # matched at 20 C
         self.assertIn('source temperature not stated', at_source[0])
+
+    def test_unknown_temperature_is_not_reported_as_a_known_mismatch(self):
+        at_source = summary(20)
+        (micro,) = rows(at_source, 'Micro Combi Mix 1')
+        self.assertIsNone(micro['qualification']['temperature_matched'])
+        self.assertEqual(
+            micro['qualification']['unverified'], ['temperature', 'concentration basis', 'mixture']
+        )
+        (iron,) = rows(at_source, 'Iron EDTA')
+        self.assertTrue(iron['qualification']['temperature_matched'])
+        self.assertFalse(iron['qualification']['verified'])
+        self.assertEqual(iron['qualification']['unverified'], ['concentration basis', 'mixture'])
+        for result in (at_source, summary(45)):
+            prep = result['matrix']['preparation']
+            self.assertEqual(prep['state'], 'not_verified')
+            messages = [f['message'] for f in prep['findings']]
+            self.assertNotIn('different temperature', ' '.join(messages))
+            self.assertTrue(any('concentration basis' in m and 'Iron EDTA' in m for m in messages))
+            self.assertTrue(
+                any('Micro Combi Mix 1 (source temperature not stated)' in m for m in messages)
+            )
+
+    def test_catalogue_solution_basis_and_invalid_temperatures(self):
+        tank = ConcentrateTank('A', (TankProduct('t', 'Test salt', 1.0, 'x'),), True, ())
+        for source, expected in [
+            (20, True),
+            (10, False),
+            (None, None),
+            (True, None),
+            ('20', None),
+            (float('inf'), None),
+        ]:
+            evidence = dict(
+                value=100, unit='g/L', basis='g product/L solution', temperatureC=source
+            )
+            product = dict(name='Test salt', physicalProperties=dict(waterSolubility=evidence))
+            (row,) = check_stock_solubility([tank], 100, 20, products=[product])
+            self.assertEqual(row.status, 'ok')
+            self.assertEqual(row.basis, evidence['basis'])
+            self.assertIs(row.qualification['temperature_matched'], expected)
+            self.assertEqual(row.qualification['verified'], expected is True)
 
     def test_qualifying_the_temperature_changes_neither_doses_nor_limits(self):
         cold, warm = summary(5), summary(45)

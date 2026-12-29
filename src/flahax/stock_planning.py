@@ -104,22 +104,23 @@ def _recorded_ranges(limits, product_id):
     ]
 
 
-def _qualify(limits, product_id, temperature_c):
-    """The shared single-product qualification for the limit nearest the temperature."""
-    recorded = _recorded_limits(limits, product_id)
-    if not recorded:
-        return qualify_single_product('not_checked', None, temperature_c, None)
+def _qualify(limits, product_id, temperature_c, selected):
+    """Qualify the enforced limit, or the nearest unsupported range."""
+    if selected is None:
+        recorded = _recorded_limits(limits, product_id)
+        if not recorded:
+            return qualify_single_product('not_checked', None, temperature_c, None)
 
-    def distance(limit):
-        low, high = limit['temperatureMinC'], limit['temperatureMaxC']
-        return max(low - temperature_c, temperature_c - high, 0)
+        def distance(limit):
+            low, high = limit['temperatureMinC'], limit['temperatureMaxC']
+            return max(low - temperature_c, temperature_c - high, 0)
 
-    nearest = min(recorded, key=distance)
+        selected = min(recorded, key=distance)
     return qualify_single_product(
         'ok',
-        (nearest['temperatureMinC'], nearest['temperatureMaxC']),
+        (selected['temperatureMinC'], selected['temperatureMaxC']),
         temperature_c,
-        nearest.get('basis'),
+        selected.get('basis'),
     )
 
 
@@ -318,12 +319,11 @@ def plan_stocks(
 
     prepared = []
     unverified = []
-    qualification = tuple(
-        dict(salt_id=salt.salt_id, **_qualify(solubility_limits, salt.salt_id, temperature.value))
-        for salt in recipe.salts
-    )
+    qualification = []
     for salt in recipe.salts:
         limit = limits.get(salt.salt_id)
+        evidence = _qualify(solubility_limits, salt.salt_id, temperature.value, limit)
+        qualification.append(dict(salt_id=salt.salt_id, **evidence))
         concentration = GramsPerLitre(salt.dose.value * injection_ratio.value)
         if limit is None:
             # The evidence does not cover this temperature: keep the quantity,
@@ -344,6 +344,10 @@ def plan_stocks(
                 f"{salt.salt_id} needs {concentration.value:g} g/L stock, above its "
                 f"{limit['maxGramsPerLitre']:g} g/L limit",
             )
+        if not evidence['verified']:
+            unverified.append(
+                dict(salt_id=salt.salt_id, aspect='concentration_basis', limit_id=limit['id'])
+            )
         prepared.append((salt, concentration, limit["id"]))
 
     usable_tanks = tuple(tank for tank in clean_tanks if tank.capacity.value >= stock_volume.value)
@@ -356,6 +360,7 @@ def plan_stocks(
         return StockPlan(
             recipe, injection_ratio, temperature, (), tuple(rule["id"] for rule in rules), ()
         )
+    qualification = tuple(qualification)
     unverified = tuple(unverified)
 
     fallback = None

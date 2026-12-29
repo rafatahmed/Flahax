@@ -297,6 +297,8 @@ class WaterWorkflowTests(unittest.TestCase):
             self.assertEqual(result.stages[stage].status, 'calculated', result.stages[stage])
         self.assertEqual(result.stages['stocks'].status, 'requires_review')
         self.assertFalse(result.stages['stocks'].value.mixture_approved)
+        self.assertIn('concentration basis', result.stages['stocks'].message)
+        self.assertNotIn('No recorded solubility limit', result.stages['stocks'].message)
         self.assertEqual(result.stages['acid_selection'].value.selected_product_id, 'HNO3')
         self.assertAlmostEqual(result.stages['nitric'].value.equilibrium.target.ph, 6.5)
         self.assertGreater(result.stages['nitric'].value.reagent_volume_litres, 0)

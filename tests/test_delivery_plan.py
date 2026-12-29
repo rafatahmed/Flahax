@@ -94,6 +94,7 @@ class DeliveryPlanTests(unittest.TestCase):
                     "revision": "1",
                     "recordedAt": "2026-01-01T00:00:00Z",
                     "productId": "a",
+                    "basis": "g product/L solution",
                     "maxGramsPerLitre": 20,
                     "temperatureMinC": 0,
                     "temperatureMaxC": 30,
