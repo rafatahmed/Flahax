@@ -31,6 +31,14 @@ model it returns the first structural layout with `status='requires_review'` and
 or mixed-stock validation. No built-in dilute-solution model is silently extended
 to concentrated stocks.
 
+When several limits cover the tank temperature, the lowest g/L limit supplies
+both the comparison and its qualification. A missing or ambiguous volume basis
+leaves the quantity and limit ID in place and adds `concentration_basis` to the
+unverified aspects. The plan requires review even if a mixture model reports
+compatibility. State the basis explicitly, for example `g product/L water` or
+`g product/L solution`. A range outside the tank temperature is reported as
+unsupported and supplies no enforceable limit.
+
 Provide a callable `mixture_model(tank_plan, temperature)` to evaluate each used
 tank. Each compatible result must contain:
 

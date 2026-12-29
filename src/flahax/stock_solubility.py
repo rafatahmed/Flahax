@@ -18,7 +18,7 @@ import json
 from pathlib import Path
 
 from .delivery_contracts import DeliveryError
-from .inputs import number
+from .inputs import finite, number
 
 SOLUBILITY_INPUT = 'invalid_solubility_input'
 
@@ -159,6 +159,16 @@ def limit_at(points, temperature_c):
     return None
 
 
+def _stated_basis(basis):
+    """A unit alone or an explicit unknown does not identify the litre."""
+    if basis == SOLUTION_BASIS:
+        return True
+    text = ' '.join(str(basis).casefold().replace('_', ' ').split())
+    for prefix in ('g product/l ', 'g/l ', 'g per l '):
+        text = text.removeprefix(prefix)
+    return text in ('water', 'solution', 'stock solution')
+
+
 def _catalogue_source(record):
     """(g/L, basis, source temperature, reason) from
     ``physicalProperties.waterSolubility``.
@@ -170,12 +180,23 @@ def _catalogue_source(record):
     if not isinstance(data, Mapping):
         return None
     value, unit, temperature = data.get('value'), data.get('unit'), data.get('temperatureC')
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or not value >= 0:
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, (int, float))
+        or not finite(value)
+        or value < 0
+    ):
         return None, None, None, 'unusable solubility value'
     basis = str(data.get('basis') or '')
     if unit == 'g/L':
-        if 'water' not in basis:
+        if not _stated_basis(basis):
             basis = 'g/L (volume basis unspecified by source)'
+        if (
+            isinstance(temperature, bool)
+            or not isinstance(temperature, (int, float))
+            or not finite(temperature)
+        ):
+            temperature = None
         return float(value), basis, temperature, None
     return None, None, None, 'unsupported solubility unit'
 
@@ -317,12 +338,13 @@ def qualify_single_product(
             matched = source_range_c[0] <= tank_temperature_c <= source_range_c[1]
             if not matched:
                 unverified.append('temperature')
-        if not basis:
+        if not _stated_basis(basis):
             unverified.append('concentration basis')
+    verified = not unverified
     unverified.append('mixture')
     return dict(
         scope='single_product',
-        verified=status != 'not_checked' and matched is True and bool(basis),
+        verified=verified,
         temperature_matched=matched,
         source_temperature_c=source_temperature_c,
         source_temperature_range_c=None if source_range_c is None else list(source_range_c),
@@ -346,9 +368,23 @@ def unverified_temperature_note(rows, temperature_c):
     if not named:
         return None
     return (
-        f'Solubility values for {", ".join(dict.fromkeys(named))} were recorded at a different '
-        f'temperature than the tank: not verified at {temperature_c:g} °C. They are used as '
-        'recorded, not extrapolated.'
+        f'Single-product solubility is not verified at {temperature_c:g} °C for '
+        f'{", ".join(dict.fromkeys(named))}. Values are used as recorded, without extrapolation.'
+    )
+
+
+def unverified_basis_note(rows):
+    """Name products for which the reference litre is unspecified."""
+    names = dict.fromkeys(
+        row.product
+        for row in rows
+        if 'concentration basis' in row.qualification.get('unverified', ())
+    )
+    if not names:
+        return None
+    return (
+        f'The solubility source does not state the concentration basis for {", ".join(names)}. '
+        'The recorded g/L value does not specify whether the litre refers to water or solution.'
     )
 
 

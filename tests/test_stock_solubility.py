@@ -107,6 +107,7 @@ class ConversionAndFallbackTests(unittest.TestCase):
 
     def test_unusable_catalogue_values_fall_back_to_the_table_then_to_none(self):
         for bad in (
+            dict(value=float('inf'), unit='g/L', basis='g product/L water', temperatureC=20),
             dict(value=-1, unit='g/L', basis='g product/L water', temperatureC=20),
             dict(value=True, unit='g/L', basis='g product/L water', temperatureC=20),
             dict(value=5, unit='mol/L', basis='x', temperatureC=20),

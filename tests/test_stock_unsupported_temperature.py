@@ -69,6 +69,30 @@ class UnsupportedTemperatureTests(unittest.TestCase):
     def test_a_supported_temperature_has_nothing_unverified(self):
         self.assertEqual(plan(20).unverified, ())
 
+    def test_missing_basis_cannot_approve_a_mixture(self):
+        for basis in (
+            None,
+            'g/L',
+            'g/L; volume basis unspecified',
+            'water or solution',
+            'not stated',
+        ):
+            records = [dict(r, basis=basis) for r in limits()]
+            stock = plan(20, limit_records=records, model=synthetic_model)
+            self.assertFalse(stock.mixture_approved)
+            self.assertEqual(stock.status, 'requires_review')
+            self.assertEqual([u['aspect'] for u in stock.unverified], ['concentration_basis'] * 2)
+
+    def test_qualification_uses_the_enforced_record_when_ranges_overlap(self):
+        a, b = [dict(r, basis='g product/L solution') for r in limits()]
+        strict = dict(a, id='strict', maxGramsPerLitre=60, temperatureMinC=15, basis=None)
+        for records in ([a, strict, b], [strict, a, b]):
+            stock = plan(20, limit_records=records, model=synthetic_model)
+            self.assertIn('strict', stock.solubility_limit_ids)
+            self.assertEqual(stock.qualification[0]['source_temperature_range_c'], [15, 30])
+            self.assertFalse(stock.qualification[0]['verified'])
+            self.assertFalse(stock.mixture_approved)
+
     def test_a_known_limit_that_is_exceeded_still_fails(self):
         with self.assertRaises(DeliveryError) as caught:
             plan(20, limit_records=limits(calcium_limit=10))

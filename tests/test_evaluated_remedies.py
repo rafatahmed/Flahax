@@ -340,6 +340,7 @@ class EvaluatedRemediesTests(unittest.TestCase):
                 record(
                     'limit',
                     productId='K',
+                    basis='g product/L solution',
                     maxGramsPerLitre=200,
                     temperatureMinC=10,
                     temperatureMaxC=30,

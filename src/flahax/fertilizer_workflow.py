@@ -938,12 +938,23 @@ def plan_fertilizer_workflow(
                 'Separation assignment only; stock mixture applicability is unqualified.'
             )
             unverified = stock_stage.value.unverified
-            if unverified:
-                names = ', '.join(u['salt_id'] for u in unverified)
+            missing_limits = [
+                u['salt_id'] for u in unverified if u['aspect'] == 'solubility_limit'
+            ]
+            missing_basis = [
+                u['salt_id'] for u in unverified if u['aspect'] == 'concentration_basis'
+            ]
+            if missing_limits:
+                names = ', '.join(missing_limits)
                 celsius = stock_stage.value.temperature.value
                 stock_stage.message += (
                     f' No recorded solubility limit covers {celsius:g} °C for {names}; '
                     'the quantities are kept and unverified.'
+                )
+            if missing_basis:
+                names = ', '.join(missing_basis)
+                stock_stage.message += (
+                    f' The solubility concentration basis is unstated for {names}.'
                 )
 
     output.maximum_concentrations = dict(maximum_concentrations or {})

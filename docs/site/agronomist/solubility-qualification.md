@@ -30,13 +30,18 @@ labelled so (it is slightly higher than a "g/L solution" value). Where a source 
 no volume basis the row says "volume basis unspecified by source". `mixture_approved` is
 always `False`.
 
-Each row's `qualification` states what the verdict does not establish: `scope` is
-`single_product`, `temperature_matched` is true only when the value's source temperature
-equals the tank temperature (null when the source states none), and `unverified` lists
-`temperature` when it does not match and always `mixture`. A mismatch never changes the
-check or the doses: the value is used as recorded, not extrapolated, and the batch
-warnings name each product and its source temperature as "not verified at" the tank
-temperature.
+Read `status` and `qualification` together. An `ok` comparison can still leave
+preparation `not_verified`. A known capacity or solubility violation takes precedence
+and gives `does_not_fit`. These findings leave recipe doses unchanged.
+
+- `temperature_matched` is true at the recorded temperature, false at a different
+  temperature and null if the source temperature is unknown. The warning lists each
+  affected product with its recorded temperature or says the source omitted it.
+- A bare g/L value leaves the concentration basis unverified even at a matching
+  temperature. The software keeps the recorded value without converting between
+  litres of water and litres of solution.
+- `verified` applies only to the single-product evidence. The `unverified` list
+  always includes `mixture`, even for a fully documented single-product value.
 
 When a table gives several temperatures, the point nearest the tank temperature is used
 (the lower one on a tie). The table values are grams of product per litre of solution at

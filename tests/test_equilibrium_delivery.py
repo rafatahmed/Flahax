@@ -120,6 +120,7 @@ class EquilibriumDeliveryTests(unittest.TestCase):
             record(
                 s.salt_id + '-limit',
                 productId=s.salt_id,
+                basis='g product/L solution',
                 maxGramsPerLitre=50,
                 temperatureMinC=20,
                 temperatureMaxC=30,

@@ -122,7 +122,7 @@ class ReportAndApiAgreeTests(unittest.TestCase):
         )
 
     def test_a_limit_with_no_stated_basis_is_not_verified_in_the_api(self):
-        records = [dict(r, temperatureMinC=10, temperatureMaxC=30) for r in limits()]
+        records = [dict(r, basis=None) for r in limits()]
         stock = plan_stocks(
             recipe(),
             InjectionRatio(100),

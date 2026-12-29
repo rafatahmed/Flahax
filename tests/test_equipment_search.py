@@ -29,6 +29,7 @@ def limit(product_id, grams_per_litre):
     return record(
         f'limit-{product_id}',
         productId=product_id,
+        basis='g product/L solution',
         maxGramsPerLitre=grams_per_litre,
         temperatureMinC=10,
         temperatureMaxC=30,

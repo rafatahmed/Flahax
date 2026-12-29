@@ -38,6 +38,7 @@ from .stock_solubility import (
     check_stock_solubility,
     exceeds_message,
     load_solubility_table,
+    unverified_basis_note,
     unverified_temperature_note,
 )
 from .tank_grouping import group_tanks
@@ -1006,12 +1007,13 @@ def summarize_batch(
             warnings.append(message)
             findings.append(finding('preparation', 'does_not_fit', 'stock_over_capacity', message))
     warnings.append('Tank separation is a structural assignment, not qualified mixture approval.')
-    temperature_note = unverified_temperature_note(solubility, temperature_c)
-    if temperature_note:
-        warnings.append(temperature_note)
-        findings.append(
-            finding('preparation', 'not_verified', 'solubility_not_checked', temperature_note)
-        )
+    for note in (
+        unverified_temperature_note(solubility, temperature_c),
+        unverified_basis_note(solubility),
+    ):
+        if note:
+            warnings.append(note)
+            findings.append(finding('preparation', 'not_verified', 'solubility_not_checked', note))
     for row in solubility:
         if row.status == 'exceeds':
             message = exceeds_message(row, temperature_c)
