@@ -363,6 +363,28 @@ This comparison tests transfer to sodium using the same laboratory's
 data. It leaves the packaged formulas' ionic-strength interval untested
 by matched independent measurements.
 
+**Independent potassium measurements.** [Muccitelli and DiAngelo (1994)](https://doi.org/10.1021/je00013a037),
+Table 3, p. 132, report two K2HPO4 readings in the extension domain at
+25 C. Both were withheld from fitting. Divide the reported conductivity
+in microSiemens/cm by 1000. Divide full salt molarity by the dilute-fit
+approximation of 0.997047 kg water/L, supply two K per phosphate and solve
+for pH with closed carbon and no phases.
+
+| Salt (mmol/L) | Solved I (mol/kgw) | Measured EC (mS/cm) | Experimental range (mS/cm) |
+|---|---:|---:|---:|
+| 5 | 0.014594 | 1.109 | 1.09049 to 1.11112 |
+| 10 | 0.028648 | 2.080 | 2.09287 to 2.20800 |
+
+The first reading falls inside the experimental interval. For the second,
+the lower endpoint exceeds the reading by 0.62% of measured EC. Both
+intervals overlap a ±1% band around the readings. This uses the smaller
+end of the authors' 1–2% conductivity uncertainty estimate across the
+study, not a sample-specific confidence interval. At 0.2% less salt,
+the first upper endpoint falls to 1.10891 mS/cm, just below the reading.
+The authors estimate concentration uncertainty at about ±0.2%. Both
+nominal readings fall inside the primary range. Neither experiment
+validates mixed fertilizer solutions or the separate KH2PO4 anchor.
+
 ### Domain checks
 
 The phosphate ceiling applies to the total ionic strength of the solved mixture,

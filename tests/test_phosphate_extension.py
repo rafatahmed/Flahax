@@ -139,6 +139,52 @@ class ExtensionTests(unittest.TestCase):
                 self.assertAlmostEqual(v, want + i * 80 * other, places=12)
                 self.assertAlmostEqual(r.ec25_range_ms_cm[i], row['ec25_range_ms_cm'][i], places=9)
 
+    def test_independent_potassium_hydrogen_phosphate_at_25c(self):
+        # Muccitelli & DiAngelo (1994), doi:10.1021/je00013a037,
+        # p. 132, Table 3, first K2HPO4 column. Only the first two
+        # fields are measurements. The rest pin the unrefitted model
+        # at 399debba to distinguish numerical drift from lab error.
+        for mol_l, us_cm, strength, low, high in (
+            (0.0050, 1109, 0.0145936113, 1.09048807, 1.11111941),
+            (0.0100, 2080, 0.0286483484, 2.09286840, 2.20799612),
+        ):
+            with self.subTest(mol_l=mol_l):
+                # Full formula molarity, unlike Table II's sodium
+                # half-formula. Use the dilute fit's kg water/L.
+                m = mol_l / 0.997047
+                observed = us_cm / 1000
+                result = ec.calculate_ec_from_totals(
+                    {'K+': 2 * m, 'PO4-3': m}, temperature_c=25, **OPTIONS
+                )
+                self.assertAlmostEqual(result.ionic_strength, strength, places=9)
+                scenario = result.audit[KEY]
+                self.assertEqual(scenario['status'], 'experimental')
+                left, right = scenario['ec25_range_ms_cm']
+                self.assertAlmostEqual(left, low, places=7)
+                self.assertAlmostEqual(right, high, places=7)
+                self.assertEqual(left <= observed <= right, mol_l == 0.0050)
+                # pp. 131-132 estimate 1-2% conductivity uncertainty
+                # over the study. Check overlap at the smaller 1%,
+                # separately from nominal membership. No refitting.
+                self.assertLessEqual(left, observed * 1.01)
+                self.assertGreaterEqual(right, observed * 0.99)
+                comparison = ec.compare_measured_ec(
+                    result, measured_ec25_ms_cm=observed, meter_reference_temperature_c=25
+                )
+                self.assertTrue(comparison['within_range'])
+                self.assertIsNone(comparison['predicted_ec25_ms_cm'])
+
+    def test_first_potassium_reading_is_sensitive_to_concentration(self):
+        # Table 3 concentration uncertainty is approximately 0.2%.
+        # A small change can reverse nominal membership at 5 mmol/L.
+        for scale, inside in ((0.998, False), (1.002, True)):
+            m = 0.005 * scale / 0.997047
+            result = ec.calculate_ec_from_totals({'K+': 2 * m, 'PO4-3': m}, **OPTIONS)
+            left, right = result.audit[KEY]['ec25_range_ms_cm']
+            self.assertEqual(left <= 1.109 <= right, inside)
+            self.assertLessEqual(left, 1.109 * 1.01)
+            self.assertGreaterEqual(right, 1.109 * 0.99)
+
     def test_held_out_sodium_measurements_expose_transfer_error(self):
         path = Path(__file__).parent / 'fixtures/conductivity/pethybridge2006_table2.json'
         data = json.loads(path.read_text(encoding='utf8'))
