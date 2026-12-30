@@ -440,7 +440,10 @@ class CurrentEdtaAcceptanceTests(unittest.TestCase):
         manganese = [r for r in summary['solubility'] if r['product'] == 'Mn EDTA']
         self.assertTrue(manganese)
         for row in manganese:
-            self.assertEqual(row['status'], 'ok')
+            self.assertEqual(row['status'], 'not_comparable')
+            self.assertEqual(row['limit_g_per_l'], 400)
+            self.assertIsNone(row['qualification']['solution_limit_g_per_l'])
+            self.assertIn('concentration basis', row['qualification']['unverified'])
         self.assertFalse(summary['tanks']['mixture_approved'])
         self.assertEqual(summary['status'], 'requires_review')
 

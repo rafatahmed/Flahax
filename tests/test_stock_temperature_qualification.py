@@ -43,7 +43,7 @@ class SingleProductScopeTests(unittest.TestCase):
 class TemperatureQualificationTests(unittest.TestCase):
     def test_a_value_recorded_at_another_temperature_is_unverified_at_the_tank_temperature(self):
         (row,) = rows(summary(45), 'Iron EDTA')
-        self.assertEqual(row['status'], 'ok')  # the quantity is kept and the check still runs
+        self.assertEqual(row['status'], 'not_comparable')
         qualification = row['qualification']
         self.assertFalse(qualification['temperature_matched'])
         self.assertEqual(qualification['source_temperature_c'], 20)
@@ -62,7 +62,7 @@ class TemperatureQualificationTests(unittest.TestCase):
         )
         result = summarize_batch(flow, products, title='T', water_label='RO', temperature_c=20)
         (row,) = result['solubility']
-        self.assertEqual((row['status'], row['limit_g_per_l']), ('ok', 45))
+        self.assertEqual((row['status'], row['limit_g_per_l']), ('not_comparable', 45))
         self.assertTrue(row['qualification']['temperature_matched'])
         preparation = result['matrix']['preparation']
         self.assertEqual(preparation['state'], 'not_verified')
@@ -81,7 +81,8 @@ class TemperatureQualificationTests(unittest.TestCase):
         )
         self.assertEqual(control['matrix']['preparation'], {'state': 'fits', 'findings': []})
         self.assertFalse(control['solubility'][0]['mixture_approved'])
-        self.assertEqual(control['tanks'], result['tanks'])
+        self.assertFalse(result['tanks']['solubility_checked'])
+        self.assertEqual(control['tanks'], dict(result['tanks'], solubility_checked=True))
         self.assertEqual(control['status'], result['status'])
 
     def test_a_table_point_that_is_not_the_tank_temperature_is_unverified(self):

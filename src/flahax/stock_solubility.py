@@ -7,8 +7,8 @@ mixed-stock approval.
 
 A product's own catalogue ``physicalProperties.waterSolubility`` is the
 first source, the historical table the second; a product with neither is
-``not_checked``. Each source value is used as measured: its basis and
-both temperatures are reported and nothing is interpolated or converted.
+``not_checked``. Keep the original reference. Compare on a solution
+basis only, converting water values with applicable densities.
 A value in a unit the check does not know is ``not_checked``.
 """
 
@@ -159,14 +159,18 @@ def limit_at(points, temperature_c):
     return None
 
 
-def _stated_basis(basis):
-    """A unit alone or an explicit unknown does not identify the litre."""
+def _volume_basis(basis):
+    """Identify the reference litre only for supported labels."""
     if basis == SOLUTION_BASIS:
-        return True
+        return 'solution'
     text = ' '.join(str(basis).casefold().replace('_', ' ').split())
     for prefix in ('g product/l ', 'g/l ', 'g per l '):
-        text = text.removeprefix(prefix)
-    return text in ('water', 'solution', 'stock solution')
+        if text.startswith(prefix):
+            text = text.removeprefix(prefix)
+            break
+    if text == 'water':
+        return 'water'
+    return 'solution' if text in ('solution', 'stock solution') else None
 
 
 def _catalogue_source(record):
@@ -189,7 +193,7 @@ def _catalogue_source(record):
         return None, None, None, 'unusable solubility value'
     basis = str(data.get('basis') or '')
     if unit == 'g/L':
-        if not _stated_basis(basis):
+        if not _volume_basis(basis):
             basis = 'g/L (volume basis unspecified by source)'
         if (
             isinstance(temperature, bool)
@@ -209,11 +213,18 @@ def _table_source(record, temperature_c):
     return g, SOLUTION_BASIS, t, None
 
 
-def _catalogue_records(products):
-    if products is None:
-        return {}
-    items = products.values() if isinstance(products, Mapping) else products
-    return {str(p['name']): p for p in items if isinstance(p, Mapping) and 'name' in p}
+def _catalogue_product(products, product):
+    """Use names only for records without IDs. Never borrow another ID."""
+    matches = [
+        p for p in products if p.get('id') is not None and str(p['id']) == str(product.product_id)
+    ]
+    if not matches:
+        matches = [p for p in products if p.get('name') == product.name]
+        if any(p.get('id') is not None for p in matches):
+            raise DeliveryError(SOLUBILITY_INPUT, f'Product ID mismatch for {product.name}')
+    if len(matches) > 1:
+        raise DeliveryError(SOLUBILITY_INPUT, f'Ambiguous solubility records for {product.name}')
+    return next(iter(matches), None)
 
 
 def _source_label(record):
@@ -224,15 +235,11 @@ def _source_label(record):
 def check_stock_solubility(
     tanks, ratio, temperature_c, *, table=None, product_grades=None, products=None
 ):
-    """Compare each product's stock with its own solubility value, in
-    the value's own basis.
+    """Compare stock and product limits per litre of solution.
 
-    ``products`` are catalogue records; their
-    ``physicalProperties.waterSolubility`` is the first source,
-    ``table`` (default: the historical table) the second. Status is
-    ``ok``, ``exceeds`` (it blocks) or ``not_checked`` ("no solubility
-    data"). ``product_grades`` is accepted for callers and does not
-    select a value. No row approves a mixed stock.
+    Prefer the product's own catalogue record to a historical point.
+    Keep the raw limit and basis even when they are not comparable.
+    Product grades never select a value. No row approves a mixture.
     """
     ratio = number(ratio, 'injection ratio', positive=True, code=SOLUBILITY_INPUT)
     temperature = number(temperature_c, 'temperature', minimum=None, code=SOLUBILITY_INPUT)
@@ -258,7 +265,8 @@ def check_stock_solubility(
         if not _points(record.get('points')):
             raise DeliveryError('invalid_solubility_table', 'a record needs at least one point')
         records[record['product']] = record
-    catalogue = _catalogue_records(products)
+    items = products.values() if isinstance(products, Mapping) else products
+    catalogue = [p for p in items or () if isinstance(p, Mapping)]
     found = []
     for tank in tanks:
         for product in tank.products:
@@ -272,41 +280,48 @@ def check_stock_solubility(
             )
             value = basis = source = source_t = None
             reason = NO_DATA
-            own = catalogue.get(product.name)
+            own = _catalogue_product(catalogue, product)
             from_catalogue = _catalogue_source(own) if own else None
             if from_catalogue is not None:
                 value, basis, source_t, why = from_catalogue
                 source, reason = _source_label(own), f'{NO_DATA}: {why}' if why else reason
-            if value is None and product.name in records:
-                value, basis, source_t, why = _table_source(records[product.name], temperature)
-                source, reason = records[product.name]['source'], why
-            limit, status = None, 'not_checked'
+            table_name = own.get('name', product.name) if own else product.name
+            if value is None and table_name in records:
+                value, basis, source_t, why = _table_source(records[table_name], temperature)
+                source, reason = records[table_name]['source'], why
+            reference = (
+                own['physicalProperties']['waterSolubility']
+                if from_catalogue and own.get('id') is not None
+                else {}
+            )
+            status, evidence = assess_stock_limit(
+                stock,
+                value,
+                basis,
+                None if source_t is None else (source_t, source_t),
+                temperature,
+                reference,
+                source_temperature_c=source_t,
+            )
             if value is not None:
-                limit, status = value, 'exceeds' if stock > value else 'ok'
-                reason = (
-                    'above_single_product_limit'
-                    if status == 'exceeds'
-                    else 'within_single_product_limit'
-                )
+                reason = {
+                    'exceeds': 'above_single_product_limit',
+                    'ok': 'within_single_product_limit',
+                    'not_comparable': 'no_comparable_solution_limit',
+                }[status]
             found.append(
                 SolubilityRow(
                     tank.name,
                     product.name,
                     stock,
-                    limit,
+                    value,
                     status,
                     source,
                     reason,
                     basis,
                     source_t,
                     temperature,
-                    qualify_single_product(
-                        status,
-                        None if source_t is None else (source_t, source_t),
-                        temperature,
-                        basis,
-                        source_temperature_c=source_t,
-                    ),
+                    evidence,
                 )
             )
     return found
@@ -324,7 +339,7 @@ def qualify_single_product(
     was recorded over (a single point is ``(t, t)``); ``None`` when it is
     not stated. The value is used as recorded, without extrapolation. It
     is ``verified`` only when a value exists, the tank temperature lies in
-    the recorded range and the concentration basis is stated. Anything
+    the recorded range and the solution limit is comparable. Anything
     else is named in ``unverified``.
     """
     unverified = []
@@ -338,7 +353,10 @@ def qualify_single_product(
             matched = source_range_c[0] <= tank_temperature_c <= source_range_c[1]
             if not matched:
                 unverified.append('temperature')
-        if not _stated_basis(basis):
+        volume = _volume_basis(basis)
+        if volume == 'water':
+            unverified.append('water conversion')
+        elif not volume:
             unverified.append('concentration basis')
     verified = not unverified
     unverified.append('mixture')
@@ -352,6 +370,41 @@ def qualify_single_product(
         basis=basis or None,
         unverified=unverified,
     )
+
+
+def assess_stock_limit(
+    stock, value, basis, source_range, temperature, reference, *, source_temperature_c=None
+):
+    """Compare g/L of finished stock with a product-specific reference.
+
+    Water densities and saturated solution densities belong to the
+    reference itself, never to the powder or the irrigation water.
+    """
+    evidence = qualify_single_product(
+        'not_checked' if value is None else 'ok',
+        source_range,
+        temperature,
+        basis,
+        source_temperature_c=source_temperature_c,
+    )
+    limit = value if _volume_basis(basis) == 'solution' else None
+    if 'water conversion' in evidence['unverified'] and evidence['temperature_matched']:
+        solution = reference.get('solutionDensityGPerMl')
+        water = reference.get('waterDensityGPerMl')
+        if solution is not None and water is not None:
+            limit = source_concentration_g_per_l(
+                value,
+                'g_per_l_water',
+                solution_density_g_per_ml=solution,
+                water_density_g_per_ml=water,
+            )
+            evidence.update(solution_density_g_per_ml=solution, water_density_g_per_ml=water)
+            evidence['unverified'].remove('water conversion')
+            evidence['verified'] = True
+    evidence.update(source_limit_g_per_l=value, solution_limit_g_per_l=limit)
+    if limit is None:
+        return ('not_checked' if value is None else 'not_comparable'), evidence
+    return ('exceeds' if stock > limit else 'ok'), evidence
 
 
 def unverified_temperature_note(rows, temperature_c):
@@ -401,9 +454,16 @@ def exceeds_message(row, temperature_c):
         if row.source_temperature_c is None
         else f'{row.source_temperature_c:g} °C source'
     )
+    converted = row.qualification.get('solution_limit_g_per_l')
+    detail = (
+        f'{converted:.4g} g/L solution from '
+        if 'water_density_g_per_ml' in row.qualification
+        else ''
+    )
     return (
         f'{row.product} exceeds the recorded single-product limit in tank {row.tank}: '
         f'{row.stock_g_per_l:.4g} g/L needed, '
-        f'{row.limit_g_per_l:.4g} g/L ({row.basis}; {source_t}, tank at {temperature_c:g} °C); '
+        f'{detail}{row.limit_g_per_l:.4g} g/L ({row.basis}; '
+        f'{source_t}, tank at {temperature_c:g} °C); '
         'mixture solubility is not established'
     )

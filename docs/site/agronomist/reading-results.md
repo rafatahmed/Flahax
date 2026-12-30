@@ -147,10 +147,11 @@ are retained as historical evidence; they are not current preparation instructio
 
 The tank table states compatibility, not dissolution approval. The single-product
 check in `summary['solubility']` compares each stock with that product's own
-solubility value and states its basis and both temperatures. Above the value the preparation
-"does not fit" (the recipe is not blocked); a product without data is not checked and the preparation
-reads "not verified". No
-comparison approves a mixed stock.
+limit per litre of solution and states the source basis and both temperatures.
+Above a comparable limit the preparation "does not fit". Missing data or a
+reference without a usable conversion leaves it "not verified" unless another
+finding already rules it out. The recipe quantities remain available.
+No single-product comparison approves a mixed stock.
 
 The catalogue's own solubility values come first, then the historical table of 20
 products (principally CRC-derived values, plus CALCINIT and urea). Nothing is

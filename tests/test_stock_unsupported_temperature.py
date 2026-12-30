@@ -88,7 +88,9 @@ class UnsupportedTemperatureTests(unittest.TestCase):
         strict = dict(a, id='strict', maxGramsPerLitre=60, temperatureMinC=15, basis=None)
         for records in ([a, strict, b], [strict, a, b]):
             stock = plan(20, limit_records=records, model=synthetic_model)
-            self.assertIn('strict', stock.solubility_limit_ids)
+            self.assertIn(a['id'], stock.solubility_limit_ids)
+            self.assertEqual(stock.unverified[0]['limit_id'], 'strict')
+            self.assertEqual(stock.qualification[0]['enforced_limit']['limit_id'], a['id'])
             self.assertEqual(stock.qualification[0]['source_temperature_range_c'], [15, 30])
             self.assertFalse(stock.qualification[0]['verified'])
             self.assertFalse(stock.mixture_approved)

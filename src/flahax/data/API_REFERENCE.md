@@ -160,7 +160,8 @@ volume; ``products`` are the product records it was planned with
 refitted recipe, which counts the reagent's nutrients, is the recipe
 to weigh. Each concentrate is compared with that product's own
 solubility value (catalogue data first, then the historical table),
-in the value's basis, and a product without data is not checked.
+per litre of stock solution. Missing or incomparable limits
+require review.
 
 ``available_tanks`` and ``tank_capacities_litres`` declare the
 equipment (D3). Undeclared, two tanks are assumed and the summary

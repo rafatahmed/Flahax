@@ -23,7 +23,7 @@ from .delivery_contracts import (
 )
 from .float_sum import float_sum
 from .inputs import finite
-from .stock_solubility import qualify_single_product
+from .stock_solubility import assess_stock_limit, qualify_single_product
 from .delivery_quantities import (
     FinalSolutionRecipe,
     GramsPerLitre,
@@ -90,38 +90,78 @@ class StockPlan:
     qualification: tuple[dict, ...] = ()
 
 
-def _recorded_limits(limits, product_id):
-    """The validated limit records for a product, lowest temperature first."""
-    found = [validate_solubility_limit(raw) for raw in limits]
-    found = [limit for limit in found if limit['productId'] == product_id]
-    return sorted(found, key=lambda limit: (limit['temperatureMinC'], limit['temperatureMaxC']))
+def _stock_evidence(records, product_id, stock, temperature):
+    """Enforce the tightest comparable limit. Keep every unresolved record."""
+    applicable = []
+    unresolved = []
+    ranges = []
+    for record in records:
+        low, high = record['temperatureMinC'], record['temperatureMaxC']
+        ranges.append([low, high])
+        if not low <= temperature <= high:
+            continue
+        status, evidence = assess_stock_limit(
+            stock,
+            record['maxGramsPerLitre'],
+            record.get('basis'),
+            (low, high),
+            temperature,
+            record,
+        )
+        evidence['limit_id'] = record['id']
+        if status == 'not_comparable':
+            unresolved.append(evidence)
+        else:
+            applicable.append((evidence['solution_limit_g_per_l'], record['id'], status, evidence))
 
+    if not applicable and not unresolved:
+        nearest = min(
+            records,
+            key=lambda r: max(
+                r['temperatureMinC'] - temperature, temperature - r['temperatureMaxC'], 0
+            ),
+            default=None,
+        )
+        evidence = qualify_single_product(
+            'ok' if nearest else 'not_checked',
+            (nearest['temperatureMinC'], nearest['temperatureMaxC']) if nearest else None,
+            temperature,
+            nearest.get('basis') if nearest else None,
+        )
+        return (
+            None,
+            evidence,
+            [
+                dict(
+                    salt_id=product_id,
+                    aspect='solubility_limit',
+                    requested_temperature_c=temperature,
+                    recorded_ranges_c=sorted(ranges),
+                )
+            ],
+        )
 
-def _recorded_ranges(limits, product_id):
-    """Temperature ranges of the recorded limits for a product."""
-    return [
-        [x['temperatureMinC'], x['temperatureMaxC']] for x in _recorded_limits(limits, product_id)
+    missing = [
+        dict(
+            salt_id=product_id,
+            aspect='water_conversion'
+            if 'water conversion' in q['unverified']
+            else 'concentration_basis',
+            limit_id=q['limit_id'],
+        )
+        for q in unresolved
     ]
-
-
-def _qualify(limits, product_id, temperature_c, selected):
-    """Qualify the enforced limit, or the nearest unsupported range."""
-    if selected is None:
-        recorded = _recorded_limits(limits, product_id)
-        if not recorded:
-            return qualify_single_product('not_checked', None, temperature_c, None)
-
-        def distance(limit):
-            low, high = limit['temperatureMinC'], limit['temperatureMaxC']
-            return max(low - temperature_c, temperature_c - high, 0)
-
-        selected = min(recorded, key=distance)
-    return qualify_single_product(
-        'ok',
-        (selected['temperatureMinC'], selected['temperatureMaxC']),
-        temperature_c,
-        selected.get('basis'),
-    )
+    if applicable:
+        limit, limit_id, status, evidence = min(applicable)
+        if status == 'exceeds':
+            raise DeliveryError(
+                'solubility_exceeded',
+                f'{product_id} needs {stock:g} g/L stock, above its {limit:g} g/L solution limit',
+            )
+        if not unresolved:
+            return limit_id, evidence, missing
+        return limit_id, dict(unresolved[0], enforced_limit=evidence), missing
+    return None, unresolved[0], missing
 
 
 def _validated_tanks(tanks: Iterable[StockTank]) -> tuple[StockTank, ...]:
@@ -141,19 +181,6 @@ def _validated_tanks(tanks: Iterable[StockTank]) -> tuple[StockTank, ...]:
             raise DeliveryError("invalid_value", f"stock tanks repeat {tank.tank_id}")
         ids.add(tank.tank_id)
     return tuple(sorted(clean, key=lambda tank: tank.tank_id))
-
-
-def _limits_at_temperature(
-    limits: Iterable[Mapping[str, Any]], temperature: TemperatureCelsius
-) -> dict[str, dict]:
-    usable: dict[str, dict] = {}
-    for raw in limits:
-        limit = validate_solubility_limit(raw)
-        if limit["temperatureMinC"] <= temperature.value <= limit["temperatureMaxC"]:
-            current = usable.get(limit["productId"])
-            if current is None or limit["maxGramsPerLitre"] < current["maxGramsPerLitre"]:
-                usable[limit["productId"]] = limit
-    return usable
 
 
 def _separated_pairs(ids: list[str], rules: tuple[dict, ...]) -> list[list[int]]:
@@ -313,42 +340,31 @@ def plan_stocks(
         raise DeliveryError('invalid_value', 'max_assignments must be a positive integer')
     clean_tanks = _validated_tanks(tanks)
     rules = tuple(validate_compatibility_rule(item) for item in compatibility_rules)
-    solubility_limits = tuple(solubility_limits)
-    limits = _limits_at_temperature(solubility_limits, temperature)
+    limits = {}
+    for raw in solubility_limits:
+        record = validate_solubility_limit(raw)
+        group = limits.setdefault(record['productId'], {})
+        if group.setdefault(record['id'], record) != record:
+            raise DeliveryError(
+                'invalid_value', 'Conflicting records for the same solubility limit ID'
+            )
     stock_volume = VolumeLitres(recipe.final_volume.value / injection_ratio.value)
 
     prepared = []
     unverified = []
     qualification = []
     for salt in recipe.salts:
-        limit = limits.get(salt.salt_id)
-        evidence = _qualify(solubility_limits, salt.salt_id, temperature.value, limit)
-        qualification.append(dict(salt_id=salt.salt_id, **evidence))
         concentration = GramsPerLitre(salt.dose.value * injection_ratio.value)
-        if limit is None:
-            # The evidence does not cover this temperature: keep the quantity,
-            # say what is unverified, and approve nothing on it.
-            unverified.append(
-                dict(
-                    salt_id=salt.salt_id,
-                    aspect='solubility_limit',
-                    requested_temperature_c=temperature.value,
-                    recorded_ranges_c=_recorded_ranges(solubility_limits, salt.salt_id),
-                )
-            )
-            prepared.append((salt, concentration, None))
-            continue
-        if concentration.value > limit["maxGramsPerLitre"]:
-            raise DeliveryError(
-                "solubility_exceeded",
-                f"{salt.salt_id} needs {concentration.value:g} g/L stock, above its "
-                f"{limit['maxGramsPerLitre']:g} g/L limit",
-            )
-        if not evidence['verified']:
-            unverified.append(
-                dict(salt_id=salt.salt_id, aspect='concentration_basis', limit_id=limit['id'])
-            )
-        prepared.append((salt, concentration, limit["id"]))
+        group = limits.get(salt.salt_id, {})
+        limit_id, evidence, missing = _stock_evidence(
+            [group[key] for key in sorted(group)],
+            salt.salt_id,
+            concentration.value,
+            temperature.value,
+        )
+        qualification.append(dict(salt_id=salt.salt_id, **evidence))
+        unverified.extend(missing)
+        prepared.append((salt, concentration, limit_id))
 
     usable_tanks = tuple(tank for tank in clean_tanks if tank.capacity.value >= stock_volume.value)
     if not usable_tanks:
