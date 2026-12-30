@@ -168,6 +168,7 @@ _CORE_AUDIT_KEYS = frozenset(
         'lambda_max_per_charge',
         'supplementaryCoefficients',
         'phosphate_fit_max_ionic_strength',
+        'phosphate_interpolation',
     )
 )
 
@@ -377,6 +378,59 @@ def _not_supported_unsolved(
     )
 
 
+# Eiberweiser (2013), Tables A.1 and A.2, first measured rows.
+# (I in mol/kgw, lower and upper effective conductivities). Reproduce
+# with tools.fit_phosphate_conductivity.extension_anchors. These are
+# residual intervals, not measured single-ion transport coefficients.
+_PHOSPHATE_ANCHORS = {
+    'H2PO4-': (0.050518652058762256, 24.3645564407267, 25.753538605575923),
+    'HPO4-2': (0.08133549203074932, 82.26481575362423, 98.81926147915466),
+}
+
+
+def _phosphate_interpolation(strength, missing, low, high):
+    """Replace only eligible allowances in a separate EC scenario.
+
+    Interpolate each endpoint in the dilute fit's damped sqrt(I)
+    coordinate. The caller supplies only states above that fit.
+    """
+    start = _load()['supplementary']['fit']['max_ionic_strength']
+    intervals = {}
+    limits = {}
+    for species in missing:
+        ion = species['name']
+        if ion not in _PHOSPHATE_ANCHORS:
+            continue
+        stop, lower, upper = _PHOSPHATE_ANCHORS[ion]
+        if strength > stop:
+            continue
+        damping = _supplementary()[ion]['B']
+        # Ratio of differences of x/(1+B*x), x = sqrt(I).
+        x, a, b = math.sqrt(strength), math.sqrt(start), math.sqrt(stop)
+        fraction = (x - a) / (b - a) * ((1 + damping * b) / (1 + damping * x))
+        base = ionic_molal_conductivity(ion, start)
+        molal = species['molal']
+        left = molal * (base + fraction * (lower - base))
+        right = molal * (base + fraction * (upper - base))
+        intervals[ion] = (left, right)
+        limits[ion] = stop
+        low += left
+        high += right - PHOSPHATE_LIMITING_PER_CHARGE[ion] * abs(species['charge']) * molal
+    if not intervals:
+        return None
+    return {
+        'model': 'pethybridge2006-eiberweiser2013-v1',
+        'status': 'experimental',
+        'qualification': (
+            'Sensitivity only. Two independent disodium phosphate readings exceeded '
+            'the experimental range. One also exceeded the primary range.'
+        ),
+        'max_ionic_strength': limits,
+        'contributions_ms_cm': intervals,
+        'ec25_range_ms_cm': (low, high),
+    }
+
+
 def _ec_from_state(
     state: AqueousResult,
     *,
@@ -463,7 +517,7 @@ def _ec_from_state(
         transport = {n: c / low for n, c in contributions.items()} if ec else {}
     else:
         ec, transport = None, {}
-    return IrrigationECResult(
+    result = IrrigationECResult(
         status=status,
         ec25_ms_cm=ec,
         known_species_subtotal_ms_cm=low if status == 'range' else None,
@@ -493,6 +547,11 @@ def _ec_from_state(
             supplementary_used=supplementary_used,
         ),
     )
+    if outside_fit:
+        scenario = _phosphate_interpolation(strength, missing, low, high)
+        if scenario is not None:
+            result.audit['phosphate_interpolation'] = scenario
+    return result
 
 
 def calculate_ec_from_totals(
@@ -532,6 +591,9 @@ def calculate_ec_from_totals(
     given, otherwise the residual over the speciated absolute
     equivalents) and never changes the status. The audit retains
     supplementaryCoefficients and phosphate_fit_max_ionic_strength.
+    Above the dilute fit, audit['phosphate_interpolation'] reports a
+    separate experimental EC range where Eiberweiser anchors apply.
+    It never replaces the reported range or supplies a point estimate.
     Accuracy on fertilizer mixtures has not been established. The factor
     80 is an assumed allowance; the range is not a confidence interval
     or a guaranteed physical bound.
@@ -907,7 +969,7 @@ def calculate_irrigation_ec_band(
                 uncertainty_ms_cm=None,
                 uncovered_bound_ms_cm=None,
                 audit={
-                    **nominal.audit,
+                    **{k: v for k, v in nominal.audit.items() if k != 'phosphate_interpolation'},
                     'band_end': end,
                     'ph': None,
                     'solver_iterations': None,

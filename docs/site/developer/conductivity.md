@@ -193,7 +193,7 @@ CaH2PO4+ and the like) and the EDTA complexes have no measured conductivity in a
 model uses, and together they add 0.01 to 0.05 mS/cm to a range. A coefficient estimated without
 a measurement would make the range look tighter than the evidence allows. The low end still counts
 no phosphate at all, so a measured EC is expected nearer the high end of a range than the low one.
-Narrowing the range further needs measured phosphate conductivity above ionic strength 0.014.
+Narrowing the reported range requires independent evidence for mixtures in this interval.
 
 These figures are computed from the formulas' totals recorded in
 `tests/fixtures/conductivity/packaged_formula_totals.json`; rerun
@@ -314,6 +314,107 @@ without the production normal equations. Both share FlahaX aqueous speciation;
 this is independent numerical fitting, not an independent chemistry model.
 The existing coefficient reproduction tolerance remains 1e-7 relative with a
 1e-9 absolute floor. Reference data and fitted coefficients are unchanged.
+
+### Experimental phosphate interpolation at 25 C
+
+For sensitivity analysis, read `result.audit.get("phosphate_interpolation")`
+or the same key under `ec.audit` in batch summary JSON. The nested
+`ec25_range_ms_cm` is a separate scenario. Keep using the outer range for
+meter comparisons, reports and decisions. The scenario underpredicts several
+held-out sodium phosphate measurements. Its width describes the assumptions
+below and cannot quantify prediction error.
+
+Above the dilute fit, interpolate each eligible free ion from its fitted
+conductivity at the ceiling to an effective interval derived from Andreas
+Eiberweiser (2013), *Hydration and Ion Pairing of Aqueous Phosphate Solutions
+as Observed by Dielectric Spectroscopy*, pp. 113-114. Only the first row of
+each table falls within the activity model. No interpolated measurements
+or concentrated-stock values enter the fit.
+
+| Source | Salt | mol/L | Density (g/L) | S/m | Solved I (mol/kgw) | Effective interval (mS kg cm-1 mol-1) |
+|---|---|---:|---:|---:|---:|---:|
+| A.1 | KH2PO4 | 0.05008 | 1001.87 | 0.4588 | 0.050519 | 24.36 to 25.75 |
+| A.2 | K2HPO4 | 0.02983 | 1001.55 | 0.6071 | 0.081335 | 82.26 to 98.82 |
+
+For one litre, subtract solute mass (136.086 or 174.176 g/mol times mol/L)
+from solution density before converting to kg water. Calculate closed-carbon
+pH without phases. Multiply S/m by 10 for mS/cm. Allow ±0.5% on measured EC
+(section 2.3.3) and subtract covered non-phosphate current. For the lower
+endpoint also subtract the full allowance for the other free phosphate and
+all missing ions. Divide both residuals by the dominant free ion's molality.
+Run `python -c "from tools.fit_phosphate_conductivity import extension_anchors; print(extension_anchors())"`
+with the checkout on the Python path to reproduce the constants.
+
+Interpolate both endpoints linearly in `sqrt(I)/(1 + 1.5*sqrt(I))`.
+Only replace the corresponding missing-ion allowance within that ion's
+limit. Above the first anchor only HPO4-2 can qualify. The key is absent
+when neither ion qualifies. The wide HPO4-2 interval includes uncertainty
+about KHPO4- current. A rising upper endpoint does not establish an
+increase in single-ion mobility. No extra equilibrium solve is needed.
+
+**Held-out comparison.** Pethybridge et al. (2006), Table II, p. 387,
+provides 22 sodium measurements excluded from calibration. Use the same
+0.997047 kg water/L approximation as the dilute fit and half-formula units
+for disodium phosphate. The 21 dilute results and one interpolated result
+all fall below measured EC, by 0.57 to 1.98% at the upper endpoint. At
+I = 0.014779 mol/kgw, interpolation gives 0.85702 to 0.88819 mS/cm against
+0.89740 measured. The outer range still contains that measurement.
+This comparison tests transfer to sodium using the same laboratory's
+data. It leaves the packaged formulas' ionic-strength interval untested
+by matched independent measurements.
+
+**Independent potassium measurements.** [Muccitelli and DiAngelo (1994)](https://doi.org/10.1021/je00013a037),
+Table 3, p. 132, report two K2HPO4 readings in the extension domain at
+25 C. Both were withheld from fitting. Divide the reported conductivity
+in microSiemens/cm by 1000. Divide full salt molarity by the dilute-fit
+approximation of 0.997047 kg water/L, supply two K per phosphate and solve
+for pH with closed carbon and no phases.
+
+| Salt (mmol/L) | Solved I (mol/kgw) | Measured EC (mS/cm) | Experimental range (mS/cm) |
+|---|---:|---:|---:|
+| 5 | 0.014594 | 1.109 | 1.09049 to 1.11112 |
+| 10 | 0.028648 | 2.080 | 2.09287 to 2.20800 |
+
+The first reading falls inside the experimental interval. For the second,
+the lower endpoint exceeds the reading by 0.62% of measured EC. Both
+intervals overlap a ±1% band around the readings. This uses the smaller
+end of the authors' 1–2% conductivity uncertainty estimate across the
+study, not a sample-specific confidence interval. At 0.2% less salt,
+the first upper endpoint falls to 1.10891 mS/cm, just below the reading.
+The authors estimate concentration uncertainty at about ±0.2%. Both
+nominal readings fall inside the primary range. Neither experiment
+validates mixed fertilizer solutions or the separate KH2PO4 anchor.
+
+**Independent disodium phosphate check.** The same Table 3 reports the
+following Na2HPO4 measurements. Use the same full-formula basis with Na
+in place of K. Both experimental upper endpoints fall below the readings
+even after allowing 2% for conductivity measurement uncertainty.
+
+| Salt (mmol/L) | Solved I (mol/kgw) | Measured EC (mS/cm) | Experimental range (mS/cm) | Primary range (mS/cm) |
+|---|---:|---:|---:|---:|
+| 5 | 0.014375 | 1.090 | 0.83463 to 0.86342 | 0.43532 to 0.99455 |
+| 10 | 0.027967 | 1.821 | 1.56869 to 1.70696 | 0.81403 to 1.92037 |
+
+At 5 mmol/L the reading even exceeds the primary range. For comparison,
+Pethybridge Table II reports a half-formula concentration of 10.291 mmol/L
+(5.1455 mmol/L salt) and molar conductivity of 87.202 S cm²/mol on that
+basis. Their product divided by 1000 gives 0.89740 mS/cm, substantially
+lower at a slightly higher concentration. The two studies cannot be
+treated as interchangeable calibration data.
+
+FlahaX assigns 6.53% and 10.54% of dissolved phosphate respectively to
+NaHPO4- at the two Table 3 concentrations. The pair removes free sodium
+and phosphate. Its current is unknown and receives the existing allowance
+of 80 per charge. Even allocating that full allowance and maximizing the
+other missing contributions, the 5 mmol/L reading would require an
+effective HPO4-2 conductivity of 134.51, above the model's assumed
+limiting value of 114. At 10 mmol/L the corresponding value is 102.85,
+inside the primary allowance but above the interpolated interval.
+These are conditional residuals, not measured ion conductivities.
+The discrepancy is unresolved. Neither range guarantees measurement
+coverage, and the sodium readings remain outside calibration.
+
+### Domain checks
 
 The phosphate ceiling applies to the total ionic strength of the solved mixture,
 not its analytical phosphate concentration. The exact ceiling is read from
