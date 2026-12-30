@@ -1191,6 +1191,9 @@ declared-form percent when ``assay_charge_residual_percent`` is
 given, otherwise the residual over the speciated absolute
 equivalents) and never changes the status. The audit retains
 supplementaryCoefficients and phosphate_fit_max_ionic_strength.
+Above the dilute fit, audit['phosphate_interpolation'] reports a
+separate experimental EC range where Eiberweiser anchors apply.
+It never replaces the reported range or supplies a point estimate.
 Accuracy on fertilizer mixtures has not been established. The factor
 80 is an assumed allowance; the range is not a confidence interval
 or a guaranteed physical bound.

@@ -111,6 +111,36 @@ def _row(state):
     return known, design, bound, strength
 
 
+def extension_anchors():
+    """Derive residual intervals for the two dominant phosphate ions.
+
+    Eiberweiser (2013), pp. 113-114, first row of each table. Units
+    are mol/L solution, g/L solution, g/mol anhydrous salt and S/m.
+    Section 2.3.3 estimates up to 0.5% overall conductivity uncertainty.
+    """
+    rows = (
+        ('H2PO4-', 1, 0.05008, 1001.87, 136.086, 0.4588),
+        ('HPO4-2', 2, 0.02983, 1001.55, 174.176, 0.6071),
+    )
+    anchors = {}
+    for ion, potassium, c, density, mass, measured in rows:
+        molal = c * 1000 / (density - c * mass)
+        state = _speciate({'K+': potassium * molal, 'PO4-3': molal})
+        known, _, uncovered, strength = _row(state)
+        # The other free phosphate and uncovered pairs can carry
+        # current too. Use the existing limiting values per mole.
+        other = 'HPO4-2' if potassium == 1 else 'H2PO4-'
+        allowance = uncovered + state.species[other] * (114 if potassium == 1 else 36)
+        amount = state.species[ion]
+        ec = measured * 10
+        anchors[ion] = (
+            strength,
+            (ec * 0.995 - known - allowance) / amount,
+            (ec * 1.005 - known) / amount,
+        )
+    return anchors
+
+
 def fit(fixture_path=FIXTURE):
     """Return (supplementary block, residual rows) from the Table III
     fixture.

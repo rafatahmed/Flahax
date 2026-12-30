@@ -193,7 +193,7 @@ CaH2PO4+ and the like) and the EDTA complexes have no measured conductivity in a
 model uses, and together they add 0.01 to 0.05 mS/cm to a range. A coefficient estimated without
 a measurement would make the range look tighter than the evidence allows. The low end still counts
 no phosphate at all, so a measured EC is expected nearer the high end of a range than the low one.
-Narrowing the range further needs measured phosphate conductivity above ionic strength 0.014.
+Narrowing the reported range requires independent evidence for mixtures in this interval.
 
 These figures are computed from the formulas' totals recorded in
 `tests/fixtures/conductivity/packaged_formula_totals.json`; rerun
@@ -314,6 +314,56 @@ without the production normal equations. Both share FlahaX aqueous speciation;
 this is independent numerical fitting, not an independent chemistry model.
 The existing coefficient reproduction tolerance remains 1e-7 relative with a
 1e-9 absolute floor. Reference data and fitted coefficients are unchanged.
+
+### Experimental phosphate interpolation at 25 C
+
+For sensitivity analysis, read `result.audit.get("phosphate_interpolation")`
+or the same key under `ec.audit` in batch summary JSON. The nested
+`ec25_range_ms_cm` is a separate scenario. Keep using the outer range for
+meter comparisons, reports and decisions. The scenario underpredicts a
+held-out sodium phosphate measurement. Its width describes the assumptions
+below and cannot quantify prediction error.
+
+Above the dilute fit, interpolate each eligible free ion from its fitted
+conductivity at the ceiling to an effective interval derived from Andreas
+Eiberweiser (2013), *Hydration and Ion Pairing of Aqueous Phosphate Solutions
+as Observed by Dielectric Spectroscopy*, pp. 113-114. Only the first row of
+each table falls within the activity model. No interpolated measurements
+or concentrated-stock values enter the fit.
+
+| Source | Salt | mol/L | Density (g/L) | S/m | Solved I (mol/kgw) | Effective interval (mS kg cm-1 mol-1) |
+|---|---|---:|---:|---:|---:|---:|
+| A.1 | KH2PO4 | 0.05008 | 1001.87 | 0.4588 | 0.050519 | 24.36 to 25.75 |
+| A.2 | K2HPO4 | 0.02983 | 1001.55 | 0.6071 | 0.081335 | 82.26 to 98.82 |
+
+For one litre, subtract solute mass (136.086 or 174.176 g/mol times mol/L)
+from solution density before converting to kg water. Calculate closed-carbon
+pH without phases. Multiply S/m by 10 for mS/cm. Allow ±0.5% on measured EC
+(section 2.3.3) and subtract covered non-phosphate current. For the lower
+endpoint also subtract the full allowance for the other free phosphate and
+all missing ions. Divide both residuals by the dominant free ion's molality.
+Run `python -c "from tools.fit_phosphate_conductivity import extension_anchors; print(extension_anchors())"`
+with the checkout on the Python path to reproduce the constants.
+
+Interpolate both endpoints linearly in `sqrt(I)/(1 + 1.5*sqrt(I))`.
+Only replace the corresponding missing-ion allowance within that ion's
+limit. Above the first anchor only HPO4-2 can qualify. The key is absent
+when neither ion qualifies. The wide HPO4-2 interval includes uncertainty
+about KHPO4- current. A rising upper endpoint does not establish an
+increase in single-ion mobility. No extra equilibrium solve is needed.
+
+**Held-out comparison.** Pethybridge et al. (2006), Table II, p. 387,
+provides 22 sodium measurements excluded from calibration. Use the same
+0.997047 kg water/L approximation as the dilute fit and half-formula units
+for disodium phosphate. The 21 dilute results and one interpolated result
+all fall below measured EC, by 0.57 to 1.98% at the upper endpoint. At
+I = 0.014779 mol/kgw, interpolation gives 0.85702 to 0.88819 mS/cm against
+0.89740 measured. The outer range still contains that measurement.
+This comparison tests transfer to sodium using the same laboratory's
+data. It leaves the packaged formulas' ionic-strength interval untested
+by matched independent measurements.
+
+### Domain checks
 
 The phosphate ceiling applies to the total ionic strength of the solved mixture,
 not its analytical phosphate concentration. The exact ceiling is read from
