@@ -668,8 +668,8 @@ def _assumptions(grouping, temperature_c):
         'Tanks follow '
         + grouping.source
         + '; no equipment or small-dose separation waiver is applied. '
-        f'Each stock is compared with its own product solubility value at {temperature_c:g} '
-        '°C (basis and source temperature shown); a product without data is not checked '
+        f'Stock limits are compared per litre of solution at {temperature_c:g} '
+        '°C (basis and source temperature shown); missing or incomparable limits require review '
         'and no comparison approves a mixed stock.',
         'A positive saturation index is a precipitation risk, not a predicted rate.',
         'Closed carbon: the mixed tank does not exchange CO2 with air.',
@@ -797,7 +797,8 @@ def summarize_batch(
     refitted recipe, which counts the reagent's nutrients, is the recipe
     to weigh. Each concentrate is compared with that product's own
     solubility value (catalogue data first, then the historical table),
-    in the value's basis, and a product without data is not checked.
+    per litre of stock solution. Missing or incomparable limits
+    require review.
 
     ``available_tanks`` and ``tank_capacities_litres`` declare the
     equipment (D3). Undeclared, two tanks are assumed and the summary
@@ -1021,6 +1022,16 @@ def summarize_batch(
             findings.append(
                 finding('preparation', 'does_not_fit', 'stock_exceeds_solubility', message)
             )
+        elif row.status == 'not_comparable':
+            if 'water conversion' in row.qualification['unverified']:
+                message = (
+                    f'{row.product}: g/L water is not comparable to g/L stock solution '
+                    'without matching product, temperature and density evidence.'
+                )
+                warnings.append(message)
+                findings.append(
+                    finding('preparation', 'not_verified', 'solubility_not_checked', message)
+                )
         elif row.status != 'ok':
             message = f'{row.product}: solubility not checked ({row.reason}).'
             warnings.append(message)

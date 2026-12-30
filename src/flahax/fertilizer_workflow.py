@@ -944,6 +944,12 @@ def plan_fertilizer_workflow(
             missing_basis = [
                 u['salt_id'] for u in unverified if u['aspect'] == 'concentration_basis'
             ]
+            missing_conversion = [
+                u['salt_id'] for u in unverified if u['aspect'] == 'water_conversion'
+            ]
+            if missing_conversion:
+                names = ', '.join(missing_conversion)
+                stock_stage.message += f' No applicable water-to-solution conversion for {names}.'
             if missing_limits:
                 names = ', '.join(missing_limits)
                 celsius = stock_stage.value.temperature.value

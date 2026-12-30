@@ -694,6 +694,7 @@ SOLUBILITY_TEXT = {
     'ok': 'within single-product limit',
     'exceeds': 'above single-product limit',
     'not_checked': 'not checked: no solubility data',
+    'not_comparable': 'not comparable on a stock solution basis',
 }
 
 
@@ -701,8 +702,14 @@ def _solubility_source(row):
     if row['limit_g_per_l'] is None:
         return 'no solubility data'
     source_t = row['source_temperature_c']
+    evidence = row.get('qualification', {})
+    converted = (
+        f"converted limit {evidence['solution_limit_g_per_l']:.4g} g/L solution, "
+        if 'water_density_g_per_ml' in evidence
+        else ''
+    )
     return (
-        f'{row["source"]}; {row["basis"]}; '
+        f'{converted}{row["source"]}; {row["basis"]}; '
         + ('source temperature not stated' if source_t is None else f'{source_t:g} °C source')
         + f'; tank {row["tank_temperature_c"]:g} °C'
     )
@@ -725,7 +732,7 @@ def solubility_rows(s):
 
 def unchecked_line(s):
     """The products whose solubility could not be checked, as one line."""
-    names = [r['product'] for r in s['solubility'] if r['status'] not in {'ok', 'exceeds'}]
+    names = [r['product'] for r in s['solubility'] if r['status'] == 'not_checked']
     return (
         (
             'Solubility not checked (no solubility data): ' + ', '.join(names) + '. '

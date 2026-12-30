@@ -232,6 +232,9 @@ def validate_solubility_limit(payload: Any) -> dict:
     if source.get("basis") is not None:
         # What the g/L is a concentration of (Q23); absent means it is not verified.
         clean["basis"] = _text(source.get("basis"), "solubilityLimit.basis")
+    for key in ('solutionDensityGPerMl', 'waterDensityGPerMl'):
+        if key in source:
+            clean[key] = number(source[key], f'solubilityLimit.{key}', positive=True)
     return clean
 
 

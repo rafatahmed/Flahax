@@ -47,12 +47,12 @@ class CatalogueValueTests(unittest.TestCase):
     (G16-G18).
     """
 
-    def test_edta_chelates_are_compared_with_their_20c_values_at_a_25c_tank(self):
+    def test_edta_chelates_retain_their_20c_values_at_a_25c_tank(self):
         for name, limit in (('Mn EDTA', 400), ('Iron EDTA', 45)):
             with self.subTest(product=name):
                 row = check(name, 0.3)  # 30 g/L of stock
                 self.assertIsInstance(row, SolubilityRow)
-                self.assertEqual((row.status, row.limit_g_per_l), ('ok', limit))
+                self.assertEqual((row.status, row.limit_g_per_l), ('not_comparable', limit))
                 self.assertAlmostEqual(row.stock_g_per_l, 30.0)
                 self.assertEqual(row.basis, VOLUME_UNSPECIFIED)
                 self.assertEqual((row.source_temperature_c, row.tank_temperature_c), (20, 25))
@@ -60,23 +60,27 @@ class CatalogueValueTests(unittest.TestCase):
 
     def test_potassium_nitrate_uses_the_water_basis_and_says_so(self):
         row = check('Potassium Nitrate', 1.0)
-        self.assertEqual((row.status, row.limit_g_per_l), ('ok', 316))
+        self.assertEqual((row.status, row.limit_g_per_l), ('not_comparable', 316))
         self.assertEqual(row.basis, 'g product/L water')
 
     def test_a_stock_above_the_value_exceeds(self):
-        row = check('Potassium Nitrate', 3.2)  # 320 g/L against 316
+        own = own_record(value=316, unit='g/L', basis='g product/L solution', temperatureC=20)
+        row = check('Potassium Nitrate', 3.2, products=[own])
         self.assertEqual((row.status, row.reason), ('exceeds', 'above_single_product_limit'))
         message = exceeds_message(row, 25)
-        for text in ('320', '316', 'g product/L water', '20 °C source', 'tank at 25 °C'):
+        for text in ('320', '316', 'g product/L solution', '20 °C source', 'tank at 25 °C'):
             self.assertIn(text, message)
         self.assertIn('mixture solubility is not established', message)
 
-    def test_a_source_without_a_temperature_is_still_compared(self):
+    def test_a_source_without_temperature_or_basis_keeps_the_raw_limit(self):
         row = check('Micro Combi Mix 2', 0.3)
-        self.assertEqual((row.status, row.limit_g_per_l), ('ok', 45))
+        self.assertEqual((row.status, row.limit_g_per_l), ('not_comparable', 45))
         self.assertIsNone(row.source_temperature_c)
         row = check('Micro Combi Mix 2', 0.6)
-        self.assertIn('source temperature not stated', exceeds_message(row, 25))
+        self.assertEqual(row.status, 'not_comparable')
+        self.assertIn('temperature', row.qualification['unverified'])
+        with self.assertRaises(DeliveryError):
+            exceeds_message(row, 25)
 
     def test_a_product_with_no_data_is_not_checked_never_ok(self):
         row = check('Iron DTPA', 0.2)
@@ -86,7 +90,7 @@ class CatalogueValueTests(unittest.TestCase):
     def test_the_catalogue_value_wins_over_the_historical_table(self):
         table = [dict(product='Potassium Nitrate', points=[[20, 100]], source='table')]
         row = check('Potassium Nitrate', 2.0, table=table)  # 200 g/L
-        self.assertEqual((row.status, row.limit_g_per_l), ('ok', 316))
+        self.assertEqual((row.status, row.limit_g_per_l), ('not_comparable', 316))
 
     def test_grades_do_not_select_a_value(self):
         row = check('Potassium Nitrate', 1.0, product_grades={'Potassium Nitrate': 'G1'})
@@ -158,7 +162,7 @@ class BatchSolubilityTests(unittest.TestCase):
         self.assertTrue(summary['solubility'])
         for row in summary['solubility']:
             self.assertEqual(row['note'], SINGLE_SALT)
-            self.assertIn(row['status'], {'ok', 'exceeds', 'not_checked'})
+            self.assertIn(row['status'], {'ok', 'exceeds', 'not_checked', 'not_comparable'})
             self.assertEqual(row['tank_temperature_c'], 25)
             self.assertFalse(row['mixture_approved'])
         self.assertEqual(SINGLE_SALT, 'single-product check; the mixed tank is not assessed')

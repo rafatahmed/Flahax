@@ -31,13 +31,20 @@ model it returns the first structural layout with `status='requires_review'` and
 or mixed-stock validation. No built-in dilute-solution model is silently extended
 to concentrated stocks.
 
-When several limits cover the tank temperature, the lowest g/L limit supplies
-both the comparison and its qualification. A missing or ambiguous volume basis
-leaves the quantity and limit ID in place and adds `concentration_basis` to the
-unverified aspects. The plan requires review even if a mixture model reports
-compatibility. State the basis explicitly, for example `g product/L water` or
-`g product/L solution`. A range outside the tank temperature is reported as
-unsupported and supplies no enforceable limit.
+For each `productId`, the planner compares all applicable limits per litre
+of stock solution. For `basis="g product/L water"`, include both
+`solutionDensityGPerMl` and `waterDensityGPerMl` in the limit record.
+These densities must apply to the product and the entire stated temperature
+range. See [source conversion](solubility-qualification.md#convert-a-source-basis).
+
+The lowest comparable limit controls. Equal values use ascending record ID.
+Conflicting records sharing an ID for the same product are rejected.
+Only enforced IDs appear in `solubility_limit_ids`. An applicable record with
+a missing basis or unavailable conversion appears in `unverified` with its ID
+and aspect (`concentration_basis` or `water_conversion`). It prevents mixture
+approval even when another limit is comparable. The qualification then
+includes the comparable record in `enforced_limit`. A known exceedance still
+fails. An unsupported temperature supplies no enforceable limit.
 
 Provide a callable `mixture_model(tank_plan, temperature)` to evaluate each used
 tank. Each compatible result must contain:
