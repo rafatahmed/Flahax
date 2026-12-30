@@ -320,8 +320,8 @@ The existing coefficient reproduction tolerance remains 1e-7 relative with a
 For sensitivity analysis, read `result.audit.get("phosphate_interpolation")`
 or the same key under `ec.audit` in batch summary JSON. The nested
 `ec25_range_ms_cm` is a separate scenario. Keep using the outer range for
-meter comparisons, reports and decisions. The scenario underpredicts a
-held-out sodium phosphate measurement. Its width describes the assumptions
+meter comparisons, reports and decisions. The scenario underpredicts several
+held-out sodium phosphate measurements. Its width describes the assumptions
 below and cannot quantify prediction error.
 
 Above the dilute fit, interpolate each eligible free ion from its fitted
@@ -384,6 +384,35 @@ the first upper endpoint falls to 1.10891 mS/cm, just below the reading.
 The authors estimate concentration uncertainty at about ±0.2%. Both
 nominal readings fall inside the primary range. Neither experiment
 validates mixed fertilizer solutions or the separate KH2PO4 anchor.
+
+**Independent disodium phosphate check.** The same Table 3 reports the
+following Na2HPO4 measurements. Use the same full-formula basis with Na
+in place of K. Both experimental upper endpoints fall below the readings
+even after allowing 2% for conductivity measurement uncertainty.
+
+| Salt (mmol/L) | Solved I (mol/kgw) | Measured EC (mS/cm) | Experimental range (mS/cm) | Primary range (mS/cm) |
+|---|---:|---:|---:|---:|
+| 5 | 0.014375 | 1.090 | 0.83463 to 0.86342 | 0.43532 to 0.99455 |
+| 10 | 0.027967 | 1.821 | 1.56869 to 1.70696 | 0.81403 to 1.92037 |
+
+At 5 mmol/L the reading even exceeds the primary range. For comparison,
+Pethybridge Table II reports a half-formula concentration of 10.291 mmol/L
+(5.1455 mmol/L salt) and molar conductivity of 87.202 S cm²/mol on that
+basis. Their product divided by 1000 gives 0.89740 mS/cm, substantially
+lower at a slightly higher concentration. The two studies cannot be
+treated as interchangeable calibration data.
+
+FlahaX assigns 6.53% and 10.54% of dissolved phosphate respectively to
+NaHPO4- at the two Table 3 concentrations. The pair removes free sodium
+and phosphate. Its current is unknown and receives the existing allowance
+of 80 per charge. Even allocating that full allowance and maximizing the
+other missing contributions, the 5 mmol/L reading would require an
+effective HPO4-2 conductivity of 134.51, above the model's assumed
+limiting value of 114. At 10 mmol/L the corresponding value is 102.85,
+inside the primary allowance but above the interpolated interval.
+These are conditional residuals, not measured ion conductivities.
+The discrepancy is unresolved. Neither range guarantees measurement
+coverage, and the sodium readings remain outside calibration.
 
 ### Domain checks
 

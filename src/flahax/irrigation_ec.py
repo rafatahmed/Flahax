@@ -421,7 +421,10 @@ def _phosphate_interpolation(strength, missing, low, high):
     return {
         'model': 'pethybridge2006-eiberweiser2013-v1',
         'status': 'experimental',
-        'qualification': 'Sensitivity only. Underpredicted held-out sodium phosphate EC.',
+        'qualification': (
+            'Sensitivity only. Two independent disodium phosphate readings exceeded '
+            'the experimental range. One also exceeded the primary range.'
+        ),
         'max_ionic_strength': limits,
         'contributions_ms_cm': intervals,
         'ec25_range_ms_cm': (low, high),

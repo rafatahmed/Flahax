@@ -185,6 +185,58 @@ class ExtensionTests(unittest.TestCase):
             self.assertLessEqual(left, 1.109 * 1.01)
             self.assertGreaterEqual(right, 1.109 * 0.99)
 
+    def test_independent_disodium_phosphate_limitations(self):
+        # Muccitelli & DiAngelo, Table 3, p. 132, 25 C, Na2HPO4
+        # (full mol/L and microS/cm). Keep the disagreement visible.
+        for c, reading, primary_contains, gap_percent in (
+            (0.0050, 1090, False, 20.78748),
+            (0.0100, 1821, True, 6.26236),
+        ):
+            with self.subTest(mol_l=c):
+                m = c / 0.997047
+                observed = reading / 1000
+                result = ec.calculate_ec_from_totals({'Na+': 2 * m, 'PO4-3': m}, **OPTIONS)
+                scenario = result.audit[KEY]
+                upper = scenario['ec25_range_ms_cm'][1]
+                self.assertAlmostEqual(100 * (observed - upper) / observed, gap_percent, places=4)
+                self.assertLess(upper, 0.98 * observed)
+                comparison = ec.compare_measured_ec(
+                    result, measured_ec25_ms_cm=observed, meter_reference_temperature_c=25
+                )
+                self.assertEqual(comparison['within_range'], primary_contains)
+                self.assertIn('primary range', scenario['qualification'])
+
+    def test_disodium_mass_charge_and_current_accounting(self):
+        for c in (0.0050, 0.0100):
+            m = c / 0.997047
+            totals = {'Na+': 2 * m, 'PO4-3': m}
+            state = calculate_equilibrium_ph(totals, carbon_boundary='closed', phases=[])
+            s = state.species
+            pair = s['NaHPO4-']
+            self.assertAlmostEqual(s['Na+'] + pair, 2 * m, places=10)
+            phosphorus = pair + s['H3PO4'] + s['H2PO4-'] + s['HPO4-2'] + s['PO4-3']
+            self.assertAlmostEqual(phosphorus, m, places=10)
+            single = pair + s['OH-'] + s['H2PO4-']
+            positive = s['Na+'] + s['H+']
+            negative = single + 2 * s['HPO4-2'] + 3 * s['PO4-3']
+            self.assertAlmostEqual(positive, negative, places=10)
+            strength = (positive + single + 4 * s['HPO4-2'] + 9 * s['PO4-3']) / 2
+            self.assertAlmostEqual(strength, state.ionic_strength, places=10)
+            # MINTEQ log K for Na+ + HPO4-2 = NaHPO4-.
+            root = math.sqrt(strength)
+            gamma2 = 10 ** (-0.509 * 4 * (root / (1 + root) - 0.3 * strength))
+            expected = 10 ** (13.445 - 12.375) * gamma2 * s['Na+'] * s['HPO4-2']
+            self.assertAlmostEqual(pair, expected, places=10)
+            # McCleskey Table 1, Na+ polynomials evaluated at 25 C.
+            sodium = 50.506875 - 60.76375 * root / (1 + 1.7 * root)
+            r = ec.calculate_ec_from_totals(totals, **OPTIONS)
+            self.assertAlmostEqual(r.contributions_ms_cm['Na+'], sodium * s['Na+'], places=9)
+            parts = r.audit[KEY]['contributions_ms_cm']
+            upper = sum(r.contributions_ms_cm.values()) + sum(v[1] for v in parts.values())
+            self.assertAlmostEqual(
+                upper + 80 * (pair + 3 * s['PO4-3']), r.audit[KEY]['ec25_range_ms_cm'][1], places=9
+            )
+
     def test_held_out_sodium_measurements_expose_transfer_error(self):
         path = Path(__file__).parent / 'fixtures/conductivity/pethybridge2006_table2.json'
         data = json.loads(path.read_text(encoding='utf8'))
