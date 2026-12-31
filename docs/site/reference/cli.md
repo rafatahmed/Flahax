@@ -89,7 +89,8 @@ usage: flahax batch [-h] [--formula FORMULA | --crop CROP | --targets TARGETS |
                     [--water WATER] [--water-share PERCENT] [--volume VOLUME] [--ph PH]
                     [--ph-min PH_MIN] [--ph-max PH_MAX] [--range-percent RANGE_PERCENT]
                     [--ammonium-allowance AMMONIUM_ALLOWANCE] [--trace-sodium MG_PER_L]
-                    [--range SYMBOL=SHORTAGE:EXCESS] [--require-ranges] [--ratio RATIO]
+                    [--range SYMBOL=SHORTAGE:EXCESS] [--require-ranges]
+                    [--stock-temperature-c STOCK_TEMPERATURE_C] [--ratio RATIO]
                     [--available-tanks AVAILABLE_TANKS] [--fit-equipment] [--tank-capacity LITRES]
                     [--ec EC] [--acid FORMULA:FRACTION:DENSITY[:NAME[:SOLVENT_FRACTION]]]
                     [--limit SYMBOL=MG_PER_L] [--max-reagent-litres MAX_REAGENT_LITRES]
@@ -176,6 +177,8 @@ options:
                         or Ca=:4mg; an empty side keeps --range-percent
   --require-ranges      constrain the fit by the ranges (default: only assess the result against
                         them); a zero target and a declared maximum are never relaxed
+  --stock-temperature-c STOCK_TEMPERATURE_C
+                        stock solubility reference temperature in Celsius (0 to 60, default 20)
   --ratio RATIO         final litres per litre of concentrate (default 100)
   --available-tanks AVAILABLE_TANKS
                         concentrate tanks you have (default: two assumed, and the report says so)

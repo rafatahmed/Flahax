@@ -921,6 +921,7 @@ def plan_fertilizer_workflow(
                     stocks['compatibility_rules'],
                     stocks['solubility_limits'],
                     stocks['temperature'],
+                    products=[s for s in salts if s.get('id')],
                     mixture_model=stocks.get('mixture_model'),
                     max_assignments=stocks.get('max_assignments', 100000),
                 ),

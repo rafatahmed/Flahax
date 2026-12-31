@@ -17,6 +17,7 @@ from flahax.stock_solubility import (
     SolubilityRow,
     check_stock_solubility,
     exceeds_message,
+    kh2po4_reference,
     load_solubility_table,
 )
 from tests.grower_outputs_support import PACKAGED, PACKAGED_PRODUCTS, workflow
@@ -142,6 +143,109 @@ class ConversionAndFallbackTests(unittest.TestCase):
         self.assertEqual(load_solubility_table('no/such/solubility.json'), [])
 
 
+class PotassiumPhosphateReferenceTests(unittest.TestCase):
+    name = 'Potassium Monobasic Phosphate'
+
+    def test_iupac_sds_31_page_215_per_litre_of_saturated_solution(self):
+        # One litre weighs 1147 g. The compiler reports 19.90 g per 100 g solution.
+        from fractions import Fraction
+        from math import inf, nextafter
+
+        limit = float(Fraction(1147 * 1990, 10000))
+        for stock, relation in (
+            (210, 'below'),
+            (nextafter(limit, -inf), 'below'),
+            (limit, 'equal'),
+            (nextafter(limit, inf), 'above'),
+        ):
+            row = check(self.name, stock, ratio=1)
+            ref = row.qualification['pure_kh2po4']
+            self.assertEqual(ref['relation'], relation)
+            self.assertEqual(ref['solution_limit_g_per_l'], limit)
+            self.assertEqual(ref['mass_percent'], 19.90)
+            self.assertEqual(ref['solution_density_g_per_ml'], 1.147)
+            self.assertEqual(ref['temperature_c'], 25)
+            self.assertIn('215', ref['source'])
+            self.assertEqual((row.limit_g_per_l, row.source_temperature_c), (226, 20))
+            self.assertEqual(row.basis, 'g product/L water')
+            self.assertEqual(row.status, 'not_comparable')
+            self.assertIsNone(row.qualification['solution_limit_g_per_l'])
+            self.assertFalse(row.qualification['verified'])
+            self.assertFalse(row.mixture_approved)
+
+    def test_pure_salt_api_rejects_invalid_inputs_and_never_transfers_density(self):
+        for bad in (True, None, '25', float('nan'), float('inf')):
+            with self.assertRaises(DeliveryError):
+                kh2po4_reference(bad, 25)
+            with self.assertRaises(DeliveryError):
+                kh2po4_reference(210, bad)
+        with self.assertRaises(DeliveryError):
+            kh2po4_reference(-1, 20)
+        self.assertIsNone(kh2po4_reference(210, 20))
+        self.assertEqual(kh2po4_reference(0, 25)['relation'], 'below')
+
+    def test_batch_stock_temperature(self):
+        from contextlib import redirect_stderr, redirect_stdout
+        from io import StringIO
+        import json
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+
+        from flahax.batch_cli import main
+
+        with (
+            TemporaryDirectory() as folder,
+            redirect_stderr(StringIO()),
+            redirect_stdout(StringIO()),
+        ):
+            out = Path(folder) / 'batch'
+            args = [
+                '--formula',
+                'Tomato (Howard Resh)',
+                '--water',
+                'ro',
+                '--output',
+                str(out),
+                '--quiet',
+                '--stock-temperature-c',
+            ]
+            for value in ('nan', 'inf', '-1', '60.01'):
+                with self.assertRaises(SystemExit) as error:
+                    main([*args, value])
+                self.assertEqual(error.exception.code, 2)
+            self.assertFalse(out.exists())
+            self.assertEqual(main([*args, '25']), 0)
+            result = json.loads((out / 'summary.json').read_text(encoding='utf8'))
+            row = next(r for r in result['solubility'] if r['product'] == self.name)
+            self.assertEqual(row['tank_temperature_c'], 25)
+            self.assertEqual(row['qualification']['pure_kh2po4']['relation'], 'below')
+
+    def test_reference_requires_matching_temperature_and_identity(self):
+        for temp in (20, 24.999999, 25.000001, 50):
+            row = check(self.name, 2.1, temperature=temp)
+            self.assertNotIn('pure_kh2po4', row.qualification)
+        original = BY_NAME[self.name]
+        for changes in (dict(id=None), dict(formula='K2HPO4'), dict(identityId=None)):
+            row = check(self.name, 2.1, products=[dict(original, **changes)])
+            self.assertNotIn('pure_kh2po4', row.qualification)
+        for name in ('Potassium Nitrate', 'Ammonium Monobasic Phosphate'):
+            self.assertNotIn('pure_kh2po4', check(name, 2.1).qualification)
+
+    def test_commercial_limit_still_controls_even_when_pure_reference_disagrees(self):
+        own = dict(
+            BY_NAME[self.name],
+            physicalProperties=dict(
+                waterSolubility=dict(
+                    value=200, unit='g/L', basis='g product/L solution', temperatureC=25
+                )
+            ),
+        )
+        row = check(self.name, 2.1, products=[own])
+        self.assertEqual(row.qualification['pure_kh2po4']['relation'], 'below')
+        self.assertEqual(row.status, 'exceeds')
+        self.assertEqual(row.qualification['solution_limit_g_per_l'], 200)
+
+
 class BatchSolubilityTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -156,6 +260,36 @@ class BatchSolubilityTests(unittest.TestCase):
             injection_ratio=ratio,
             temperature_c=temperature,
         )
+
+    def test_pure_reference_is_visible_without_changing_preparation(self):
+        import json
+
+        from flahax.result_wording import qualification_lines
+
+        summary = json.loads(json.dumps(self.summary()))
+        row = next(
+            r for r in summary['solubility'] if r['product'] == 'Potassium Monobasic Phosphate'
+        )
+        self.assertEqual(row['qualification']['pure_kh2po4']['relation'], 'below')
+        self.assertEqual(row['status'], 'not_comparable')
+        self.assertEqual(summary['matrix']['preparation']['state'], 'not_verified')
+        for page in (
+            render_batch_sheet(summary),
+            render_report(summary),
+            ' '.join(qualification_lines(summary)),
+        ):
+            self.assertIn('below the pure KH2PO4 reference', page)
+            self.assertIn('228.253 g/L solution', page)
+        for stock, expected in ((228.253, 'equal to'), (230, 'above')):
+            trial = dict(
+                row,
+                qualification=check(row['product'], stock, ratio=1).qualification,
+                stock_g_per_l=stock,
+            )
+            lines = qualification_lines(dict(summary, solubility=[trial]))
+            self.assertIn(f'{expected} the pure KH2PO4 reference', ' '.join(lines))
+        del row['qualification']['pure_kh2po4']
+        self.assertNotIn('pure KH2PO4', ' '.join(qualification_lines(summary)))
 
     def test_rows_carry_basis_temperatures_and_the_single_product_note(self):
         summary = self.summary()

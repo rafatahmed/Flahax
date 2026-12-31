@@ -451,6 +451,25 @@ def qualification_lines(summary):
         lines.append(f'{name}: {status}')
     lines.extend((summary.get('status_explanations') or status_explanations(summary)).values())
     ec = summary.get('ec')
+    for row in summary.get('solubility') or ():
+        ref = row.get('qualification', {}).get('pure_kh2po4')
+        if ref:
+            relation = 'equal to' if ref['relation'] == 'equal' else ref['relation']
+            qualification = row['qualification']
+            if 'equivalence_source' in qualification:
+                lines.append(
+                    f"Tank {row['tank']}, {row['product']}: {relation} the pure KH2PO4 "
+                    f"limit of {ref['solution_limit_g_per_l']} g/L solution at 25 C. "
+                    f"Equivalence declared by {qualification['equivalence_source']}. "
+                    "The limit covers only the single salt."
+                )
+                continue
+            lines.append(
+                f"Tank {row['tank']}, {row['product']}: assuming pure salt, the stock is "
+                f"{relation} the pure KH2PO4 reference of {ref['solution_limit_g_per_l']} "
+                f"g/L solution at {ref['temperature_c']:g} C ({ref['source']}). "
+                "This comparison cannot verify the commercial grade or mixture."
+            )
     if not ec:
         return lines + ['EC: not evaluated; no estimate or uncertainty interval available.']
     lines.append(f"EC status: {ec.get('status', 'not reported')}")

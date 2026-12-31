@@ -157,6 +157,7 @@ def build(args):
             ranges=args.range,
             require_ranges=args.require_ranges,
             ratio=args.ratio,
+            temperature_c=args.stock_temperature_c,
             acid=args.acid,
             limit=args.limit,
             max_reagent_litres=args.max_reagent_litres,
@@ -275,6 +276,12 @@ def main(argv=None):
         action='store_true',
         help='constrain the fit by the ranges (default: only assess the result against them); '
         'a zero target and a declared maximum are never relaxed',
+    )
+    parser.add_argument(
+        '--stock-temperature-c',
+        type=number_in('--stock-temperature-c', 0, 60, above=False),
+        default=20,
+        help='stock solubility reference temperature in Celsius (0 to 60, default 20)',
     )
     parser.add_argument(
         '--ratio',

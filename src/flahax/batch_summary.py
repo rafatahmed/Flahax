@@ -1023,6 +1023,12 @@ def summarize_batch(
                 finding('preparation', 'does_not_fit', 'stock_exceeds_solubility', message)
             )
         elif row.status == 'not_comparable':
+            if 'saturated solution density' in row.qualification['unverified']:
+                message = f'{row.product}: assumed density cannot establish a stock limit.'
+                warnings.append(message)
+                findings.append(
+                    finding('preparation', 'not_verified', 'solubility_not_checked', message)
+                )
             if 'water conversion' in row.qualification['unverified']:
                 message = (
                     f'{row.product}: g/L water is not comparable to g/L stock solution '

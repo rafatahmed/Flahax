@@ -2189,11 +2189,13 @@ Source module: `flahax.stock_planning`. Import with `from flahax import StockTan
 ### `plan_stocks`
 
 ```text
-plan_stocks(recipe: 'FinalSolutionRecipe', injection_ratio: 'InjectionRatio', tanks: 'Iterable[StockTank]', compatibility_rules: 'Iterable[Mapping[str, Any]]', solubility_limits: 'Iterable[Mapping[str, Any]]', temperature: 'TemperatureCelsius', *, mixture_model=None, max_assignments=100000) -> 'StockPlan'
+plan_stocks(recipe: 'FinalSolutionRecipe', injection_ratio: 'InjectionRatio', tanks: 'Iterable[StockTank]', compatibility_rules: 'Iterable[Mapping[str, Any]]', solubility_limits: 'Iterable[Mapping[str, Any]]', temperature: 'TemperatureCelsius', *, products=(), mixture_model=None, max_assignments=100000) -> 'StockPlan'
 ```
 
 Assign a feasible recipe to compatible concentrated-stock tanks.
 
+Optional products supply the same ID-bound evidence as the
+batch check. Explicit limits remain independently enforceable.
 Stock concentration is ``final_g_per_litre * injection_ratio`` and
 each used tank holds ``final_volume / injection_ratio``. The planner
 chooses the first qualified assignment using the fewest tanks, then
