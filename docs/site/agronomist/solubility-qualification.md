@@ -79,6 +79,40 @@ For hydrates, R must represent the product-to-source-solute molar mass ratio. Mi
 density is rejected for water and mass bases, never replaced by 1. The stock check accepts
 catalogue values in g/L only. Other units require separate conversion.
 
+## Potassium dihydrogenphosphate in water at 25 °C
+
+For Potassium Monobasic Phosphate, the report adds a separate calculation
+under scientific qualifications. It asks how the same stock concentration
+would compare with saturated **pure KH2PO4 in water**. The catalogue ID,
+chemical identity and formula must match. The comparison appears only at
+25 °C. Other products and temperatures retain their existing results.
+
+[IUPAC Solubility Data Series 31, p. 215](https://srdata.nist.gov/solubility/IUPAC/SDS-31/SDS-31.aspx)
+reports a saturated solution density of 1.147 g/mL at 25 °C. Eysseltová
+calculated the KH2PO4 mass percentage from the original data (footnote d).
+One litre of this solution weighs 1147 g, of which 19.90% is KH2PO4.
+The arithmetic gives **228.253 g/L of solution**. The extra digits retain
+the calculation for comparison and do not imply measurement precision.
+
+For example, 2.1 g/L at 100× gives a stock concentration of 210 g/L,
+below this pure-salt reference. The supplier value remains 226 g/L of
+**water** at 20 °C. Neither the 25 °C density nor the mass percentage
+applies to that record. The commercial comparison stays `not_comparable`
+unless its own evidence supports conversion. No reference result changes
+the recipe, equipment search, product verdict or mixture qualification.
+
+In `flahax batch`, set `--stock-temperature-c 25` for a tank at 25 °C.
+The default remains 20 °C. This option sets the stock temperature for
+all product checks, including equipment fitting. It does not change
+the equilibrium calculation temperature.
+
+Use `flahax.stock_solubility.kh2po4_reference(210, 25)` for the pure-salt
+comparison alone. At any other temperature the function returns `None`.
+The batch JSON carries the same result in the solubility row under
+`qualification.pure_kh2po4`. Its `relation` is `below`, `equal` or `above`
+using unrounded values. The nested solution limit is separate from the
+product's `qualification.solution_limit_g_per_l`.
+
 ## Historical table
 
 The shipped values are unchanged. The

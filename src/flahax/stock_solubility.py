@@ -107,6 +107,33 @@ def source_concentration_g_per_l(
     return number(result, 'converted concentration', minimum=None, code=SOLUBILITY_INPUT)
 
 
+def kh2po4_reference(stock_g_per_l, temperature_c):
+    """Compare pure KH2PO4 in water with the IUPAC point at 25 C.
+
+    Return None at other temperatures. The comparison assumes all
+    stock mass is KH2PO4. It cannot qualify a grade or a mixture.
+    """
+    stock = number(stock_g_per_l, 'stock concentration', code=SOLUBILITY_INPUT)
+    temperature = number(temperature_c, 'temperature', minimum=None, code=SOLUBILITY_INPUT)
+    if temperature != 25:
+        return None
+    # SDS 31, p. 215, footnote d: the compiler calculated the KH2PO4
+    # mass percentage. The density is for the same saturated solution.
+    mass_percent, density = 19.90, 1.147
+    limit = source_concentration_g_per_l(
+        mass_percent, 'mass_percent', solution_density_g_per_ml=density
+    )
+    return dict(
+        source='IUPAC Solubility Data Series 31 (1988), p. 215',
+        temperature_c=temperature,
+        mass_percent=mass_percent,
+        solution_density_g_per_ml=density,
+        solution_limit_g_per_l=limit,
+        stock_g_per_l=stock,
+        relation='below' if stock < limit else 'above' if stock > limit else 'equal',
+    )
+
+
 def load_solubility_table(path=TABLE_PATH):
     """The historical records, unchanged: product, temperature points
     and source.
@@ -303,6 +330,15 @@ def check_stock_solubility(
                 reference,
                 source_temperature_c=source_t,
             )
+            if (
+                own is not None
+                and own.get('id') == 'cmbpfudl900nsq8z98470qom2'
+                and own.get('identityId') == 'idn-monopotassium-phosphate'
+                and own.get('formula') == 'KH2PO4'
+            ):
+                comparison = kh2po4_reference(stock, temperature)
+                if comparison is not None:
+                    evidence['pure_kh2po4'] = comparison
             if value is not None:
                 reason = {
                     'exceeds': 'above_single_product_limit',

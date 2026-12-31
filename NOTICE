@@ -83,6 +83,10 @@ underlying measurements.
      pp. 8-112 to 8-117 (18 products).
    - Yara, YaraTera CALCINIT product sheet (calcium nitrate, ag grade).
    - U.S. Coast Guard CHRIS / NOAA CAMEO Chemicals, Urea (URE), item 9.24.
+   - Separate KH2PO4 reference in src/flahax/stock_solubility.py:
+     J. Eysseltova, compilation of A. I. Krasil'shtschikov (1933),
+     IUPAC Solubility Data Series 31, Alkali Metal Orthophosphates
+     (1988), p. 215, saturated solution at 25 C.
 
 5. Fertilizer catalogue and identities (src/flahax/data/library.json,
    material_identities.json)
