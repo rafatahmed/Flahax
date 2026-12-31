@@ -5,10 +5,10 @@
 """Single-product stock solubility from measured data; never a
 mixed-stock approval.
 
-A product's own catalogue ``physicalProperties.waterSolubility`` is the
-first source, the historical table the second; a product with neither is
-``not_checked``. Keep the original reference. Compare on a solution
-basis only, converting water values with applicable densities.
+A matched product limit takes precedence over a qualified pure
+reference and historical data. Keep the original reference.
+Compare on a solution basis only, converting water values with
+applicable densities.
 A value in a unit the check does not know is ``not_checked``.
 """
 
@@ -240,23 +240,137 @@ def _table_source(record, temperature_c):
     return g, SOLUTION_BASIS, t, None
 
 
-def _catalogue_product(products, product):
+def catalogue_product(products, product_id, name):
     """Use names only for records without IDs. Never borrow another ID."""
     matches = [
-        p for p in products if p.get('id') is not None and str(p['id']) == str(product.product_id)
+        p
+        for p in products
+        if product_id is not None and p.get('id') is not None and str(p['id']) == str(product_id)
     ]
     if not matches:
-        matches = [p for p in products if p.get('name') == product.name]
+        matches = [p for p in products if p.get('name') == name]
         if any(p.get('id') is not None for p in matches):
-            raise DeliveryError(SOLUBILITY_INPUT, f'Product ID mismatch for {product.name}')
+            raise DeliveryError(SOLUBILITY_INPUT, f'Product ID mismatch for {name}')
     if len(matches) > 1:
-        raise DeliveryError(SOLUBILITY_INPUT, f'Ambiguous solubility records for {product.name}')
+        raise DeliveryError(SOLUBILITY_INPUT, f'Ambiguous solubility records for {name}')
     return next(iter(matches), None)
 
 
 def _source_label(record):
     source = (record.get('physicalProperties') or {}).get('source') or {}
+    if not isinstance(source, Mapping):
+        raise DeliveryError(SOLUBILITY_INPUT, 'Invalid source for product physical properties')
     return f'{source.get("organization", "catalogue")}, {source.get("title", "catalogue data")}'
+
+
+def _pure_source(own):
+    """Require a sourced declaration for this product, never a name match."""
+    props = own.get('physicalProperties') or {}
+    if 'kh2po4Equivalence' not in props:
+        return None
+    declaration = props['kh2po4Equivalence']
+    if (
+        not isinstance(declaration, Mapping)
+        or set(declaration) != {'productId', 'pureKH2PO4', 'source'}
+        or not isinstance(own.get('id'), str)
+        or not own['id'].strip()
+        or declaration['productId'] != own['id']
+        or own.get('identityId') != 'idn-monopotassium-phosphate'
+        or own.get('formula') != 'KH2PO4'
+        or declaration['pureKH2PO4'] is not True
+        or not isinstance(declaration['source'], str)
+        or not declaration['source'].strip()
+    ):
+        raise DeliveryError(SOLUBILITY_INPUT, 'Invalid KH2PO4 equivalence for this product')
+    return declaration['source'].strip()
+
+
+def select_product_limit(own, stock, temperature, *, tank, name, table=None):
+    """Resolve one stock comparison before any preparation decision.
+
+    A matched supplier value takes precedence. Pure-salt evidence
+    requires an explicit declaration. The historical density-one
+    estimate for KH2PO4 cannot establish an exceedance.
+    """
+    value = basis = source = source_t = None
+    reason = NO_DATA
+    reference = {}
+    if own and not isinstance(own.get('physicalProperties') or {}, Mapping):
+        raise DeliveryError(SOLUBILITY_INPUT, 'Invalid product physical properties')
+    catalogue = _catalogue_source(own) if own else None
+    pure_source = _pure_source(own) if own else None
+    if catalogue is not None:
+        value, basis, source_t, why = catalogue
+        source = _source_label(own)
+        if why:
+            reason = f'{NO_DATA}: {why}'
+        if own.get('id') is not None:
+            reference = own['physicalProperties']['waterSolubility']
+
+    comparison = None
+    if pure_source or (
+        own
+        and own.get('id') == 'cmbpfudl900nsq8z98470qom2'
+        and own.get('identityId') == 'idn-monopotassium-phosphate'
+        and own.get('formula') == 'KH2PO4'
+    ):
+        comparison = kh2po4_reference(stock, temperature)
+
+    def assess():
+        return assess_stock_limit(
+            stock,
+            value,
+            basis,
+            None if source_t is None else (source_t, source_t),
+            temperature,
+            reference,
+            source_temperature_c=source_t,
+        )
+
+    status, evidence = assess()
+    if pure_source and comparison and not evidence['verified']:
+        original = dict(reference)
+        original_source = source
+        value = comparison['solution_limit_g_per_l']
+        source_t = comparison['temperature_c']
+        source = comparison['source']
+        basis = 'g product/L solution'
+        status, evidence = assess()
+        evidence.update(
+            limit_id='iupac-sds31-p215',
+            equivalence_source=pure_source,
+            catalogue_reference=original,
+            catalogue_source=original_source,
+        )
+    elif value is None and table is not None:
+        value, basis, source_t, _ = _table_source(table, temperature)
+        source = table['source']
+        status, evidence = assess()
+        # A historical point keyed by name cannot establish density
+        # or equivalence for a particular KH2PO4 product.
+        if table['product'] == 'Potassium Monobasic Phosphate':
+            status = 'not_comparable'
+            evidence.update(verified=False, solution_limit_g_per_l=None)
+            evidence['unverified'].insert(0, 'saturated solution density')
+    elif (
+        own
+        and own.get('formula') == 'KH2PO4'
+        and value is not None
+        and not evidence['temperature_matched']
+    ):
+        status = 'not_comparable'
+        evidence['solution_limit_g_per_l'] = None
+    if comparison:
+        evidence['pure_kh2po4'] = comparison
+    if value is not None:
+        reason = {
+            'exceeds': 'above_single_product_limit',
+            'ok': 'within_single_product_limit',
+            'not_comparable': 'no_comparable_solution_limit',
+        }[status]
+    return SolubilityRow(
+        tank, name, stock, value, status, source, reason, basis, source_t, temperature, evidence
+    )
 
 
 def check_stock_solubility(
@@ -264,7 +378,7 @@ def check_stock_solubility(
 ):
     """Compare stock and product limits per litre of solution.
 
-    Prefer the product's own catalogue record to a historical point.
+    Prefer qualified product evidence to a historical point.
     Keep the raw limit and basis even when they are not comparable.
     Product grades never select a value. No row approves a mixture.
     """
@@ -305,59 +419,16 @@ def check_stock_solubility(
             stock = number(
                 dose * ratio, 'stock concentration', minimum=None, code=SOLUBILITY_INPUT
             )
-            value = basis = source = source_t = None
-            reason = NO_DATA
-            own = _catalogue_product(catalogue, product)
-            from_catalogue = _catalogue_source(own) if own else None
-            if from_catalogue is not None:
-                value, basis, source_t, why = from_catalogue
-                source, reason = _source_label(own), f'{NO_DATA}: {why}' if why else reason
+            own = catalogue_product(catalogue, getattr(product, 'product_id', None), product.name)
             table_name = own.get('name', product.name) if own else product.name
-            if value is None and table_name in records:
-                value, basis, source_t, why = _table_source(records[table_name], temperature)
-                source, reason = records[table_name]['source'], why
-            reference = (
-                own['physicalProperties']['waterSolubility']
-                if from_catalogue and own.get('id') is not None
-                else {}
-            )
-            status, evidence = assess_stock_limit(
-                stock,
-                value,
-                basis,
-                None if source_t is None else (source_t, source_t),
-                temperature,
-                reference,
-                source_temperature_c=source_t,
-            )
-            if (
-                own is not None
-                and own.get('id') == 'cmbpfudl900nsq8z98470qom2'
-                and own.get('identityId') == 'idn-monopotassium-phosphate'
-                and own.get('formula') == 'KH2PO4'
-            ):
-                comparison = kh2po4_reference(stock, temperature)
-                if comparison is not None:
-                    evidence['pure_kh2po4'] = comparison
-            if value is not None:
-                reason = {
-                    'exceeds': 'above_single_product_limit',
-                    'ok': 'within_single_product_limit',
-                    'not_comparable': 'no_comparable_solution_limit',
-                }[status]
             found.append(
-                SolubilityRow(
-                    tank.name,
-                    product.name,
+                select_product_limit(
+                    own,
                     stock,
-                    value,
-                    status,
-                    source,
-                    reason,
-                    basis,
-                    source_t,
                     temperature,
-                    evidence,
+                    tank=tank.name,
+                    name=product.name,
+                    table=records.get(table_name),
                 )
             )
     return found

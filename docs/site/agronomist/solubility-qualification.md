@@ -11,9 +11,11 @@ evidence; a single-product comparison cannot approve a tank. Every row says so:
 1. The product's catalogue `physicalProperties.waterSolubility` (supplied reference data:
    the EDTA chelates, Micro Combi Mix 1 and 2, potassium nitrate, and the ammonium and
    potassium monobasic phosphates).
-2. Otherwise the historical table of 20 products (principally CRC values, plus CALCINIT
+2. For a product explicitly qualified as pure KH2PO4, the 25 °C reference below
+   can supply a missing or inapplicable limit.
+3. Otherwise the historical table of 20 products (principally CRC values, plus CALCINIT
    and urea).
-3. Otherwise none, and the product is `not_checked`.
+4. Otherwise none, and the product is `not_checked`.
 
 Match catalogue records by product ID. A unique name can identify a legacy
 record without an ID. Conflicting IDs and ambiguous matches raise an error.
@@ -27,7 +29,7 @@ looked up by product name.
 | `ok` | The stock is at or below the value |
 | `exceeds` | The stock is above the value; the preparation does not fit (the recipe is not blocked) |
 | `not_checked` | No usable source value |
-| `not_comparable` | A source value exists but cannot be expressed per litre of solution |
+| `not_comparable` | A source value exists but cannot establish an applicable solution limit |
 
 The row retains the recorded `limit_g_per_l`, `basis`, `source`,
 `source_temperature_c` and `tank_temperature_c`. The numerical comparison
@@ -85,7 +87,7 @@ For Potassium Monobasic Phosphate, the report adds a separate calculation
 under scientific qualifications. It asks how the same stock concentration
 would compare with saturated **pure KH2PO4 in water**. The catalogue ID,
 chemical identity and formula must match. The comparison appears only at
-25 °C. Other products and temperatures retain their existing results.
+25 °C. A KH2PO4 value at another temperature cannot decide the comparison.
 
 [IUPAC Solubility Data Series 31, p. 215](https://srdata.nist.gov/solubility/IUPAC/SDS-31/SDS-31.aspx)
 reports a saturated solution density of 1.147 g/mL at 25 °C. Eysseltová
@@ -98,8 +100,48 @@ For example, 2.1 g/L at 100× gives a stock concentration of 210 g/L,
 below this pure-salt reference. The supplier value remains 226 g/L of
 **water** at 20 °C. Neither the 25 °C density nor the mass percentage
 applies to that record. The commercial comparison stays `not_comparable`
-unless its own evidence supports conversion. No reference result changes
-the recipe, equipment search, product verdict or mixture qualification.
+unless its own evidence supports conversion or the product is explicitly
+qualified for the pure-salt reference.
+
+### Applying the pure-salt reference
+
+Use this only when you have evidence that the product can be treated as
+pure KH2PO4 for this comparison. The packaged catalogue makes no such
+declaration. In the product JSON supplied with `--products`, keep the
+existing supplier record. Add the following object under
+`physicalProperties` with the actual product ID and supporting source.
+
+```json
+{
+  "kh2po4Equivalence": {
+    "productId": "example-reagent-lot",
+    "pureKH2PO4": true,
+    "source": "Example only. Replace with the applicable certificate reference."
+  }
+}
+```
+
+The parent product must have that exact `id`, `formula` equal to `KH2PO4`
+and `identityId` equal to `idn-monopotassium-phosphate`. The software
+validates the declaration and its binding. It cannot authenticate the
+certificate. Omit the declaration for unknown grades. A name match,
+an assay percentage or a grade label alone cannot qualify a product.
+
+A comparable supplier value at the tank temperature takes precedence.
+Otherwise, at 25 °C the qualified product uses the IUPAC limit and
+retains the original supplier data in `qualification.catalogue_reference`.
+For this single salt, 210 and 228.253 g/L are within the reference,
+and 230 g/L exceeds it. An exceedance rejects an equipment assignment
+and gives a preparation finding without changing the nutrient recipe.
+A historical KH2PO4 point selected by name alone remains informational
+because it cannot establish the product's saturated solution density.
+
+The workflow passes its products to stock planning. With the standalone
+`plan_stocks` API, pass the same records as `products=` alongside the
+required `solubility_limits` iterable. An empty iterable is permitted.
+The tightest comparable applicable limit is enforced, including explicit
+limits. Unresolved explicit records still require review. A successful
+single-product check never approves a mixture.
 
 In `flahax batch`, set `--stock-temperature-c 25` for a tank at 25 °C.
 The default remains 20 °C. This option sets the stock temperature for

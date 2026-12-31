@@ -23,7 +23,12 @@ from .delivery_contracts import (
 )
 from .float_sum import float_sum
 from .inputs import finite
-from .stock_solubility import assess_stock_limit, qualify_single_product
+from .stock_solubility import (
+    catalogue_product,
+    assess_stock_limit,
+    qualify_single_product,
+    select_product_limit,
+)
 from .delivery_quantities import (
     FinalSolutionRecipe,
     GramsPerLitre,
@@ -90,7 +95,7 @@ class StockPlan:
     qualification: tuple[dict, ...] = ()
 
 
-def _stock_evidence(records, product_id, stock, temperature):
+def _stock_evidence(records, product_id, stock, temperature, product=None):
     """Enforce the tightest comparable limit. Keep every unresolved record."""
     applicable = []
     unresolved = []
@@ -114,6 +119,22 @@ def _stock_evidence(records, product_id, stock, temperature):
         else:
             applicable.append((evidence['solution_limit_g_per_l'], record['id'], status, evidence))
 
+    row = None
+    if product is not None:
+        row = select_product_limit(product, stock, temperature, tank='', name=product['name'])
+        evidence = row.qualification
+        if evidence['verified']:
+            key = evidence.get('limit_id', f'catalogue:{product_id}')
+            if any(record['id'] == key for record in records):
+                raise DeliveryError('invalid_value', 'Conflicting stock evidence ID')
+            evidence = dict(evidence, limit_id=key, source=row.source)
+            applicable.append((evidence['solution_limit_g_per_l'], key, row.status, evidence))
+        elif not applicable and not unresolved and row.limit_g_per_l is not None:
+            if evidence['temperature_matched']:
+                unresolved.append(dict(evidence, limit_id=f'catalogue:{product_id}'))
+            elif row.source_temperature_c is not None:
+                ranges.append([row.source_temperature_c, row.source_temperature_c])
+
     if not applicable and not unresolved:
         nearest = min(
             records,
@@ -128,6 +149,8 @@ def _stock_evidence(records, product_id, stock, temperature):
             temperature,
             nearest.get('basis') if nearest else None,
         )
+        if nearest is None and row is not None:
+            evidence = row.qualification
         return (
             None,
             evidence,
@@ -307,11 +330,14 @@ def plan_stocks(
     solubility_limits: Iterable[Mapping[str, Any]],
     temperature: TemperatureCelsius,
     *,
+    products=(),
     mixture_model=None,
     max_assignments=100000,
 ) -> StockPlan:
     """Assign a feasible recipe to compatible concentrated-stock tanks.
 
+    Optional products supply the same ID-bound evidence as the
+    batch check. Explicit limits remain independently enforceable.
     Stock concentration is ``final_g_per_litre * injection_ratio`` and
     each used tank holds ``final_volume / injection_ratio``. The planner
     chooses the first qualified assignment using the fewest tanks, then
@@ -348,6 +374,21 @@ def plan_stocks(
             raise DeliveryError(
                 'invalid_value', 'Conflicting records for the same solubility limit ID'
             )
+    if not isinstance(products, Iterable) or isinstance(products, (str, bytes)):
+        raise DeliveryError('invalid_type', 'Stock products must be a collection')
+    catalogue = {}
+    for product in products.values() if isinstance(products, Mapping) else products:
+        if (
+            not isinstance(product, Mapping)
+            or not isinstance(product.get('id'), str)
+            or not product['id'].strip()
+            or not isinstance(product.get('name'), str)
+            or not product['name'].strip()
+        ):
+            raise DeliveryError('invalid_value', 'Stock products need an ID and name')
+        if product['id'] in catalogue:
+            raise DeliveryError('invalid_value', 'Ambiguous stock product ID')
+        catalogue[product['id']] = product
     stock_volume = VolumeLitres(recipe.final_volume.value / injection_ratio.value)
 
     prepared = []
@@ -361,6 +402,7 @@ def plan_stocks(
             salt.salt_id,
             concentration.value,
             temperature.value,
+            catalogue_product(catalogue.values(), salt.salt_id, salt.name),
         )
         qualification.append(dict(salt_id=salt.salt_id, **evidence))
         unverified.extend(missing)
